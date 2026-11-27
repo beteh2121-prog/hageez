@@ -54,6 +54,8 @@ export interface Download {
   fourthwall_product_id: string | null;
   gumroad_product_id: string | null;
   source: 'manual' | 'fourthwall' | 'gumroad';
+  /** 'ebook' shows on /ebooks, 'download' (spreadsheets, templates, guides) shows on /downloads. */
+  kind: 'ebook' | 'download';
   external_url: string | null;
   seo_title: string | null;
   seo_description: string | null;

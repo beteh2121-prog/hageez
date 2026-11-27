@@ -7,7 +7,7 @@ import type { Download } from '@/types';
 export const revalidate = 1800;
 export const metadata: Metadata = {
   title: 'Downloads',
-  description: 'Free and paid digital resources — prayers, guides, liturgical texts.',
+  description: 'Free and paid digital resources — spreadsheets, templates, prayers, guides.',
 };
 
 async function getDownloads(): Promise<Download[]> {
@@ -15,6 +15,7 @@ async function getDownloads(): Promise<Download[]> {
   const { data } = await supabase
     .from('downloads')
     .select('*')
+    .eq('kind', 'download')
     .order('price_cents', { ascending: true })
     .order('created_at', { ascending: false });
   return (data ?? []) as Download[];
@@ -28,7 +29,7 @@ export default async function DownloadsPage() {
       <SectionHeader
         label="Digital Library"
         title="Free Resources & Downloads"
-        subtitle="Prayers, liturgical guides, calendars, study materials and more — free and premium digital resources."
+        subtitle="Spreadsheets, templates, liturgical guides, calendars and more — free and premium digital resources."
         className="mb-10"
       />
 

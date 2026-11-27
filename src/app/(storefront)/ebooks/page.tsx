@@ -7,7 +7,7 @@ import type { Download } from '@/types';
 export const revalidate = 1800;
 export const metadata: Metadata = {
   title: 'Ebooks',
-  description: 'Digital ebooks — instant delivery via Gumroad.',
+  description: 'Digital ebooks — instant delivery.',
 };
 
 async function getEbooks(): Promise<Download[]> {
@@ -15,7 +15,7 @@ async function getEbooks(): Promise<Download[]> {
   const { data } = await supabase
     .from('downloads')
     .select('*')
-    .eq('source', 'gumroad')
+    .eq('kind', 'ebook')
     .order('created_at', { ascending: false });
   return (data ?? []) as Download[];
 }
