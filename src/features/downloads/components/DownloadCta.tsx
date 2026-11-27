@@ -44,6 +44,30 @@ export default function DownloadCta({ download, storeUrl }: DownloadCtaProps) {
     );
   }
 
+  // FOURTHWALL digital product: buy and delivery happen on Fourthwall's page.
+  if (download.source === 'fourthwall') {
+    const url = download.external_url;
+    if (!url) {
+      return <p className="text-sm text-charcoal/50">This product is currently unavailable.</p>;
+    }
+    return (
+      <div className="flex flex-col gap-2">
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn-primary inline-flex items-center gap-2"
+        >
+          <ExternalLink className="h-4 w-4" />
+          {download.price_cents === 0 ? 'Get Free Download' : 'Buy Now — ' + formatPrice(download.price_cents)}
+        </a>
+        <p className="text-xs text-charcoal/40">
+          Secure checkout and instant delivery by Fourthwall.
+        </p>
+      </div>
+    );
+  }
+
   // MANUAL free or already purchased: deliver via our signed Supabase URL
   if (hasPurchased || download.price_cents === 0) {
     return (
