@@ -43,6 +43,19 @@ function isHtml(value: string): boolean {
   return /<[a-z][\s\S]*>/i.test(value);
 }
 
+/** Digital products sold on Fourthwall live in `downloads`; this finds them by Fourthwall product id. */
+const loadDigitalIds = cache(async (): Promise<Map<string, string>> => {
+  const { data } = await createStaticClient()
+    .from('downloads')
+    .select('slug, fourthwall_product_id')
+    .not('fourthwall_product_id', 'is', null);
+  const map = new Map<string, string>();
+  for (const row of (data ?? []) as { slug: string; fourthwall_product_id: string | null }[]) {
+    if (row.fourthwall_product_id) map.set(row.fourthwall_product_id, row.slug);
+  }
+  return map;
+});
+
 /** One load per request, shared by generateMetadata and the page. */
 const loadProduct = cache(async (handle: string, currency: string) => {
   const supabase = createStaticClient();
@@ -107,6 +120,13 @@ export default async function ProductPage({ params }: { params: PageParams }) {
 
   const { fw, merch } = await loadProduct(handle, upper);
   if (!fw && !merch) notFound();
+
+  // Ebooks / downloads sold on Fourthwall belong on their Downloads page, not under Merch.
+  const digitalIds = await loadDigitalIds();
+  const digitalId = fw?.id ?? merch?.fourthwall_id;
+  const digitalSlug = digitalId ? digitalIds.get(digitalId) : undefined;
+  if (digitalSlug) permanentRedirect(`/downloads/${digitalSlug}`);
+
   if (fw && fw.slug !== handle) permanentRedirect(productPath(fw.slug));
 
   const view = fw ? buildProductView(fw) : null;
@@ -130,11 +150,14 @@ export default async function ProductPage({ params }: { params: PageParams }) {
     taggedRelated = (data as Merch[] | null) ?? [];
   }
 
-  const relatedProducts = await getRelatedProducts({
+  // Fetch extra, then drop digital items so "Related products" shows merch only.
+  const relatedAll = await getRelatedProducts({
     currentId: fw?.id ?? merch?.fourthwall_id ?? '',
     currency: upper,
     preferIds: taggedRelated.map((item) => item.fourthwall_id),
+    limit: 16,
   });
+  const relatedProducts = relatedAll.filter((product) => !digitalIds.has(product.id)).slice(0, 4);
 
   const descriptionBlock = description ? (
     <div className="border-t border-gold/10 pt-4">
