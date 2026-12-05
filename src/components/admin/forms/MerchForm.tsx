@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { X } from 'lucide-react';
 import { CreateMerchSchema, type CreateMerchInput } from '@/lib/validations/merch';
 import { useMutateProduct } from '@/hooks/useMerch';
+import { useCategories } from '@/hooks/useCategories';
 import { slugify } from '@/lib/utils/slugify';
 import SeoEditor from '@/components/admin/SeoEditor';
 import FormField, { inputClass } from '@/components/admin/forms/FormField';
@@ -21,6 +22,7 @@ interface MerchFormProps {
 
 export default function MerchForm({ initialData, onClose, onSuccess }: MerchFormProps) {
   const { createProduct, updateProduct } = useMutateProduct();
+  const { data: categories } = useCategories('merch');
   const [imageRows, setImageRows] = useState<{ url: string; alt: string }[]>(
     initialData?.images && initialData.images.length > 0 ? initialData.images : [{ url: '', alt: '' }]
   );
@@ -43,7 +45,7 @@ export default function MerchForm({ initialData, onClose, onSuccess }: MerchForm
           currency: initialData.currency === 'ETB' ? 'ETB' : 'USD',
           images: initialData.images,
           tags: initialData.tags,
-          category: initialData.category ?? undefined,
+          category_id: initialData.category_id ?? null,
           status: initialData.status,
           featured: initialData.featured,
           stock_count: initialData.stock_count ?? undefined,
@@ -54,7 +56,7 @@ export default function MerchForm({ initialData, onClose, onSuccess }: MerchForm
           focus_keyword: initialData.focus_keyword ?? undefined,
           google_category: initialData.google_category ?? undefined,
         }
-      : { status: 'active', currency: 'USD', featured: false, images: [], tags: [] },
+      : { status: 'active', currency: 'USD', featured: false, images: [], tags: [], category_id: null },
   });
 
   const title = watch('title');
@@ -146,8 +148,25 @@ export default function MerchForm({ initialData, onClose, onSuccess }: MerchForm
             <option value="draft">Draft</option>
           </select>
         </FormField>
-        <FormField label="Category" error={errors.category?.message}>
-          <input {...register('category')} className={inputClass} />
+        <FormField
+          label="Category"
+          error={errors.category_id?.message}
+          hint="Manage the list in Admin → Categories"
+        >
+          {categories ? (
+            <select {...register('category_id', { setValueAs: (v) => v || null })} className={inputClass}>
+              <option value="">Uncategorized</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <select disabled className={inputClass}>
+              <option>Loading categories…</option>
+            </select>
+          )}
         </FormField>
       </div>
 

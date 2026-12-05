@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { CreateDownloadSchema, type CreateDownloadInput } from '@/lib/validations/downloads';
 import { useMutateDownload } from '@/hooks/useDownloads';
 import { useAdminProducts } from '@/hooks/useMerch';
+import { useCategories } from '@/hooks/useCategories';
 import { slugify } from '@/lib/utils/slugify';
 import SeoEditor from '@/components/admin/SeoEditor';
 import FormField, { inputClass } from '@/components/admin/forms/FormField';
@@ -21,6 +22,7 @@ interface DownloadFormProps {
 export default function DownloadForm({ initialData, onClose, onSuccess }: DownloadFormProps) {
   const { createDownload, updateDownload } = useMutateDownload();
   const { data: merchOptions } = useAdminProducts();
+  const { data: categories } = useCategories('download');
   const [formError, setFormError] = useState<string | null>(null);
 
   const {
@@ -39,6 +41,7 @@ export default function DownloadForm({ initialData, onClose, onSuccess }: Downlo
           file_path: initialData.file_path ?? '',
           file_type: initialData.file_type ?? 'pdf',
           file_size_bytes: initialData.file_size_bytes ?? undefined,
+          category_id: initialData.category_id ?? null,
           price_cents: initialData.price_cents,
           preview_url: initialData.preview_url ?? undefined,
           cover_path: initialData.cover_path ?? undefined,
@@ -52,7 +55,7 @@ export default function DownloadForm({ initialData, onClose, onSuccess }: Downlo
           focus_keyword: initialData.focus_keyword ?? undefined,
           google_category: initialData.google_category ?? undefined,
         }
-      : { file_type: 'pdf', price_cents: 0, featured: false },
+      : { file_type: 'pdf', price_cents: 0, featured: false, category_id: null },
   });
 
   const title = watch('title');
@@ -114,6 +117,27 @@ export default function DownloadForm({ initialData, onClose, onSuccess }: Downlo
           <input type="number" {...register('file_size_bytes', { valueAsNumber: true })} className={inputClass} />
         </FormField>
       </div>
+
+      <FormField
+        label="Category"
+        error={errors.category_id?.message}
+        hint="Manage the list in Admin → Categories"
+      >
+        {categories ? (
+          <select {...register('category_id', { setValueAs: (v) => v || null })} className={inputClass}>
+            <option value="">Uncategorized</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <select disabled className={inputClass}>
+            <option>Loading categories…</option>
+          </select>
+        )}
+      </FormField>
 
       <FormField label="Price (USD)" error={errors.price_cents?.message} hint="Leave as $0.00 for a free download">
         <input

@@ -8,6 +8,19 @@ export interface Profile {
   updated_at: string;
 }
 
+export type CategoryKind = 'merch' | 'download';
+
+export interface Category {
+  id: string;
+  kind: CategoryKind;
+  name: string;
+  slug: string;
+  description: string | null;
+  sort_order: number;
+  is_visible: boolean;
+  created_at: string;
+}
+
 export interface MerchImage {
   url: string;
   alt: string;
@@ -23,7 +36,9 @@ export interface Merch {
   currency: string;
   images: MerchImage[];
   tags: string[];
+  /** Legacy text, kept in sync from category_id by a database trigger. */
   category: string | null;
+  category_id: string | null;
   status: 'active' | 'archived' | 'draft';
   featured: boolean;
   stock_count: number | null;
@@ -54,9 +69,10 @@ export interface Download {
   fourthwall_product_id: string | null;
   gumroad_product_id: string | null;
   source: 'manual' | 'fourthwall' | 'gumroad';
-  /** 'ebook' shows on /ebooks, 'download' (spreadsheets, templates, guides) shows on /downloads. */
-  kind: 'ebook' | 'download';
   external_url: string | null;
+  /** Legacy text, kept in sync from category_id by a database trigger. */
+  category: string | null;
+  category_id: string | null;
   seo_title: string | null;
   seo_description: string | null;
   seo_keywords: string[] | null;

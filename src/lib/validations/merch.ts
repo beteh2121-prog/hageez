@@ -17,7 +17,7 @@ export const CreateMerchSchema = z.object({
   currency: z.enum(['USD', 'ETB']).default('USD'),
   images: z.array(MerchImageSchema).min(1).max(10),
   tags: z.array(z.string().max(30)).max(10).default([]),
-  category: z.string().optional(),
+  category_id: z.string().uuid().nullable().optional(),
   status: z.enum(['active', 'archived', 'draft']),
   featured: z.boolean().default(false),
   stock_count: z.number().int().positive().optional(),

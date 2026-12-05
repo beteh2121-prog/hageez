@@ -14,6 +14,7 @@ import {
   PenSquare,
   FileText,
   Palette,
+  Tags,
 } from 'lucide-react';
 import { useSignOut } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils/cn';
@@ -22,6 +23,7 @@ const NAV_ITEMS = [
   { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/admin/products', label: 'Products', icon: Package },
   { href: '/admin/downloads', label: 'Downloads', icon: Download },
+  { href: '/admin/categories', label: 'Categories', icon: Tags },
   { href: '/admin/books', label: 'Books', icon: BookOpen },
   { href: '/admin/orders', label: 'Orders', icon: ShoppingBag },
   { href: '/admin/affiliate', label: 'Affiliate', icon: TrendingUp },
