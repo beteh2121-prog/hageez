@@ -13,7 +13,7 @@ export async function POST(): Promise<NextResponse> {
     data: { user },
     error: authError,
   } = await supabase.auth.getUser();
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (authError || !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const { data: profile } = await supabase
     .from('profiles')
