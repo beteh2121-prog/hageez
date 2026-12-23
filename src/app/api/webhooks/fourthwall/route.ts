@@ -328,11 +328,14 @@ async function resolveProduct(
 ): Promise<{ isDigital: boolean; product: FourthwallProductData }> {
   if (hasDigitalSignal(data)) return { isDigital: true, product: data };
 
-  const { data: existing } = await supabase
+  const { data: existing, error: existingLookupError } = await supabase
     .from('downloads')
     .select('id')
     .eq('fourthwall_product_id', data.id)
     .maybeSingle();
+  if (existingLookupError) {
+    throw new Error(`existing download lookup failed: ${existingLookupError.message}`);
+  }
   if (existing) return { isDigital: true, product: data };
 
   const apiProduct = await fetchProductFromApi(data.id);
@@ -415,11 +418,12 @@ async function handleProductUpsert(supabase: SupabaseClient, rawData: Fourthwall
 // page can show the "Purchased" state. Guests simply get null.
 async function findUserIdByEmail(supabase: SupabaseClient, email: string): Promise<string | null> {
   if (!email) return null;
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('profiles')
     .select('id')
     .eq('email', email.toLowerCase())
     .maybeSingle();
+  if (error) throw new Error(`customer profile lookup failed: ${error.message}`);
   return (data as { id: string } | null)?.id ?? null;
 }
 
