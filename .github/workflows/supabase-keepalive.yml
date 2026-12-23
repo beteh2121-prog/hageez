@@ -19,13 +19,13 @@ jobs:
     timeout-minutes: 5
     env:
       SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_KEEPALIVE_ANON_KEY }}
     steps:
       - name: Check required configuration
         shell: bash
         run: |
-          if [[ -z "${SUPABASE_URL}" || -z "${SUPABASE_PUBLISHABLE_KEY}" ]]; then
-            echo "::error::Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY in GitHub Actions secrets."
+          if [[ -z "${SUPABASE_URL}" || -z "${SUPABASE_ANON_KEY}" ]]; then
+            echo "::error::Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_KEEPALIVE_ANON_KEY in GitHub Actions secrets."
             exit 1
           fi
 
@@ -54,7 +54,8 @@ jobs:
             --retry-all-errors \
             --retry-delay 10 \
             --request POST \
-            --header "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
+            --header "apikey: ${SUPABASE_ANON_KEY}" \
+            --header "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
             --header "Content-Type: application/json" \
             --header "Accept: application/json" \
             --data '{}' \
