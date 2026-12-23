@@ -49,7 +49,11 @@ function timingSafeEqual(a: string, b: string): boolean {
 async function verifySignature(rawBody: string, signature: string | null): Promise<boolean> {
   if (!signature) return false;
 
-  const secret = process.env.FOURTHWALL_WEBHOOK_SECRET ?? '';
+  const secret = process.env.FOURTHWALL_WEBHOOK_SECRET;
+  if (!secret) {
+    console.error('FOURTHWALL_WEBHOOK_SECRET is not configured.');
+    return false;
+  }
   const key = await crypto.subtle.importKey(
     'raw',
     new TextEncoder().encode(secret),
@@ -181,11 +185,10 @@ export async function POST(request: Request): Promise<NextResponse> {
     .single();
 
   if (logInsertError) {
-    // This should never fail silently — if you're seeing this in the
-    // deployment logs, that's the real reason webhook_logs stayed empty despite a 200
-    // response. Common causes: SUPABASE_SERVICE_ROLE_KEY is missing/wrong/
-    // truncated in the environment variables, or NEXT_PUBLIC_SUPABASE_URL is wrong.
-    console.error('Failed to insert webhook_logs row:', logInsertError.message, logInsertError);
+    // Do not acknowledge an event that has not begun processing. A non-2xx
+    // response allows the provider to retry after an infrastructure failure.
+    console.error('Failed to insert webhook_logs row:', logInsertError.message);
+    return NextResponse.json({ error: 'Webhook could not be recorded' }, { status: 500 });
   }
 
   try {
@@ -198,20 +201,19 @@ export async function POST(request: Request): Promise<NextResponse> {
         .eq('id', logRow.id);
     }
   } catch (err) {
-    if (logRow) {
-      await supabase
-        .from('webhook_logs')
-        .update({
-          status: 'failed',
-          error_message: err instanceof Error ? err.message : 'Unknown error',
-          processed_at: new Date().toISOString(),
-        })
-        .eq('id', logRow.id);
-    }
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    console.error('Fourthwall webhook processing failed:', message);
+    await supabase
+      .from('webhook_logs')
+      .update({
+        status: 'failed',
+        error_message: message,
+        processed_at: new Date().toISOString(),
+      })
+      .eq('id', logRow.id);
+    return NextResponse.json({ error: 'Webhook processing failed' }, { status: 500 });
   }
 
-  // Always 200 on a verified, parsed request — Fourthwall should never
-  // retry on our internal processing errors.
   return NextResponse.json({ received: true });
 }
 
