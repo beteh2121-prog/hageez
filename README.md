@@ -29,8 +29,8 @@ Cloudflare Workers when changes reach `main`.
    and calls the same shared function.
 3. **Sanity Studio is embedded in the Next.js app** at `/studio` via
    `sanity.config.ts` + `src/app/studio/[[...tool]]/page.tsx`, instead of a
-   separately scaffolded/deployed Sanity project. It deploys with previous hosting platform
-   automatically — no `npx sanity deploy` needed. You still create the
+   separately scaffolded/deployed Sanity project. Studio is now deployed
+   separately through the Sanity deployment workflow. You still create the
    Sanity *project* (for the project ID/dataset/token) at sanity.io/manage,
    entirely in the browser.
 4. **Route groups split layouts properly.** The true root layout
@@ -249,7 +249,7 @@ GitHub Actions. The deployment workflow is maintained in
   mean the nightly sync silently stops firing with no error surfaced
   anywhere. Instead, `.github/workflows/nightly-catalog-sync.yml` calls
   `/api/admin/sync` directly on a schedule via GitHub Actions — the exact
-  same HTTP call previous hosting platform Cron was making, on infrastructure already proven
+  same HTTP call the former scheduled job made, on infrastructure already proven
   to work in this repo (the existing weekly affiliate-check workflow uses
   the same `on: schedule:` pattern).
 - **`open-next.config.ts`, `wrangler.jsonc` added.** Minimal, standard
