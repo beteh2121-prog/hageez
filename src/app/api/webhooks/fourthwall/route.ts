@@ -327,11 +327,14 @@ async function resolveProduct(
 ): Promise<{ isDigital: boolean; product: FourthwallProductData }> {
   if (hasDigitalSignal(data)) return { isDigital: true, product: data };
 
-  const { data: existing } = await supabase
+  const { data: existing, error: existingLookupError } = await supabase
     .from('downloads')
     .select('id')
     .eq('fourthwall_product_id', data.id)
     .maybeSingle();
+  if (existingLookupError) {
+    throw new Error(`existing download lookup failed: ${existingLookupError.message}`);
+  }
   if (existing) return { isDigital: true, product: data };
 
   const apiProduct = await fetchProductFromApi(data.id);
@@ -414,11 +417,12 @@ async function handleProductUpsert(supabase: SupabaseClient, rawData: Fourthwall
 // page can show the "Purchased" state. Guests simply get null.
 async function findUserIdByEmail(supabase: SupabaseClient, email: string): Promise<string | null> {
   if (!email) return null;
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('profiles')
     .select('id')
     .eq('email', email.toLowerCase())
     .maybeSingle();
+  if (error) throw new Error(`customer profile lookup failed: ${error.message}`);
   return (data as { id: string } | null)?.id ?? null;
 }
 
@@ -442,12 +446,15 @@ async function handleOrderPlaced(supabase: SupabaseClient, data: FourthwallOrder
   const userId = await findUserIdByEmail(supabase, customerEmail);
 
   for (const offer of offers) {
-    const { data: download } = await supabase
+    const { data: download, error: downloadLookupError } = await supabase
       .from('downloads')
       .select('id')
       .eq('fourthwall_product_id', offer.id)
-      .single();
+      .maybeSingle();
 
+    if (downloadLookupError) {
+      throw new Error(`download lookup failed: ${downloadLookupError.message}`);
+    }
     if (!download) continue; // Not a digital product we're tracking — skip.
 
     // UPGRADE (Option A): Fourthwall delivers the paid file itself, so we only
@@ -472,7 +479,11 @@ async function handleOrderUpdated(supabase: SupabaseClient, data: FourthwallOrde
   const mappedStatus = mapOrderStatus(data.status);
   if (!mappedStatus) return; // Unrecognized status — leave our record as-is.
 
-  await supabase.from('orders').update({ status: mappedStatus }).eq('fourthwall_order_id', data.id);
+  const { error: orderUpdateError } = await supabase
+    .from('orders')
+    .update({ status: mappedStatus })
+    .eq('fourthwall_order_id', data.id);
+  if (orderUpdateError) throw new Error(`orders status update failed: ${orderUpdateError.message}`);
 
   // UPGRADE: a cancelled order should no longer count as a purchase.
   if (mappedStatus === 'cancelled') {
