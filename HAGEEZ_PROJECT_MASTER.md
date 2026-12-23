@@ -117,7 +117,7 @@ grant execute on function public.hageez_keepalive() to anon;
 
 **Correct-project verification recorded 2026-12-23:** The user executed the function SQL in `ppyvxclxdyyvtrmeklqq`; Supabase reported success. The user then ran `SELECT public.hageez_keepalive();` and confirmed the result was `true`.
 
-This verifies SQL-level existence and execution in the correct project. It does **not** yet verify that PostgREST RPC authentication succeeds with the GitHub Actions key. The function performs no application-table reads or writes; it simply returns `true`. It is not a guarantee against Supabase pausing.
+This verifies SQL-level existence and execution in the correct project. **PostgREST RPC authentication was subsequently verified by GitHub Actions Run #13**, which received a successful response from the corrected workflow. The function performs no application-table reads or writes; it simply returns `true`. It is not a guarantee against Supabase pausing.
 
 ---
 
@@ -179,21 +179,17 @@ Earlier PR #2 merge commit previously recorded:
 
 Do not assume these are the latest repository commits; check GitHub before further work.
 
-### Keep-alive status — updated 2026-12-23
+### Keep-alive status — verified 2026-12-23
 
 - Workflow schedule: every 12 hours (`0 */12 * * *`) and manual `workflow_dispatch`.
-- Auth health endpoint previously returned HTTP 200. This checks Auth availability, not database RPC availability.
-- Workflow hostname logging showed the correct `ppyvxclxdyyvtrmeklqq.supabase.co` project.
-- The user created `public.hageez_keepalive()` in the correct project and confirmed the SQL call returned `true`.
-- Run `51358309063` (14:38 UTC) targeted the correct `ppyvxclxdyyvtrmeklqq.supabase.co` project and returned HTTP `404 / PGRST202` because the function was not yet found in the PostgREST schema cache.
-- Runs `51360189459` and `51360466225` also targeted the correct `ppy...` project and returned the same HTTP 404.
-- Later runs `51361434601`, `51361542896`, and `51367160531`, plus latest run `51382714674`, targeted `gbtvtdiyxbhidjhegeih.supabase.co` (the wrong project) and returned HTTP `401 Invalid API key`.
-- Therefore, the 401 is not evidence by itself that the existing key is invalid. The run logs prove the workflow was calling the wrong project. The correction removes dependence on the URL secret and pins the verified public project URL.
-- The correct project's SQL function was subsequently created and verified by the user. The remaining check is to run the corrected workflow and verify that it calls `ppyvxclxdyyvtrmeklqq.supabase.co` and receives HTTP 2xx with JSON `true`; do not change the existing key as the first response.
-- The user confirmed the existing key begins with `eyJ` and is already used for other purposes. Preserve the existing secret and its other uses. Do not create a duplicate secret or require a key change without first establishing why it is needed and obtaining approval.
-- PR #6 is open and unmerged. It was created to remove the `Authorization: Bearer` header and changes the workflow to expect a separate secret. This approach is not approved and must not be merged as-is. Reinspect the live PR and workflow before further action.
-- Do not claim the RPC is verified through PostgREST until the GitHub workflow receives HTTP 2xx and JSON `true`.
-- Supabase Free inactivity protection is not guaranteed by periodic requests. Do not promise that this workflow prevents pausing.
+- The current `main` workflow pins `SUPABASE_URL` to `https://ppyvxclxdyyvtrmeklqq.supabase.co` and rejects any unexpected hostname before making the RPC request.
+- The workflow uses the existing `NEXT_PUBLIC_SUPABASE_ANON_KEY` secret in both `apikey` and bearer authorization headers. No API key was changed or replaced.
+- **Run #13 (ID `51387014522`) completed successfully** on 2026-12-23. The configuration check passed, the read-only `hageez_keepalive` RPC request passed, and the final job succeeded. The run's target was the correct `ppyvxclxdyyvtrmeklqq.supabase.co` host.
+- This proves that the corrected workflow successfully authenticated to PostgREST and received the expected successful RPC response using the existing secret.
+- The workflow file and job steps were inspected live after the run; all steps completed with `success`.
+- The earlier 404 and 401 runs listed above are historical incidents, not the current status. Their results must not be used to diagnose the now-successful Run #13.
+- The scheduled trigger remains configured, but no scheduled execution had yet been observed at the time of this verification. Confirm the first scheduled run when it occurs; do not treat the manual run as proof that the schedule has fired.
+- Supabase inactivity protection is not guaranteed by periodic requests. Do not promise that this workflow prevents pausing.
 
 ---
 
@@ -265,15 +261,11 @@ Prefer free tools/free tiers. Do not assume the user has a paid subscription. Be
 
 ## 8. Open items / next actions
 
-1. Inspect the current GitHub `main` workflow and PR #6; do not merge PR #6 as-is.
-2. Review and merge the targeted workflow correction that pins the public URL to `https://ppyvxclxdyyvtrmeklqq.supabase.co` and rejects unexpected hosts.
-3. Do not change `NEXT_PUBLIC_SUPABASE_ANON_KEY`; preserve its existing uses. After the workflow correction is merged, rerun the workflow.
-4. If the correct URL still produces an authentication error, investigate the key separately using safe checks that never reveal it.
-5. Review current Supabase API-key authentication guidance before changing request headers or key format.
-6. Make the smallest correction after the cause is established; explain any required secret/configuration change before making it.
-7. Run the GitHub workflow manually and confirm HTTP success plus JSON `true`.
-8. Record the verification date and run ID here.
-9. Do not describe Supabase inactivity prevention as guaranteed.
+1. Keep the existing keep-alive workflow unchanged unless a real failure is observed; Run #13 has verified the current implementation.
+2. Verify the first automatic scheduled execution in GitHub Actions. The schedule is configured for every 12 hours, but a scheduled run had not yet been observed at the time of Run #13 verification.
+3. Do not change or replace `NEXT_PUBLIC_SUPABASE_ANON_KEY`; it worked successfully in Run #13.
+4. Do not merge or otherwise act on historical PRs without inspecting their live state and contents first.
+5. Do not describe Supabase inactivity prevention as guaranteed.
 
 ---
 
