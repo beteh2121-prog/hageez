@@ -299,3 +299,33 @@ These values can change and must not be treated as permanently current without c
 - Current status of any previously reported TypeScript or CI errors.
 
 **Never confuse “known historical fact” with “verified current state.”**
+
+
+## 11. Mandatory reliability rules after production regressions — added 2026-12-24
+
+The user explicitly requires safer, evidence-based development after changes to the deployment configuration contributed to wasted time and production troubleshooting. These requirements apply to every future HaGeez task and take priority over speed.
+
+### Required behavior before and during changes
+
+1. **Inspect before editing.** Read this master file, inspect the live repository state and Git history, and examine the relevant code, configuration, deployment workflow, and dependencies. Establish the actual cause before changing anything.
+2. **Protect working features.** Do not make unrelated edits or redesigns. Do not remove or hide homepage products, change database contents, alter admin access, change secrets, or modify production settings unless the task requires it and the user has authorized it.
+3. **Make small, targeted changes.** Keep each fix narrowly scoped. Avoid combining unrelated fixes in one change. Review the complete diff for unintended effects before committing or opening a PR.
+4. **Test before merging or deploying.** Run the applicable lint, TypeScript, tests, and build checks. Inspect CI results. Do not merge or deploy while required checks are failing or still pending unless the user explicitly authorizes that risk after it is explained.
+5. **Verify the live behavior after deployment.** A successful build or deployment is not proof that the affected feature works. Test the actual affected user flow where access permits (for example, real sign-in/admin access, homepage book display, and merchandise display). If a real-user login cannot be safely tested without the user's credentials, state that limitation and request only the minimum necessary user-side confirmation.
+6. **Report evidence, not assumptions.** Clearly separate what was changed, what checks passed, what was tested on the live site, and what remains unverified. Never say a problem is fixed solely because a workflow succeeded.
+7. **Warn before risky or uncertain work.** Explain the concrete risk and obtain approval before changes outside the user's existing authorization. If the cause or target cannot be verified, stop rather than guessing.
+8. **Own mistakes accurately.** Acknowledge assistant-introduced changes and their consequences without defensiveness. Do not claim responsibility for an original change unless Git history or other evidence establishes who made it. Explain the known facts and corrective action.
+9. **Do not make the user repeat known information.** Use this file and the current repository history to recover established project details. Ask only for information that is genuinely missing and necessary to proceed.
+10. **Do not declare completion prematurely.** State the exact verification evidence and any remaining user-side checks. Keep the user informed when a task is blocked; do not silently stop or ask vague “what next?” questions.
+
+### Production incident record — Supabase URL / admin sign-in
+
+- On 2026-12-23, the production deployment configuration was changed so the build used the GitHub secret `NEXT_PUBLIC_SUPABASE_URL`. The deployment was therefore dependent on that secret containing the correct project URL. The assistant later corrected this by pinning the known public HaGeez URL, `https://ppyvxclxdyyvtrmeklqq.supabase.co`, in the deployment workflow.
+- PR #10 applied the URL correction. PR #11 added a deployment-time Auth API key check that uses the existing `NEXT_PUBLIC_SUPABASE_ANON_KEY` without printing the key.
+- Main deployment run `51442760277` completed successfully. The workflow's Supabase Auth settings request returned HTTP success, and the Cloudflare deployment completed.
+- **Important limitation:** Those checks validate the configured URL/key pair against the Auth settings endpoint and confirm deployment. They do not prove that a user's password sign-in or admin session works in a browser. Real admin login has not been independently verified by the assistant. Do not mark admin access as restored until the actual sign-in flow is confirmed.
+- The exact historical value of the GitHub URL secret was not inspected in the recorded evidence. Do not state as fact that the secret contained a particular wrong URL or that this was the sole cause unless new evidence establishes it.
+- The homepage book query was separately changed in PR #9 to include all published books while sorting featured books first. That code change does not establish that the live homepage or merchandise section is now correct. Verify actual production results before claiming either section is fixed.
+- No existing Supabase API key was intentionally replaced as part of PR #10 or #11. Preserve the user's existing key and do not request that it be pasted into chat.
+
+**Current rule:** Before further production changes related to this incident, inspect the current deployed code and configuration, identify the exact failing behavior, and make only the smallest evidence-supported correction. Do not repeat the same configuration change or assume deployment success means user-facing functionality is restored.
