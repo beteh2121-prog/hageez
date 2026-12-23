@@ -65,3 +65,5 @@ jobs:
           cache: 'npm'
       - run: npm ci
       - run: npm run build
+      - name: Verify Cloudflare Worker build
+        run: npm run cf:build
