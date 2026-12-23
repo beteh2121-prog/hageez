@@ -196,9 +196,11 @@ Do not assume these are the latest repository commits; check GitHub before furth
 - Auth health endpoint previously returned HTTP 200. This checks Auth availability, not database RPC availability.
 - Workflow hostname logging showed the correct `ppyvxclxdyyvtrmeklqq.supabase.co` project.
 - The user created `public.hageez_keepalive()` in the correct project and confirmed the SQL call returned `true`.
-- The latest reported GitHub Actions RPC attempt returned HTTP `401` with:
-  `{"message":"Invalid API key","hint":"Double check your Supabase 'anon' or 'service_role' API key."}`
-- The current failure is therefore an API-key authentication issue to investigate; do not revert to the old missing-function diagnosis.
+- Run `51358309063` (14:38 UTC) targeted the correct `ppyvxclxdyyvtrmeklqq.supabase.co` project and returned HTTP `404 / PGRST202` because the function was not yet found in the PostgREST schema cache.
+- Runs `51360189459` and `51360466225` also targeted the correct `ppy...` project and returned the same HTTP 404.
+- Later runs `51361434601`, `51361542896`, and `51367160531` targeted `gbtvtdiyxbhidjhegeih.supabase.co` (the wrong project) and returned HTTP `401 Invalid API key`.
+- Therefore, the 401 is not evidence by itself that the existing key is invalid. The run logs prove the URL secret resolved to different project hosts across runs. A URL/key project mismatch is a strong explanation for the 401. The current GitHub secret value cannot be read through the available integration, so its present value must be confirmed in GitHub Actions settings.
+- The correct project's SQL function was subsequently created and verified by the user. The remaining check is to ensure `NEXT_PUBLIC_SUPABASE_URL` is set to `https://ppyvxclxdyyvtrmeklqq.supabase.co` and rerun the workflow; do not change the key as the first response.
 - The user confirmed the existing key begins with `eyJ` and is already used for other purposes. Preserve the existing secret and its other uses. Do not create a duplicate secret or require a key change without first establishing why it is needed and obtaining approval.
 - PR #6 is open and unmerged. It was created to remove the `Authorization: Bearer` header and changes the workflow to expect a separate secret. This approach is not approved and must not be merged as-is. Reinspect the live PR and workflow before further action.
 - Do not claim the RPC is verified through PostgREST until the GitHub workflow receives HTTP 2xx and JSON `true`.
@@ -275,13 +277,14 @@ Prefer free tools/free tiers. Do not assume the user has a paid subscription. Be
 ## 8. Open items / next actions
 
 1. Inspect the current GitHub `main` workflow and PR #6; do not merge PR #6 as-is.
-2. Investigate why the existing legacy `eyJ...` key is rejected with HTTP 401. Preserve the existing `NEXT_PUBLIC_SUPABASE_ANON_KEY` and its other uses unless a change is proven necessary and the user approves it.
-3. Verify the key's project association and current validity through safe checks that never reveal the key. Do not assume the URL is wrong: the workflow hostname was already confirmed as the correct `ppy...` project.
-4. Review current Supabase API-key authentication guidance before changing request headers or key format.
-5. Make the smallest workflow-only correction after the cause is established; explain any required secret/configuration change before making it.
-6. Run the GitHub workflow manually and confirm HTTP success plus JSON `true`.
-7. Record the verification date and run ID here.
-8. Do not describe Supabase inactivity prevention as guaranteed.
+2. Verify that GitHub Actions secret `NEXT_PUBLIC_SUPABASE_URL` is exactly `https://ppyvxclxdyyvtrmeklqq.supabase.co`. Available run logs show it resolved to the wrong `gbtv...` host in later runs.
+3. Do not change `NEXT_PUBLIC_SUPABASE_ANON_KEY`; preserve its existing uses. First correct/verify the URL target, then rerun the existing workflow.
+4. If the correct URL still produces an authentication error, investigate the key separately using safe checks that never reveal it.
+5. Review current Supabase API-key authentication guidance before changing request headers or key format.
+6. Make the smallest correction after the cause is established; explain any required secret/configuration change before making it.
+7. Run the GitHub workflow manually and confirm HTTP success plus JSON `true`.
+8. Record the verification date and run ID here.
+9. Do not describe Supabase inactivity prevention as guaranteed.
 
 ---
 
