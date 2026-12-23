@@ -44,6 +44,15 @@ export async function middleware(request: NextRequest) {
   // getSession() is not trusted for authorization decisions below.
   await supabase.auth.getSession();
 
+  // Preserve any refreshed auth cookies when an authorization redirect is returned.
+  const redirectWithCookies = (url: URL) => {
+    const redirectResponse = NextResponse.redirect(url);
+    for (const cookie of response.cookies.getAll()) {
+      redirectResponse.cookies.set(cookie);
+    }
+    return redirectResponse;
+  };
+
   const isAdminRoute = request.nextUrl.pathname.startsWith('/admin');
 
   if (isAdminRoute) {
@@ -55,7 +64,7 @@ export async function middleware(request: NextRequest) {
 
     if (authError || !user) {
       const loginUrl = new URL('/login', request.url);
-      return NextResponse.redirect(loginUrl);
+      return redirectWithCookies(loginUrl);
     }
 
     const { data: profile, error: profileError } = await supabase
@@ -65,7 +74,7 @@ export async function middleware(request: NextRequest) {
       .single();
 
     if (profileError || !profile || (profile.role !== 'admin' && profile.role !== 'editor')) {
-      return NextResponse.redirect(new URL('/', request.url));
+      return redirectWithCookies(new URL('/', request.url));
     }
   }
 
