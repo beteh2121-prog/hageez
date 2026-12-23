@@ -88,7 +88,7 @@ That project is not HaGeez. Do not use, modify, or treat it as the HaGeez target
 
 **Later verified correction:** The user subsequently ran the function-creation SQL in the correct project `ppyvxclxdyyvtrmeklqq`, received “Success. No rows returned”, and ran `SELECT public.hageez_keepalive();`, which returned `true`. Therefore, the earlier statement that the correct project still lacked the function is outdated.
 
-The GitHub workflow's target hostname was confirmed as `ppyvxclxdyyvtrmeklqq.supabase.co`. Preserve `NEXT_PUBLIC_SUPABASE_URL`; do not change it based on the authentication failure described below.
+The workflow previously used `NEXT_PUBLIC_SUPABASE_URL`, but the latest inspected run (51382714674) logged the wrong host `gbtvtdiyxbhidjhegeih.supabase.co`. The correction pins the verified HaGeez project URL directly in the workflow and rejects unexpected hostnames.
 
 The earlier HTTP `404 / PGRST202` is historical. The latest reported workflow attempt progressed to the RPC endpoint and returned HTTP `401` with `Invalid API key`. See the current status below.
 
@@ -145,24 +145,13 @@ The workflow calls:
 POST ${SUPABASE_URL%/}/rest/v1/rpc/hageez_keepalive
 ```
 
-It uses these GitHub Actions secret names:
+It uses the existing GitHub Actions secret `NEXT_PUBLIC_SUPABASE_ANON_KEY` for authentication. The public HaGeez project URL is configured directly in the workflow (it is not a secret), with a hostname guard that refuses unexpected project targets.
 
-```text
-NEXT_PUBLIC_SUPABASE_URL
-NEXT_PUBLIC_SUPABASE_ANON_KEY
-```
-
-The workflow on `main` (last inspected before PR #6) sends the API key and bearer authorization headers, posts `{}`, retries up to three times, and checks both the HTTP success status and a `true` response. It logs only the target hostname, never the key.
+The workflow sends the existing API key in the `apikey` and bearer authorization headers, posts `{}`, retries up to three times, and checks both the HTTP success status and a `true` response. The correction pins the public URL to `https://ppyvxclxdyyvtrmeklqq.supabase.co`, validates the hostname before making a request, and logs only the hostname, never the key.
 
 **Existing credential constraint:** The user confirmed that `NEXT_PUBLIC_SUPABASE_ANON_KEY` contains a legacy `eyJ...` key and is already used for other purposes. Do not ask the user to replace, delete, or repurpose that existing secret without explicit approval. Never ask the user to paste the key into chat.
 
-**Do not change `NEXT_PUBLIC_SUPABASE_URL`** merely because an RPC request returns an authentication error. A previous run logged this correct target hostname:
-
-```text
-ppyvxclxdyyvtrmeklqq.supabase.co
-```
-
-That confirms the workflow was calling the intended project at that time.
+The latest run `51382714674` (2026-12-23 16:32 UTC) logged `gbtvtdiyxbhidjhegeih.supabase.co`, not the correct HaGeez host. This proves the effective workflow URL at runtime was wrong. The correction pins the public URL in the workflow and adds a guard; it does not alter the existing API key.
 
 ### Relevant merged pull requests
 
@@ -198,9 +187,9 @@ Do not assume these are the latest repository commits; check GitHub before furth
 - The user created `public.hageez_keepalive()` in the correct project and confirmed the SQL call returned `true`.
 - Run `51358309063` (14:38 UTC) targeted the correct `ppyvxclxdyyvtrmeklqq.supabase.co` project and returned HTTP `404 / PGRST202` because the function was not yet found in the PostgREST schema cache.
 - Runs `51360189459` and `51360466225` also targeted the correct `ppy...` project and returned the same HTTP 404.
-- Later runs `51361434601`, `51361542896`, and `51367160531` targeted `gbtvtdiyxbhidjhegeih.supabase.co` (the wrong project) and returned HTTP `401 Invalid API key`.
-- Therefore, the 401 is not evidence by itself that the existing key is invalid. The run logs prove the URL secret resolved to different project hosts across runs. A URL/key project mismatch is a strong explanation for the 401. The current GitHub secret value cannot be read through the available integration, so its present value must be confirmed in GitHub Actions settings.
-- The correct project's SQL function was subsequently created and verified by the user. The remaining check is to ensure `NEXT_PUBLIC_SUPABASE_URL` is set to `https://ppyvxclxdyyvtrmeklqq.supabase.co` and rerun the workflow; do not change the key as the first response.
+- Later runs `51361434601`, `51361542896`, and `51367160531`, plus latest run `51382714674`, targeted `gbtvtdiyxbhidjhegeih.supabase.co` (the wrong project) and returned HTTP `401 Invalid API key`.
+- Therefore, the 401 is not evidence by itself that the existing key is invalid. The run logs prove the workflow was calling the wrong project. The correction removes dependence on the URL secret and pins the verified public project URL.
+- The correct project's SQL function was subsequently created and verified by the user. The remaining check is to run the corrected workflow and verify that it calls `ppyvxclxdyyvtrmeklqq.supabase.co` and receives HTTP 2xx with JSON `true`; do not change the existing key as the first response.
 - The user confirmed the existing key begins with `eyJ` and is already used for other purposes. Preserve the existing secret and its other uses. Do not create a duplicate secret or require a key change without first establishing why it is needed and obtaining approval.
 - PR #6 is open and unmerged. It was created to remove the `Authorization: Bearer` header and changes the workflow to expect a separate secret. This approach is not approved and must not be merged as-is. Reinspect the live PR and workflow before further action.
 - Do not claim the RPC is verified through PostgREST until the GitHub workflow receives HTTP 2xx and JSON `true`.
@@ -277,8 +266,8 @@ Prefer free tools/free tiers. Do not assume the user has a paid subscription. Be
 ## 8. Open items / next actions
 
 1. Inspect the current GitHub `main` workflow and PR #6; do not merge PR #6 as-is.
-2. Verify that GitHub Actions secret `NEXT_PUBLIC_SUPABASE_URL` is exactly `https://ppyvxclxdyyvtrmeklqq.supabase.co`. Available run logs show it resolved to the wrong `gbtv...` host in later runs.
-3. Do not change `NEXT_PUBLIC_SUPABASE_ANON_KEY`; preserve its existing uses. First correct/verify the URL target, then rerun the existing workflow.
+2. Review and merge the targeted workflow correction that pins the public URL to `https://ppyvxclxdyyvtrmeklqq.supabase.co` and rejects unexpected hosts.
+3. Do not change `NEXT_PUBLIC_SUPABASE_ANON_KEY`; preserve its existing uses. After the workflow correction is merged, rerun the workflow.
 4. If the correct URL still produces an authentication error, investigate the key separately using safe checks that never reveal it.
 5. Review current Supabase API-key authentication guidance before changing request headers or key format.
 6. Make the smallest correction after the cause is established; explain any required secret/configuration change before making it.
