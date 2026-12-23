@@ -29,6 +29,11 @@ jobs:
             exit 1
           fi
 
+          # Print only the public hostname, never the API key.
+          target_host="${SUPABASE_URL#https://}"
+          target_host="${target_host%%/*}"
+          echo "Target Supabase host: ${target_host}"
+
       - name: Call read-only Supabase database keep-alive function
         shell: bash
         run: |
