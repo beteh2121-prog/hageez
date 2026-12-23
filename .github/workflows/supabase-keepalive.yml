@@ -18,20 +18,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      SUPABASE_URL: https://ppyvxclxdyyvtrmeklqq.supabase.co
       SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
     steps:
       - name: Check required configuration
         shell: bash
         run: |
-          if [[ -z "${SUPABASE_URL}" || -z "${SUPABASE_ANON_KEY}" ]]; then
-            echo "::error::Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY in GitHub Actions secrets."
+          if [[ -z "${SUPABASE_ANON_KEY}" ]]; then
+            echo "::error::Missing NEXT_PUBLIC_SUPABASE_ANON_KEY in GitHub Actions secrets."
             exit 1
           fi
 
           # Print only the public hostname, never the API key.
           target_host="${SUPABASE_URL#https://}"
           target_host="${target_host%%/*}"
+          if [[ "${target_host}" != "ppyvxclxdyyvtrmeklqq.supabase.co" ]]; then
+            echo "::error::Refusing to call an unapproved Supabase project host."
+            exit 1
+          fi
+
           echo "Target Supabase host: ${target_host}"
 
       - name: Call read-only Supabase database keep-alive function
