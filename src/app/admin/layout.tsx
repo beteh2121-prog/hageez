@@ -10,26 +10,27 @@ import AdminSidebar from '@/components/admin/AdminSidebar';
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
   const {
-    data: { session },
-  } = await supabase.auth.getSession();
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
 
-  if (!session) {
+  if (authError || !user) {
     redirect('/login');
   }
 
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from('profiles')
     .select('role, email')
-    .eq('id', session.user.id)
+    .eq('id', user.id)
     .single();
 
-  if (!profile || (profile.role !== 'admin' && profile.role !== 'editor')) {
+  if (profileError || !profile || (profile.role !== 'admin' && profile.role !== 'editor')) {
     redirect('/');
   }
 
   return (
     <div className="flex min-h-screen bg-cream">
-      <AdminSidebar email={profile.email ?? session.user.email ?? ''} />
+      <AdminSidebar email={profile.email ?? user.email ?? ''} />
       <main className="ml-60 flex-1 p-6">{children}</main>
     </div>
   );
