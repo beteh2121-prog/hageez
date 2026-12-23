@@ -29,8 +29,8 @@ Cloudflare Workers when changes reach `main`.
    and calls the same shared function.
 3. **Sanity Studio is embedded in the Next.js app** at `/studio` via
    `sanity.config.ts` + `src/app/studio/[[...tool]]/page.tsx`, instead of a
-   separately scaffolded/deployed Sanity project. Studio is now deployed
-   separately through the Sanity deployment workflow. You still create the
+   separately scaffolded/deployed Sanity project. Studio is deployed as part of this Next.js application through the
+   existing Cloudflare Workers deployment workflow. You still create the
    Sanity *project* (for the project ID/dataset/token) at sanity.io/manage,
    entirely in the browser.
 4. **Route groups split layouts properly.** The true root layout
