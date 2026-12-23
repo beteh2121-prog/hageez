@@ -40,24 +40,28 @@ export async function middleware(request: NextRequest) {
     }
   );
 
+  // getUser() validates the access token with Supabase Auth. Do not use
+  // getSession() as the source of truth for server-side authorization.
   const {
-    data: { session },
-  } = await supabase.auth.getSession();
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
 
   const isAdminRoute = request.nextUrl.pathname.startsWith('/admin');
 
   if (isAdminRoute) {
-    if (!session) {
-      return NextResponse.redirect(new URL('/login', request.url));
+    if (authError || !user) {
+      const loginUrl = new URL('/login', request.url);
+      return NextResponse.redirect(loginUrl);
     }
 
-    const { data: profile } = await supabase
+    const { data: profile, error: profileError } = await supabase
       .from('profiles')
       .select('role')
-      .eq('id', session.user.id)
+      .eq('id', user.id)
       .single();
 
-    if (!profile || (profile.role !== 'admin' && profile.role !== 'editor')) {
+    if (profileError || !profile || (profile.role !== 'admin' && profile.role !== 'editor')) {
       return NextResponse.redirect(new URL('/', request.url));
     }
   }
