@@ -29,12 +29,12 @@ jobs:
             exit 1
           fi
 
-      - name: Send a read-only Supabase REST API request
+      - name: Send a read-only Supabase Auth health request
         shell: bash
         run: |
           set -euo pipefail
 
-          url="${SUPABASE_URL%/}/rest/v1/"
+          url="${SUPABASE_URL%/}/auth/v1/health"
           status="$(curl \
             --silent \
             --show-error \
@@ -46,12 +46,11 @@ jobs:
             --retry-all-errors \
             --retry-delay 10 \
             --header "apikey: ${SUPABASE_ANON_KEY}" \
-            --header "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
             "${url}")"
 
           if [[ ! "${status}" =~ ^2[0-9]{2}$ ]]; then
-            echo "::error::Supabase REST API returned HTTP ${status}."
+            echo "::error::Supabase Auth health endpoint returned HTTP ${status}."
             exit 1
           fi
 
-          echo "Supabase REST API responded successfully (HTTP ${status})."
+          echo "Supabase Auth health endpoint responded successfully (HTTP ${status})."
