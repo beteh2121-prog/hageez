@@ -8,14 +8,14 @@ as phases land.
 
 This project is built and deployed entirely from a browser — no terminal,
 no Codespaces, no local `npm install`. Files are written directly (or via
-github.dev) and Vercel runs `npm install` + `npm run build` on every push.
+github.dev) and previous hosting platform runs `npm install` + `npm run build` on every push.
 
 ## Architecture decisions (deviations from the original spec, with reasons)
 
 1. **Fourthwall webhook is a Next.js API route, not a Supabase Edge
    Function.** `src/app/api/webhooks/fourthwall/route.ts` (Phase 2) does the
    same HMAC verification and event handling, but deploys automatically with
-   the rest of the app on Vercel. This removes the only step in the entire
+   the rest of the app on previous hosting platform. This removes the only step in the entire
    build that required the Supabase CLI / a terminal.
 2. **No separate `/api/downloads/deliver` + internal secret round-trip.**
    Since the webhook now lives in the same Next.js app, it calls the email-
@@ -27,7 +27,7 @@ github.dev) and Vercel runs `npm install` + `npm run build` on every push.
    and calls the same shared function.
 3. **Sanity Studio is embedded in the Next.js app** at `/studio` via
    `sanity.config.ts` + `src/app/studio/[[...tool]]/page.tsx`, instead of a
-   separately scaffolded/deployed Sanity project. It deploys with Vercel
+   separately scaffolded/deployed Sanity project. It deploys with previous hosting platform
    automatically — no `npx sanity deploy` needed. You still create the
    Sanity *project* (for the project ID/dataset/token) at sanity.io/manage,
    entirely in the browser.
@@ -88,7 +88,7 @@ github.dev) and Vercel runs `npm install` + `npm run build` on every push.
     (`@/lib/supabase/server`). `generateStaticParams` runs at build time,
     before any request exists, so calling `cookies()` there throws
     `` `cookies` was called outside a request scope `` — this is exactly
-    what broke the first real Vercel deploy. Fixed by adding
+    what broke the first real previous hosting platform deploy. Fixed by adding
     `src/lib/supabase/static.ts`, a plain anon-key client (safe here since
     every query it runs is already public-readable per RLS), and using it
     only inside those three `generateStaticParams` functions. The rest of
@@ -101,7 +101,7 @@ github.dev) and Vercel runs `npm install` + `npm run build` on every push.
     Sanity/Supabase's real APIs. Every `next build` run in this sandbox
     failed before ever reaching the "Collecting page data" stage where
     this bug lived, which created a false sense that "the build works
-    except for fonts." It took a real Vercel deploy to surface it. After
+    except for fonts." It took a real previous hosting platform deploy to surface it. After
     finding it, the fix was verified by temporarily stripping the font
     loader and stubbing the Sanity call (verification-only changes,
     reverted immediately after) to get a sandboxed build past that wall —
@@ -116,8 +116,7 @@ github.dev) and Vercel runs `npm install` + `npm run build` on every push.
 - **Already covered:** `CVE-2025-29927`, a *critical* middleware
   authorization-bypass (the kind that could let someone skip the
   `/admin` auth check entirely), was patched in `14.2.25`. This project
-  is on `14.2.35`. Vercel's own hosting also blocks this class of attack
-  independently of which Next version you run.
+  is on `14.2.35`. 
 - **Not covered, and can't be without leaving Next 14:** several
   2026-disclosed DoS/availability CVEs (e.g. unbounded memory use in the
   image optimizer) were only patched in `15.5.10`+/`16.1.5`+ — Next.js
@@ -144,7 +143,7 @@ being handed off:
 - `npx next build` — compiles and bundles every page/API route
   successfully; the only failure was Next.js trying to fetch Google Fonts
   over the network, which this sandbox's firewall blocks (confirmed via a
-  403 from the egress proxy) — not a code defect. Vercel's build servers
+  403 from the egress proxy) — not a code defect. previous hosting platform's build servers
   have normal internet access and will fetch these fonts without issue.
 
 What this sandbox *can't* verify (needs your real Supabase/Sanity project,
@@ -167,7 +166,7 @@ first real deploy is still the first true end-to-end test.
       detail, book detail, about, contact, cart, login, signup),
       AffiliateButton, PortableTextComponents (all 7 block types),
       TableOfContents, ReadingProgress. **This builds and deploys on
-      Vercel as-is.**
+      previous hosting platform as-is.**
 - [x] **Phase 3 — Admin dashboard.** Admin layout + auth guard, AdminSidebar,
       Breadcrumb, SeoEditor (generic across all 3 product forms),
       ModalManager + MerchForm/DownloadForm/BookForm, and all 7 admin
@@ -205,7 +204,7 @@ adapted for a 100%-browser, no-terminal build workflow.
 
 ## Environment variables
 
-See `.env.local.example` for the full list. Enter these in **Vercel →
+See `.env.local.example` for the full list. Enter these in **previous hosting platform →
 Project → Settings → Environment Variables** — there is no `.env.local`
 file to manage locally since there's no local dev server in this workflow.
 
@@ -217,11 +216,11 @@ changes needed there — that step was already 100% browser-based.
 
 ---
 
-## Cloudflare Workers Migration (replacing Vercel)
+## Cloudflare Workers Migration (replacing previous hosting platform)
 
-Vercel's Hobby plan explicitly prohibits commercial use per their own Terms
+previous hosting platform's Hobby plan explicitly prohibits commercial use per their own Terms
 of Service — this site sells physical/digital products, so it needed to
-move off Vercel's free tier. Cloudflare Workers' free tier explicitly
+move off previous hosting platform's free tier. Cloudflare Workers' free tier explicitly
 permits commercial use, so that's the new target.
 
 ### What actually changed
@@ -238,9 +237,9 @@ permits commercial use, so that's the new target.
   Next 14's own unpatched 2026 CVEs, this is a second, independent reason
   to consider the Next.js 15 migration as a dedicated future task — not
   bundled into this one.
-- **`vercel.json` removed.** Its cron config doesn't apply to Cloudflare.
+- **`previous hosting platform.json` removed.** Its cron config doesn't apply to Cloudflare.
 - **`src/app/api/cron/sync-catalog/route.ts` removed.** It existed purely
-  to adapt Vercel Cron's HTTP-GET-with-bearer-token convention to call
+  to adapt previous hosting platform Cron's HTTP-GET-with-bearer-token convention to call
   `/api/admin/sync`. Cloudflare Cron Triggers work completely differently
   (they invoke a `scheduled()` handler inside the Worker, not an HTTP
   path), and bridging that correctly with OpenNext isn't something
@@ -248,7 +247,7 @@ permits commercial use, so that's the new target.
   mean the nightly sync silently stops firing with no error surfaced
   anywhere. Instead, `.github/workflows/nightly-catalog-sync.yml` calls
   `/api/admin/sync` directly on a schedule via GitHub Actions — the exact
-  same HTTP call Vercel Cron was making, on infrastructure already proven
+  same HTTP call previous hosting platform Cron was making, on infrastructure already proven
   to work in this repo (the existing weekly affiliate-check workflow uses
   the same `on: schedule:` pattern).
 - **`open-next.config.ts`, `wrangler.jsonc` added.** Minimal, standard
@@ -271,7 +270,7 @@ permits commercial use, so that's the new target.
   the codebase after a full search for `Buffer`, `fs`/`path`/`os` module
   imports, `require()`, `__dirname`, and `process.cwd()`.
 - **`.github/workflows/deploy-cloudflare.yml` added.** Replaces "click
-  Deploy in the Vercel dashboard": every push to `main` now runs
+  Deploy in the previous hosting platform dashboard": every push to `main` now runs
   `npm run cf:build` then `cloudflare/wrangler-action@v3` to deploy —
   fully automatic, runs on GitHub's servers, no terminal needed on your
   own machine, matching the original no-terminal workflow constraint.
@@ -285,7 +284,7 @@ other routes are even added. **This means the Workers Paid plan
 ($5/month flat, not per-seat) is required**, not the free tier. This was
 flagged as a likely outcome before starting the migration, and confirmed
 by actually running the build rather than assumed. $5/month is still
-significantly cheaper than Vercel Pro ($20/month), and it's the honest
+significantly cheaper than previous hosting platform Pro ($20/month), and it's the honest
 number rather than an oversold "$0" migration.
 
 ### Verification performed
@@ -316,7 +315,7 @@ be set in **two** places now, not one:
 
 Also new: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as GitHub
 secrets — these authenticate the `wrangler-action` deploy step and have
-no Vercel equivalent.
+no previous hosting platform equivalent.
 
 ---
 
