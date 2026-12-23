@@ -8,6 +8,7 @@ import { CreateDownloadSchema, type CreateDownloadInput } from '@/lib/validation
 import { useMutateDownload } from '@/hooks/useDownloads';
 import { useAdminProducts } from '@/hooks/useMerch';
 import { useCategories } from '@/hooks/useCategories';
+import { flattenForSelect } from '@/lib/categories';
 import { slugify } from '@/lib/utils/slugify';
 import SeoEditor from '@/components/admin/SeoEditor';
 import FormField, { inputClass } from '@/components/admin/forms/FormField';
@@ -22,7 +23,7 @@ interface DownloadFormProps {
 export default function DownloadForm({ initialData, onClose, onSuccess }: DownloadFormProps) {
   const { createDownload, updateDownload } = useMutateDownload();
   const { data: merchOptions } = useAdminProducts();
-  const { data: categories } = useCategories('download');
+  const { data: categories } = useCategories();
   const [formError, setFormError] = useState<string | null>(null);
 
   const {
@@ -126,9 +127,9 @@ export default function DownloadForm({ initialData, onClose, onSuccess }: Downlo
         {categories ? (
           <select {...register('category_id', { setValueAs: (v) => v || null })} className={inputClass}>
             <option value="">Uncategorized</option>
-            {categories.map((c) => (
+            {flattenForSelect(categories).map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name}
+                {c.label}
               </option>
             ))}
           </select>

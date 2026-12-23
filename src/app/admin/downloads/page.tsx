@@ -1,10 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Plus, Send, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import Breadcrumb from '@/components/admin/Breadcrumb';
 import ModalManager, { type ModalType } from '@/components/admin/ModalManager';
+import CategoryToolbar, { FILTER_ALL, FILTER_NONE } from '@/components/admin/CategoryToolbar';
+import { useCategories } from '@/hooks/useCategories';
+import { pathLabels } from '@/lib/categories';
 import { useAdminDownloads, useMutateDownload } from '@/hooks/useDownloads';
 import { formatPrice } from '@/lib/utils/formatPrice';
 import type { Download } from '@/types';
@@ -16,6 +19,42 @@ export default function AdminDownloadsPage() {
   const [resendTarget, setResendTarget] = useState<Download | null>(null);
   const [resendEmail, setResendEmail] = useState('');
   const [resending, setResending] = useState(false);
+  const { data: categories } = useCategories();
+  const [filter, setFilter] = useState(FILTER_ALL);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+
+  const categoryNames = useMemo(
+    () => pathLabels(categories ?? []),
+    [categories]
+  );
+  const needsCategoryCount = (downloads ?? []).filter((download) => !download.category_id).length;
+  const visibleDownloads = useMemo(() => {
+    const all = downloads ?? [];
+    if (filter === FILTER_ALL) return all;
+    if (filter === FILTER_NONE) return all.filter((download) => !download.category_id);
+    return all.filter((download) => download.category_id === filter);
+  }, [downloads, filter]);
+
+  const allVisibleSelected =
+    visibleDownloads.length > 0 && visibleDownloads.every((download) => selected.has(download.id));
+
+  function toggleOne(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleAllVisible() {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (allVisibleSelected) visibleDownloads.forEach((download) => next.delete(download.id));
+      else visibleDownloads.forEach((download) => next.add(download.id));
+      return next;
+    });
+  }
 
   async function handleResend() {
     if (!resendTarget || !resendEmail) return;
@@ -57,6 +96,15 @@ export default function AdminDownloadsPage() {
         </button>
       </div>
 
+      <CategoryToolbar
+        kind="download"
+        filter={filter}
+        onFilterChange={setFilter}
+        needsCategoryCount={needsCategoryCount}
+        selectedIds={[...selected]}
+        onClearSelection={() => setSelected(new Set())}
+      />
+
       {isLoading ? (
         <p className="text-charcoal/50">Loading…</p>
       ) : (
@@ -64,18 +112,35 @@ export default function AdminDownloadsPage() {
           <table className="w-full text-sm">
             <thead className="bg-cream-dark text-left text-charcoal/60">
               <tr>
+                <th className="w-8 px-4 py-3">
+                  <input
+                    type="checkbox"
+                    checked={allVisibleSelected}
+                    onChange={toggleAllVisible}
+                    aria-label="Select all shown downloads"
+                  />
+                </th>
                 <th className="px-4 py-3 font-medium">Title</th>
                 <th className="px-4 py-3 font-medium">Source</th>
+                <th className="px-4 py-3 font-medium">Category</th>
                 <th className="px-4 py-3 font-medium">Type</th>
                 <th className="px-4 py-3 font-medium">Price</th>
                 <th className="px-4 py-3 font-medium">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {(downloads ?? []).map((download) => {
+              {visibleDownloads.map((download) => {
                 const isManual = download.source === 'manual';
                 return (
                   <tr key={download.id} className="border-t border-gold/5">
+                    <td className="px-4 py-3">
+                      <input
+                        type="checkbox"
+                        checked={selected.has(download.id)}
+                        onChange={() => toggleOne(download.id)}
+                        aria-label={`Select ${download.title}`}
+                      />
+                    </td>
                     <td className="px-4 py-3">{download.title}</td>
                     <td className="px-4 py-3">
                       <span
@@ -87,6 +152,15 @@ export default function AdminDownloadsPage() {
                       >
                         {download.source}
                       </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      {download.category_id && categoryNames.get(download.category_id) ? (
+                        categoryNames.get(download.category_id)
+                      ) : (
+                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-700">
+                          Needs category
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3 uppercase text-charcoal/60">{download.file_type ?? '—'}</td>
                     <td className="px-4 py-3">{formatPrice(download.price_cents)}</td>
@@ -133,10 +207,10 @@ export default function AdminDownloadsPage() {
                   </tr>
                 );
               })}
-              {(downloads ?? []).length === 0 && (
+              {visibleDownloads.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-charcoal/50">
-                    No downloads yet.
+                  <td colSpan={7} className="px-4 py-8 text-center text-charcoal/50">
+                    {(downloads ?? []).length === 0 ? 'No downloads yet.' : 'Nothing matches this filter.'}
                   </td>
                 </tr>
               )}

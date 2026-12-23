@@ -12,6 +12,7 @@ import CartDrawer from '@/components/cart/CartDrawer';
 import CurrencySelector from '@/components/layout/CurrencySelector';
 import { cn } from '@/lib/utils/cn';
 import type { SiteSettings, SitePage } from '@/lib/supabase/settings';
+import type { NavSection } from '@/lib/supabase/catalog';
 
 const CORE_NAV = [
   { href: '/books', label: 'Books' },
@@ -24,9 +25,10 @@ const CORE_NAV = [
 interface NavbarProps {
   siteSettings: SiteSettings;
   extraPages: SitePage[];
+  extraSections?: NavSection[];
 }
 
-export default function Navbar({ siteSettings, extraPages }: NavbarProps) {
+export default function Navbar({ siteSettings, extraPages, extraSections = [] }: NavbarProps) {
   const pathname = usePathname();
   const { data: cart } = useCart();
   const itemCount = cart?.totalQuantity ?? 0;
@@ -47,7 +49,8 @@ export default function Navbar({ siteSettings, extraPages }: NavbarProps) {
     .filter((p) => p.show_in_nav)
     .map((p) => ({ href: `/pages/${p.slug}`, label: p.title }));
 
-  const allNavLinks = [...CORE_NAV, ...navPages];
+  const sectionLinks = extraSections.map((c) => ({ href: `/c/${c.slug}`, label: c.name }));
+  const allNavLinks = [...CORE_NAV, ...sectionLinks, ...navPages];
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 h-16 border-b border-white/5 bg-brown-dark/95 backdrop-blur-md">

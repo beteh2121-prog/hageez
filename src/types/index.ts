@@ -8,11 +8,13 @@ export interface Profile {
   updated_at: string;
 }
 
-export type CategoryKind = 'merch' | 'download';
+/** Which database table a product lives in (a category can hold either). */
+export type ProductKind = 'merch' | 'download';
 
 export interface Category {
   id: string;
-  kind: CategoryKind;
+  /** null = top-level section (Merch, Downloads, eBooks, ...). */
+  parent_id: string | null;
   name: string;
   slug: string;
   description: string | null;
@@ -70,6 +72,8 @@ export interface Download {
   gumroad_product_id: string | null;
   source: 'manual' | 'fourthwall' | 'gumroad';
   external_url: string | null;
+  /** 'ebook' items show on /ebooks until they are given a category. */
+  kind: 'download' | 'ebook';
   /** Legacy text, kept in sync from category_id by a database trigger. */
   category: string | null;
   category_id: string | null;

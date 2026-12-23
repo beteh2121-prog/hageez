@@ -2,14 +2,16 @@ import Link from 'next/link';
 import { Facebook, Instagram, Youtube } from 'lucide-react';
 import NewsletterForm from '@/components/shared/NewsletterForm';
 import type { FooterSettings, SiteSettings, SitePage } from '@/lib/supabase/settings';
+import type { NavSection } from '@/lib/supabase/catalog';
 
 interface FooterProps {
   siteSettings: SiteSettings;
   footerSettings: FooterSettings;
   extraPages: SitePage[];
+  extraSections?: NavSection[];
 }
 
-export default function Footer({ siteSettings, footerSettings, extraPages }: FooterProps) {
+export default function Footer({ siteSettings, footerSettings, extraPages, extraSections = [] }: FooterProps) {
   const navPages = extraPages.filter((p) => p.show_in_nav);
 
   return (
@@ -51,6 +53,7 @@ export default function Footer({ siteSettings, footerSettings, extraPages }: Foo
                 { href: '/shop', label: 'Merch' },
                 { href: '/downloads', label: 'Downloads' },
                 { href: '/blog', label: 'Blog' },
+                ...extraSections.map((c) => ({ href: `/c/${c.slug}`, label: c.name })),
                 { href: '/about', label: 'About' },
                 ...navPages.map((p) => ({ href: `/pages/${p.slug}`, label: p.title })),
               ].map((link) => (

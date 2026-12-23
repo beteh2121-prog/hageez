@@ -8,6 +8,7 @@ import { X } from 'lucide-react';
 import { CreateMerchSchema, type CreateMerchInput } from '@/lib/validations/merch';
 import { useMutateProduct } from '@/hooks/useMerch';
 import { useCategories } from '@/hooks/useCategories';
+import { flattenForSelect } from '@/lib/categories';
 import { slugify } from '@/lib/utils/slugify';
 import SeoEditor from '@/components/admin/SeoEditor';
 import FormField, { inputClass } from '@/components/admin/forms/FormField';
@@ -22,7 +23,7 @@ interface MerchFormProps {
 
 export default function MerchForm({ initialData, onClose, onSuccess }: MerchFormProps) {
   const { createProduct, updateProduct } = useMutateProduct();
-  const { data: categories } = useCategories('merch');
+  const { data: categories } = useCategories();
   const [imageRows, setImageRows] = useState<{ url: string; alt: string }[]>(
     initialData?.images && initialData.images.length > 0 ? initialData.images : [{ url: '', alt: '' }]
   );
@@ -156,9 +157,9 @@ export default function MerchForm({ initialData, onClose, onSuccess }: MerchForm
           {categories ? (
             <select {...register('category_id', { setValueAs: (v) => v || null })} className={inputClass}>
               <option value="">Uncategorized</option>
-              {categories.map((c) => (
+              {flattenForSelect(categories).map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name}
+                  {c.label}
                 </option>
               ))}
             </select>

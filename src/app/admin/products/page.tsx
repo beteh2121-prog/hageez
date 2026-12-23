@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   type ColumnDef,
   flexRender,
@@ -12,6 +12,9 @@ import { ArrowUpDown, Plus, Star, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import Breadcrumb from '@/components/admin/Breadcrumb';
 import ModalManager, { type ModalType } from '@/components/admin/ModalManager';
+import CategoryToolbar, { FILTER_ALL, FILTER_NONE } from '@/components/admin/CategoryToolbar';
+import { useCategories } from '@/hooks/useCategories';
+import { pathLabels } from '@/lib/categories';
 import { useAdminProducts, useMutateProduct } from '@/hooks/useMerch';
 import { formatPrice } from '@/lib/utils/formatPrice';
 import { cn } from '@/lib/utils/cn';
@@ -20,9 +23,64 @@ import type { Merch } from '@/types';
 export default function AdminProductsPage() {
   const { data: products, isLoading } = useAdminProducts();
   const { deleteProduct, toggleFeatured } = useMutateProduct();
+  const { data: categories } = useCategories();
   const [modal, setModal] = useState<{ type: ModalType; data: Merch | null } | null>(null);
+  const [filter, setFilter] = useState(FILTER_ALL);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+
+  const categoryNames = useMemo(
+    () => pathLabels(categories ?? []),
+    [categories]
+  );
+  const needsCategoryCount = (products ?? []).filter((product) => !product.category_id).length;
+  const visibleProducts = useMemo(() => {
+    const all = products ?? [];
+    if (filter === FILTER_ALL) return all;
+    if (filter === FILTER_NONE) return all.filter((product) => !product.category_id);
+    return all.filter((product) => product.category_id === filter);
+  }, [products, filter]);
+
+  const allVisibleSelected =
+    visibleProducts.length > 0 && visibleProducts.every((product) => selected.has(product.id));
+
+  function toggleOne(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleAllVisible() {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (allVisibleSelected) visibleProducts.forEach((product) => next.delete(product.id));
+      else visibleProducts.forEach((product) => next.add(product.id));
+      return next;
+    });
+  }
 
   const columns: ColumnDef<Merch>[] = [
+    {
+      id: 'select',
+      header: () => (
+        <input
+          type="checkbox"
+          checked={allVisibleSelected}
+          onChange={toggleAllVisible}
+          aria-label="Select all shown products"
+        />
+      ),
+      cell: ({ row }) => (
+        <input
+          type="checkbox"
+          checked={selected.has(row.original.id)}
+          onChange={() => toggleOne(row.original.id)}
+          aria-label={`Select ${row.original.title}`}
+        />
+      ),
+    },
     {
       accessorKey: 'title',
       header: ({ column }) => (
@@ -35,6 +93,18 @@ export default function AdminProductsPage() {
       accessorKey: 'price_cents',
       header: 'Price',
       cell: ({ row }) => formatPrice(row.original.price_cents, row.original.currency),
+    },
+    {
+      id: 'category',
+      header: 'Category',
+      cell: ({ row }) => {
+        const name = row.original.category_id ? categoryNames.get(row.original.category_id) : undefined;
+        return name ? (
+          <span>{name}</span>
+        ) : (
+          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-700">Needs category</span>
+        );
+      },
     },
     {
       accessorKey: 'status',
@@ -87,7 +157,7 @@ export default function AdminProductsPage() {
   ];
 
   const table = useReactTable({
-    data: products ?? [],
+    data: visibleProducts,
     columns,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
@@ -108,6 +178,15 @@ export default function AdminProductsPage() {
           Add Product
         </button>
       </div>
+
+      <CategoryToolbar
+        kind="merch"
+        filter={filter}
+        onFilterChange={setFilter}
+        needsCategoryCount={needsCategoryCount}
+        selectedIds={[...selected]}
+        onClearSelection={() => setSelected(new Set())}
+      />
 
       {isLoading ? (
         <p className="text-charcoal/50">Loading…</p>
