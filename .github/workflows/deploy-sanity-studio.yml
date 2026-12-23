@@ -14,8 +14,8 @@ jobs:
   deploy-studio:
     runs-on: ubuntu-latest
     env:
-      NEXT_PUBLIC_SANITY_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_SANITY_PROJECT_ID }}
-      NEXT_PUBLIC_SANITY_DATASET: ${{ secrets.NEXT_PUBLIC_SANITY_DATASET }}
+      NEXT_PUBLIC_SANITY_PROJECT_ID: 4w98p92h
+      NEXT_PUBLIC_SANITY_DATASET: production
       SANITY_AUTH_TOKEN: ${{ secrets.SANITY_AUTH_TOKEN }}
     steps:
       - uses: actions/checkout@v4
@@ -27,5 +27,5 @@ jobs:
 
       - run: npm ci
 
-      - name: Deploy Studio to Sanity hosting
-        run: npx sanity deploy --url=ethiopianorthodoxheritage --yes
+      - name: Deploy Studio to the HaGeez Sanity project
+        run: npx sanity deploy --url=hageez-kdp-pod --yes

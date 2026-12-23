@@ -1,11 +1,11 @@
 import { defineCliConfig } from 'sanity/cli';
 
-// Used by the Sanity CLI (`sanity deploy`) to know which project/dataset
-// to deploy the Studio to. Runs in .github/workflows/deploy-sanity-studio.yml,
-// not on your own machine.
+// HaGeez editorial Studio belongs to the KDP_POD web Sanity project.
+// Keep the deployment target explicit so a stale GitHub secret cannot
+// silently deploy this Studio into a different Sanity project.
 export default defineCliConfig({
   api: {
-    projectId: process.env.NEXT_PUBLIC_SANITY_PROJECT_ID ?? '',
-    dataset: process.env.NEXT_PUBLIC_SANITY_DATASET ?? 'production',
+    projectId: '4w98p92h',
+    dataset: 'production',
   },
 });

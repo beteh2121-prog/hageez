@@ -28,7 +28,7 @@ const NAV_ITEMS = [
   { href: '/admin/orders', label: 'Orders', icon: ShoppingBag },
   { href: '/admin/affiliate', label: 'Affiliate', icon: TrendingUp },
   {
-    href: process.env.NEXT_PUBLIC_SANITY_STUDIO_URL || 'https://ethiopianorthodoxheritage.sanity.studio',
+    href: process.env.NEXT_PUBLIC_SANITY_STUDIO_URL || 'https://hageez-kdp-pod.sanity.studio',
     label: 'Blog (Studio)',
     icon: PenSquare,
     isExternal: true,
