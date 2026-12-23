@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { getSupabaseAnonKey, getSupabaseUrl } from '@/lib/supabase/env';
 import { DEFAULT_CURRENCY, isKnownCurrency, isStoreCurrency } from '@/lib/fourthwall/routes';
 
-const PRODUCT_URL = /^\\/([A-Za-z]{3})\\/product\\/([^/]+)\\/?$/;
+const PRODUCT_URL = /^\/([A-Za-z]{3})\/product\/([^/]+)\/?$/;
 
 export async function middleware(request: NextRequest) {
   // /eur/product/x → /EUR/product/x; a real but unsupported code (SEK…) → /USD/…
