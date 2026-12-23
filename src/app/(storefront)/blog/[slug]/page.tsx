@@ -27,7 +27,12 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   return {
     title: post.seoTitle ?? post.title,
     description: post.seoDescription ?? post.excerpt ?? undefined,
+    keywords: post.seoKeywords?.length ? post.seoKeywords : undefined,
+    alternates: post.canonicalUrl ? { canonical: post.canonicalUrl } : undefined,
+    robots: post.noIndex ? { index: false, follow: false } : undefined,
     openGraph: {
+      title: post.seoTitle ?? post.title,
+      description: post.seoDescription ?? post.excerpt ?? undefined,
       images: post.ogImage ? [post.ogImage] : post.coverImage ? [post.coverImage] : undefined,
     },
   };
@@ -73,6 +78,16 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
               </span>
             )}
             <h1 className="font-serif text-3xl font-bold leading-tight text-brown md:text-5xl">{post.title}</h1>
+            {post.subtitle && <p className="mt-3 max-w-3xl text-lg leading-relaxed text-charcoal/70">{post.subtitle}</p>}
+            {post.categories?.length > 0 && (
+              <div className="mt-4 flex flex-wrap gap-2">
+                {post.categories.map((category) => (
+                  <span key={category._id} className="rounded-full border border-gold/30 px-3 py-1 text-xs text-brown">
+                    {category.title}
+                  </span>
+                ))}
+              </div>
+            )}
 
             <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-charcoal/50">
               {post.author?.name && <span>by {post.author.name}</span>}
@@ -87,8 +102,11 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
 
             {post.coverImage && (
               <div className="relative mt-8 aspect-video overflow-hidden rounded-brand-md">
-                <Image src={post.coverImage} alt={post.title} fill className="object-cover" />
+                <Image src={post.coverImage} alt={post.coverImageAlt || post.title} fill className="object-cover" />
               </div>
+            )}
+            {post.coverImage && post.coverImageCaption && (
+              <p className="mt-2 text-center text-xs text-charcoal/50">{post.coverImageCaption}</p>
             )}
 
             {post.tableOfContents && (

@@ -7,6 +7,7 @@ on:
       - 'sanity/**'
       - 'sanity.config.ts'
       - 'sanity.cli.ts'
+      - '.github/workflows/deploy-sanity-studio.yml'
   workflow_dispatch:
 
 jobs:
@@ -26,5 +27,5 @@ jobs:
 
       - run: npm ci
 
-      - name: Deploy Studio to Sanity's free hosting
+      - name: Deploy Studio to Sanity hosting
         run: npx sanity deploy --url=ethiopianorthodoxheritage --yes

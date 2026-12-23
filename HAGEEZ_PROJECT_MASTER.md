@@ -329,3 +329,16 @@ The user explicitly requires safer, evidence-based development after changes to 
 - No existing Supabase API key was intentionally replaced as part of PR #10 or #11. Preserve the user's existing key and do not request that it be pasted into chat.
 
 **Current rule:** Before further production changes related to this incident, inspect the current deployed code and configuration, identify the exact failing behavior, and make only the smallest evidence-supported correction. Do not repeat the same configuration change or assume deployment success means user-facing functionality is restored.
+
+
+## 12. Blog Studio editorial workspace — added 2026-12-24
+
+- Blog publishing remains on the existing standalone Sanity Studio; do not embed Sanity Studio in the Cloudflare Worker or move editorial content into Supabase.
+- The Sanity post editor now has grouped Content, Publishing, Organization, and SEO/Social sections; headline/subtitle, excerpt, featured image with alt/caption, rich article body, author, category references, tags, featured flag, reading time, related posts, editorial status, publication toggle/date, SEO title/description/keywords, focus keyword, canonical URL, no-index, and social image.
+- Blog categories are managed as their own Sanity documents. Authors remain managed as Sanity documents.
+- The Studio editorial navigation groups All Articles, Drafts, In Review, Approved, Published, Categories, and Authors.
+- Existing rich-text blocks remain in use, including images, YouTube/audio embeds, callouts, book embeds, dividers, and tables.
+- Sanity Studio deployment workflow must use the recognized .yml extension at .github/workflows/deploy-sanity-studio.yml. The former .ym filename was not a recognized GitHub Actions workflow extension and has been removed.
+- The changes are schema/configuration-only for Sanity Studio. They do not modify Supabase tables, RLS, credentials, store products, checkout, admin authentication, or Cloudflare application code.
+- Editorial schema changes require the standalone Sanity Studio deployment workflow to run after merge to main. Confirm its run succeeds before claiming the new Studio interface is live.
+- Scheduled publishing automation is not implemented by this change; publishedAt remains editorial metadata and does not itself schedule publication.

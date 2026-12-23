@@ -4,16 +4,24 @@ import type { SanityPost } from '@/types';
 const postFields = `
   _id,
   title,
+  subtitle,
   "slug": slug.current,
   excerpt,
   "coverImage": coverImage.asset->url,
+  "coverImageAlt": coverImage.alt,
+  "coverImageCaption": coverImage.caption,
   publishedAt,
   tags,
+  featured,
   readingTime,
   tableOfContents,
+  "categories": categories[]->{ _id, title, "slug": slug.current },
   "author": author->{ _id, name, "image": image.asset->url, bio },
   seoTitle,
   seoDescription,
+  seoKeywords,
+  canonicalUrl,
+  noIndex,
   "ogImage": ogImage.asset->url
 `;
 
