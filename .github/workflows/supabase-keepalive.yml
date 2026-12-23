@@ -2,7 +2,7 @@ name: Supabase keep-alive
 
 on:
   schedule:
-    # Run twice daily to generate regular project API activity.
+    # Run twice daily to generate regular database activity.
     - cron: '0 */12 * * *'
   workflow_dispatch:
 
@@ -29,28 +29,44 @@ jobs:
             exit 1
           fi
 
-      - name: Send a read-only Supabase Auth health request
+      - name: Call read-only Supabase database keep-alive function
         shell: bash
         run: |
           set -euo pipefail
 
-          url="${SUPABASE_URL%/}/auth/v1/health"
+          url="${SUPABASE_URL%/}/rest/v1/rpc/hageez_keepalive"
+          response_file="$(mktemp)"
+          trap 'rm -f "$response_file"' EXIT
+
           status="$(curl \
             --silent \
             --show-error \
-            --output /dev/null \
+            --output "$response_file" \
             --write-out '%{http_code}' \
             --connect-timeout 10 \
             --max-time 30 \
             --retry 3 \
             --retry-all-errors \
             --retry-delay 10 \
+            --request POST \
             --header "apikey: ${SUPABASE_ANON_KEY}" \
+            --header "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+            --header "Content-Type: application/json" \
+            --header "Accept: application/json" \
+            --data '{}' \
             "${url}")"
 
           if [[ ! "${status}" =~ ^2[0-9]{2}$ ]]; then
-            echo "::error::Supabase Auth health endpoint returned HTTP ${status}."
+            echo "::error::Supabase database keep-alive RPC returned HTTP ${status}."
+            cat "$response_file"
             exit 1
           fi
 
-          echo "Supabase Auth health endpoint responded successfully (HTTP ${status})."
+          body="$(tr -d '[:space:]' < "$response_file")"
+          if [[ "$body" != "true" ]]; then
+            echo "::error::Supabase database keep-alive RPC returned an unexpected response."
+            cat "$response_file"
+            exit 1
+          fi
+
+          echo "Supabase database keep-alive function executed successfully (HTTP ${status})."
