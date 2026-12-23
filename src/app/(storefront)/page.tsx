@@ -27,7 +27,7 @@ async function getHomeData() {
   const supabase = createStaticClient();
   const [{ data: merch }, { data: books }] = await Promise.all([
     supabase.from('merch').select('*').eq('status', 'active').order('created_at', { ascending: false }).limit(4),
-    supabase.from('kdp_books').select('*').eq('is_published', true).eq('is_featured', true).limit(4),
+    supabase.from('kdp_books').select('*').eq('is_published', true).order('is_featured', { ascending: false }).order('sort_order', { ascending: true }).order('created_at', { ascending: false }).limit(4),
   ]);
   return {
     merch: (merch ?? []) as Merch[],
