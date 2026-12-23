@@ -27,11 +27,13 @@ Cloudflare Workers when changes reach `main`.
    mode. The admin "resend" feature now hits
    `src/app/api/admin/downloads/resend/route.ts` (admin-auth protected)
    and calls the same shared function.
-3. **Sanity Studio is embedded in the Next.js app** at `/studio` via
-   `sanity.config.ts` + `src/app/studio/[[...tool]]/page.tsx`, instead of a
-   separately scaffolded/deployed Sanity project. Studio is deployed as part of this Next.js application through the
-   existing Cloudflare Workers deployment workflow. You still create the
-   Sanity *project* (for the project ID/dataset/token) at sanity.io/manage,
+3. **Sanity Studio is deployed separately from the Next.js app** because
+   embedding its full editor UI made the Cloudflare Worker exceed the free
+   plan's 3 MiB compressed script-size limit. The storefront uses the
+   lightweight `next-sanity` client, while the Studio is deployed to Sanity's
+   hosted `*.sanity.studio` service through
+   `.github/workflows/deploy-sanity-studio.yml`. You still create the Sanity
+   *project* (for the project ID/dataset/token) at sanity.io/manage,
    entirely in the browser.
 4. **Route groups split layouts properly.** The true root layout
    (`src/app/layout.tsx`) is intentionally minimal (fonts + providers only).
