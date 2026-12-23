@@ -7,16 +7,18 @@ as phases land.
 ## Build method
 
 This project is built and deployed entirely from a browser — no terminal,
-no Codespaces, no local `npm install`. Files are written directly (or via
-github.dev) and previous hosting platform runs `npm install` + `npm run build` on every push.
+no Codespaces, no local `npm install`. Files are edited through GitHub or
+github.dev. GitHub Actions runs the CI checks and deploys the app to
+Cloudflare Workers when changes reach `main`.
 
 ## Architecture decisions (deviations from the original spec, with reasons)
 
 1. **Fourthwall webhook is a Next.js API route, not a Supabase Edge
    Function.** `src/app/api/webhooks/fourthwall/route.ts` (Phase 2) does the
    same HMAC verification and event handling, but deploys automatically with
-   the rest of the app on previous hosting platform. This removes the only step in the entire
-   build that required the Supabase CLI / a terminal.
+   the rest of the app through the existing Cloudflare Workers deployment.
+   This removes the only step in the build that required the Supabase CLI
+   or a terminal.
 2. **No separate `/api/downloads/deliver` + internal secret round-trip.**
    Since the webhook now lives in the same Next.js app, it calls the email-
    delivery function directly (`src/lib/email/deliverDownload.ts`, Phase 2)
@@ -88,7 +90,7 @@ github.dev) and previous hosting platform runs `npm install` + `npm run build` o
     (`@/lib/supabase/server`). `generateStaticParams` runs at build time,
     before any request exists, so calling `cookies()` there throws
     `` `cookies` was called outside a request scope `` — this is exactly
-    what broke the first real previous hosting platform deploy. Fixed by adding
+    what surfaced during a real deployment. Fixed by adding
     `src/lib/supabase/static.ts`, a plain anon-key client (safe here since
     every query it runs is already public-readable per RLS), and using it
     only inside those three `generateStaticParams` functions. The rest of
@@ -101,7 +103,7 @@ github.dev) and previous hosting platform runs `npm install` + `npm run build` o
     Sanity/Supabase's real APIs. Every `next build` run in this sandbox
     failed before ever reaching the "Collecting page data" stage where
     this bug lived, which created a false sense that "the build works
-    except for fonts." It took a real previous hosting platform deploy to surface it. After
+    except for fonts." A real deployment was needed to surface it. After
     finding it, the fix was verified by temporarily stripping the font
     loader and stubbing the Sanity call (verification-only changes,
     reverted immediately after) to get a sandboxed build past that wall —
@@ -143,8 +145,8 @@ being handed off:
 - `npx next build` — compiles and bundles every page/API route
   successfully; the only failure was Next.js trying to fetch Google Fonts
   over the network, which this sandbox's firewall blocks (confirmed via a
-  403 from the egress proxy) — not a code defect. previous hosting platform's build servers
-  have normal internet access and will fetch these fonts without issue.
+  403 from the egress proxy) — not a code defect. The GitHub Actions build environment can fetch
+  these fonts when network access is available.
 
 What this sandbox *can't* verify (needs your real Supabase/Sanity project,
 which only exists after you deploy): the actual database queries in
@@ -165,8 +167,7 @@ first real deploy is still the first true end-to-end test.
       every storefront page (shop, shop detail, downloads detail, blog
       detail, book detail, about, contact, cart, login, signup),
       AffiliateButton, PortableTextComponents (all 7 block types),
-      TableOfContents, ReadingProgress. **This builds and deploys on
-      previous hosting platform as-is.**
+      TableOfContents, ReadingProgress. **This builds and deploys through the Cloudflare Workers workflow.**
 - [x] **Phase 3 — Admin dashboard.** Admin layout + auth guard, AdminSidebar,
       Breadcrumb, SeoEditor (generic across all 3 product forms),
       ModalManager + MerchForm/DownloadForm/BookForm, and all 7 admin
@@ -204,9 +205,9 @@ adapted for a 100%-browser, no-terminal build workflow.
 
 ## Environment variables
 
-See `.env.local.example` for the full list. Enter these in **previous hosting platform →
-Project → Settings → Environment Variables** — there is no `.env.local`
-file to manage locally since there's no local dev server in this workflow.
+See `.env.local.example` for the full list. Configure build-time values in GitHub Actions secrets and runtime values
+in the Cloudflare Worker settings, as described in the deployment section
+below. There is no `.env.local` file to manage in this browser-based workflow.
 
 ## Database
 
@@ -216,12 +217,11 @@ changes needed there — that step was already 100% browser-based.
 
 ---
 
-## Cloudflare Workers Migration (replacing previous hosting platform)
+## Cloudflare Workers Deployment
 
-previous hosting platform's Hobby plan explicitly prohibits commercial use per their own Terms
-of Service — this site sells physical/digital products, so it needed to
-move off previous hosting platform's free tier. Cloudflare Workers' free tier explicitly
-permits commercial use, so that's the new target.
+The site is deployed to Cloudflare Workers using the OpenNext adapter and
+GitHub Actions. The deployment workflow is maintained in
+`.github/workflows/deploy-cloudflare.yml`.
 
 ### What actually changed
 
@@ -237,9 +237,11 @@ permits commercial use, so that's the new target.
   Next 14's own unpatched 2026 CVEs, this is a second, independent reason
   to consider the Next.js 15 migration as a dedicated future task — not
   bundled into this one.
-- **`previous hosting platform.json` removed.** Its cron config doesn't apply to Cloudflare.
+- **The former host-specific cron configuration was removed.** Its cron
+  settings do not apply to Cloudflare Workers.
 - **`src/app/api/cron/sync-catalog/route.ts` removed.** It existed purely
-  to adapt previous hosting platform Cron's HTTP-GET-with-bearer-token convention to call
+  to replace the former host's HTTP-GET-with-bearer-token cron convention
+  for calling
   `/api/admin/sync`. Cloudflare Cron Triggers work completely differently
   (they invoke a `scheduled()` handler inside the Worker, not an HTTP
   path), and bridging that correctly with OpenNext isn't something
@@ -270,7 +272,7 @@ permits commercial use, so that's the new target.
   the codebase after a full search for `Buffer`, `fs`/`path`/`os` module
   imports, `require()`, `__dirname`, and `process.cwd()`.
 - **`.github/workflows/deploy-cloudflare.yml` added.** Replaces "click
-  Deploy in the previous hosting platform dashboard": every push to `main` now runs
+  Deploy manually": every push to `main` now runs
   `npm run cf:build` then `cloudflare/wrangler-action@v3` to deploy —
   fully automatic, runs on GitHub's servers, no terminal needed on your
   own machine, matching the original no-terminal workflow constraint.
@@ -284,8 +286,7 @@ other routes are even added. **This means the Workers Paid plan
 ($5/month flat, not per-seat) is required**, not the free tier. This was
 flagged as a likely outcome before starting the migration, and confirmed
 by actually running the build rather than assumed. $5/month is still
-significantly cheaper than previous hosting platform Pro ($20/month), and it's the honest
-number rather than an oversold "$0" migration.
+the documented cost rather than an oversold "$0" migration.
 
 ### Verification performed
 
@@ -315,7 +316,7 @@ be set in **two** places now, not one:
 
 Also new: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as GitHub
 secrets — these authenticate the `wrangler-action` deploy step and have
-no previous hosting platform equivalent.
+specific to the Cloudflare deployment workflow.
 
 ---
 
