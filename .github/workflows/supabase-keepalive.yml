@@ -1,0 +1,57 @@
+name: Supabase keep-alive
+
+on:
+  schedule:
+    # Run twice daily to generate regular project API activity.
+    - cron: '0 */12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-keepalive
+  cancel-in-progress: false
+
+jobs:
+  keep-alive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+    steps:
+      - name: Check required configuration
+        shell: bash
+        run: |
+          if [[ -z "${SUPABASE_URL}" || -z "${SUPABASE_ANON_KEY}" ]]; then
+            echo "::error::Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY in GitHub Actions secrets."
+            exit 1
+          fi
+
+      - name: Send a read-only Supabase REST API request
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          url="${SUPABASE_URL%/}/rest/v1/"
+          status="$(curl \
+            --silent \
+            --show-error \
+            --output /dev/null \
+            --write-out '%{http_code}' \
+            --connect-timeout 10 \
+            --max-time 30 \
+            --retry 3 \
+            --retry-all-errors \
+            --retry-delay 10 \
+            --header "apikey: ${SUPABASE_ANON_KEY}" \
+            --header "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+            "${url}")"
+
+          if [[ ! "${status}" =~ ^2[0-9]{2}$ ]]; then
+            echo "::error::Supabase REST API returned HTTP ${status}."
+            exit 1
+          fi
+
+          echo "Supabase REST API responded successfully (HTTP ${status})."
