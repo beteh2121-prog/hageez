@@ -1,9 +1,9 @@
-import { createServerClient, type CookieOptions } from '@supabase/ssr';
+import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { getSupabaseAnonKey, getSupabaseUrl } from '@/lib/supabase/env';
 import { DEFAULT_CURRENCY, isKnownCurrency, isStoreCurrency } from '@/lib/fourthwall/routes';
 
-const PRODUCT_URL = /^\/([A-Za-z]{3})\/product\/([^/]+)\/?$/;
+const PRODUCT_URL = /^\\/([A-Za-z]{3})\\/product\\/([^/]+)\\/?$/;
 
 export async function middleware(request: NextRequest) {
   // /eur/product/x → /EUR/product/x; a real but unsupported code (SEK…) → /USD/…
@@ -20,31 +20,34 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  const response = NextResponse.next({ request });
+  // Supabase SSR's getAll/setAll adapter keeps request cookies in sync with
+  // refreshed tokens and forwards every cookie mutation to the response.
+  let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
     getSupabaseUrl(),
     getSupabaseAnonKey(),
     {
       cookies: {
-        get(name: string) {
-          return request.cookies.get(name)?.value;
+        getAll() {
+          return request.cookies.getAll();
         },
-        set(name: string, value: string, options: CookieOptions) {
-          response.cookies.set({ name, value, ...options });
-        },
-        remove(name: string, options: CookieOptions) {
-          response.cookies.set({ name, value: '', ...options });
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+          response = NextResponse.next({ request });
+          cookiesToSet.forEach(({ name, value, options }) => {
+            response.cookies.set(name, value, options);
+          });
         },
       },
     }
   );
 
-  // Refresh session cookies on requests as recommended by Supabase SSR.
-  // getSession() is not trusted for authorization decisions below.
+  // Refresh session cookies on requests. getSession() is not trusted for
+  // authorization decisions below.
   await supabase.auth.getSession();
 
-  // Preserve any refreshed auth cookies when an authorization redirect is returned.
+  // Preserve refreshed cookies if an authorization redirect is returned.
   const redirectWithCookies = (url: URL) => {
     const redirectResponse = NextResponse.redirect(url);
     for (const cookie of response.cookies.getAll()) {
@@ -63,8 +66,7 @@ export async function middleware(request: NextRequest) {
     } = await supabase.auth.getUser();
 
     if (authError || !user) {
-      const loginUrl = new URL('/login', request.url);
-      return redirectWithCookies(loginUrl);
+      return redirectWithCookies(new URL('/login', request.url));
     }
 
     const { data: profile, error: profileError } = await supabase
