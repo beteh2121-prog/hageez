@@ -12,7 +12,7 @@ export const editorialStructure: StructureResolver = (S) =>
         .child(
           S.documentTypeList('post')
             .title('Drafts')
-            .filter('_type == "post" && published != true && editorialStatus == "draft"')
+            .filter('_type == "post" && published != true && (!defined(editorialStatus) || editorialStatus == "draft")')
             .defaultOrdering([{ field: '_updatedAt', direction: 'desc' }]),
         ),
       S.listItem()
