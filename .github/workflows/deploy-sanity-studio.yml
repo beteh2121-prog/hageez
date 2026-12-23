@@ -31,4 +31,12 @@ jobs:
         run: |
           set -o pipefail
           npx sanity deploy --yes 2>&1 | tee /tmp/sanity-studio-deploy.log
+
+          # Sanity CLI may exit zero after printing an interactive setup or
+          # permission error. Do not let a hostname mention count as a deploy.
+          if grep -Eiq 'Forbidden|missing required grant|✗' /tmp/sanity-studio-deploy.log; then
+            echo "::error::Sanity rejected the Studio deployment. Check the token's sanity.project.deployStudio grant."
+            exit 1
+          fi
+
           grep -Fq 'https://hageez-kdp-pod.sanity.studio' /tmp/sanity-studio-deploy.log
