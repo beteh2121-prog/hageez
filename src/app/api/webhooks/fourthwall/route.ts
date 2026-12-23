@@ -443,12 +443,15 @@ async function handleOrderPlaced(supabase: SupabaseClient, data: FourthwallOrder
   const userId = await findUserIdByEmail(supabase, customerEmail);
 
   for (const offer of offers) {
-    const { data: download } = await supabase
+    const { data: download, error: downloadLookupError } = await supabase
       .from('downloads')
       .select('id')
       .eq('fourthwall_product_id', offer.id)
-      .single();
+      .maybeSingle();
 
+    if (downloadLookupError) {
+      throw new Error(`download lookup failed: ${downloadLookupError.message}`);
+    }
     if (!download) continue; // Not a digital product we're tracking — skip.
 
     // UPGRADE (Option A): Fourthwall delivers the paid file itself, so we only
