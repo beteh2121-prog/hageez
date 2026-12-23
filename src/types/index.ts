@@ -195,16 +195,24 @@ export interface SanityAuthor {
 export interface SanityPost {
   _id: string;
   title: string;
+  subtitle: string | null;
   slug: string;
   excerpt: string | null;
   body: unknown;
   coverImage: string | null;
+  coverImageAlt: string | null;
+  coverImageCaption: string | null;
   publishedAt: string;
   tags: string[];
+  featured: boolean;
+  categories: { _id: string; title: string; slug: string }[];
   author: SanityAuthor | null;
   readingTime: number;
   seoTitle: string | null;
   seoDescription: string | null;
+  seoKeywords: string[] | null;
+  canonicalUrl: string | null;
+  noIndex: boolean;
   ogImage: string | null;
   relatedPosts: { title: string; slug: string }[];
   tableOfContents: boolean;
