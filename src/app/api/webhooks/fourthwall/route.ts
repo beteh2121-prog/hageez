@@ -473,7 +473,11 @@ async function handleOrderUpdated(supabase: SupabaseClient, data: FourthwallOrde
   const mappedStatus = mapOrderStatus(data.status);
   if (!mappedStatus) return; // Unrecognized status — leave our record as-is.
 
-  await supabase.from('orders').update({ status: mappedStatus }).eq('fourthwall_order_id', data.id);
+  const { error: orderUpdateError } = await supabase
+    .from('orders')
+    .update({ status: mappedStatus })
+    .eq('fourthwall_order_id', data.id);
+  if (orderUpdateError) throw new Error(`orders status update failed: ${orderUpdateError.message}`);
 
   // UPGRADE: a cancelled order should no longer count as a purchase.
   if (mappedStatus === 'cancelled') {
