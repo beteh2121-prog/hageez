@@ -28,4 +28,7 @@ jobs:
       - run: npm ci
 
       - name: Deploy Studio to the HaGeez Sanity project
-        run: npx sanity deploy --url=hageez-kdp-pod --yes
+        run: |
+          set -o pipefail
+          npx sanity deploy --yes 2>&1 | tee /tmp/sanity-studio-deploy.log
+          grep -Fq 'https://hageez-kdp-pod.sanity.studio' /tmp/sanity-studio-deploy.log
