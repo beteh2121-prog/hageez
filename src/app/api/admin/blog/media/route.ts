@@ -13,7 +13,10 @@ function matchesImageSignature(bytes: Uint8Array, mimeType: string): boolean {
     String.fromCharCode(...bytes.slice(start, start + length));
 
   if (mimeType === 'image/jpeg') return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-  if (mimeType === 'image/png') return ascii(0, 8) === '\\x89PNG\\r\\n\\x1a\\n';
+  if (mimeType === 'image/png') {
+    return bytes[0] === 0x89 && ascii(1, 3) === 'PNG' && bytes[4] === 0x0d &&
+      bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a;
+  }
   if (mimeType === 'image/gif') return ascii(0, 6) === 'GIF87a' || ascii(0, 6) === 'GIF89a';
   if (mimeType === 'image/webp') return ascii(0, 4) === 'RIFF' && ascii(8, 4) === 'WEBP';
   if (mimeType === 'image/avif') return ascii(4, 4) === 'ftyp' && ['avif', 'avis'].includes(ascii(8, 4));
@@ -83,12 +86,14 @@ export async function POST(request: NextRequest) {
   }
 
   const boundary = `hageez_${crypto.randomUUID().replace(/-/g, '')}`;
+  const crlf = String.fromCharCode(13, 10);
   const metadata = { name: fileName, mimeType: file.type, description: 'HaGeez blog media' };
+  const imageBytes = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
   const multipartBody = new Blob([
-    `--${boundary}\\r\\nContent-Type: application/json; charset=UTF-8\\r\\n\\r\\n${JSON.stringify(metadata)}\\r\\n`,
-    `--${boundary}\\r\\nContent-Type: ${file.type}\\r\\n\\r\\n`,
-    bytes.buffer as ArrayBuffer,
-    `\\r\\n--${boundary}--`,
+    `--${boundary}${crlf}Content-Type: application/json; charset=UTF-8${crlf}${crlf}${JSON.stringify(metadata)}${crlf}`,
+    `--${boundary}${crlf}Content-Type: ${file.type}${crlf}${crlf}`,
+    imageBytes,
+    `${crlf}--${boundary}--${crlf}`,
   ]);
 
   let driveFileId: string;
