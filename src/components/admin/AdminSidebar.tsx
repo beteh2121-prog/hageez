@@ -27,7 +27,7 @@ const NAV_ITEMS = [
   { href: '/admin/books', label: 'Books', icon: BookOpen },
   { href: '/admin/orders', label: 'Orders', icon: ShoppingBag },
   { href: '/admin/affiliate', label: 'Affiliate', icon: TrendingUp },
-  { href: '/admin/blog', label: 'Blog & Editorial', icon: PenSquare },
+  { href: 'https://hageez-kdp-pod.sanity.studio', label: 'Blog & Editorial', icon: PenSquare },
   { href: '/admin/pages', label: 'Pages', icon: FileText },
   { href: '/admin/site-settings', label: 'Site Settings', icon: Palette },
   { href: '/admin/settings', label: 'Account', icon: Settings },
@@ -48,17 +48,24 @@ export default function AdminSidebar({ email }: { email: string }) {
           const isActive = pathname.startsWith(item.href);
           const Icon = item.icon;
 
+          const className = cn(
+            'flex items-center gap-3 rounded-brand border-l-[3px] px-3 py-2 text-sm transition-colors',
+            isActive
+              ? 'border-gold bg-white/5 text-gold'
+              : 'border-transparent text-cream/60 hover:text-cream'
+          );
+
+          if (item.href.startsWith('https://')) {
+            return (
+              <a key={item.href} href={item.href} target="_blank" rel="noopener noreferrer" className={className}>
+                <Icon className="h-4 w-4" />
+                {item.label}
+              </a>
+            );
+          }
+
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                'flex items-center gap-3 rounded-brand border-l-[3px] px-3 py-2 text-sm transition-colors',
-                isActive
-                  ? 'border-gold bg-white/5 text-gold'
-                  : 'border-transparent text-cream/60 hover:text-cream'
-              )}
-            >
+            <Link key={item.href} href={item.href} className={className}>
               <Icon className="h-4 w-4" />
               {item.label}
             </Link>
