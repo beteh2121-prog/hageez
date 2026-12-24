@@ -68,3 +68,28 @@ jobs:
       - run: npm run build
       - name: Verify Cloudflare Worker build
         run: npm run cf:build
+
+  blog-cms-rls:
+    name: Blog CMS RLS tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: hageez_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d hageez_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run isolated PostgreSQL RLS tests
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d hageez_test -v ON_ERROR_STOP=1 -f supabase/tests/blog_cms_rls.sql
