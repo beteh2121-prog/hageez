@@ -1,7 +1,9 @@
 'use client';
 
-import { useMemo } from 'react';
-import { ArrowDown, ArrowUp, Bold, Italic, Plus, Quote, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import Image from 'next/image';
+import { createClient } from '@/lib/supabase/client';
+import { ArrowDown, ArrowUp, Bold, ImagePlus, Italic, Plus, Quote, Trash2 } from 'lucide-react';
 
 type Span = { _type: 'span'; _key: string; text: string; marks: string[] };
 type TextBlock = {
