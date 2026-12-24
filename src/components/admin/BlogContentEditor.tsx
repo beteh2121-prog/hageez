@@ -86,7 +86,7 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
         const isText = block._type === 'block';
         const text = isText ? readText(block) : '';
         const spans = Array.isArray(block.children) ? block.children : [];
-        const marks = spans.length && typeof spans[0] === 'object' && spans[0] !== null && 'marks' in spans[0] && Array.isArray(spans[0].marks) ? spans[0].marks as string[] : [];
+        const canEditText = spans.length <= 1 && (!Array.isArray(block.markDefs) || block.markDefs.length === 0);\n        const marks = spans.length && typeof spans[0] === 'object' && spans[0] !== null && 'marks' in spans[0] && Array.isArray(spans[0].marks) ? spans[0].marks as string[] : [];
         return (
           <section key={String(block._key ?? index)} className="rounded-brand border border-gold/15 bg-white p-3">
             <div className="mb-2 flex items-center justify-between gap-2">
@@ -109,7 +109,11 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
                   <button type="button" aria-label="Toggle bold" aria-pressed={marks.includes('strong')} onClick={() => patch(index, toggleMark(block, 'strong'))} className="rounded border border-gold/20 p-1.5 aria-pressed:bg-cream"><Bold className="h-4 w-4" /></button>
                   <button type="button" aria-label="Toggle italic" aria-pressed={marks.includes('em')} onClick={() => patch(index, toggleMark(block, 'em'))} className="rounded border border-gold/20 p-1.5 aria-pressed:bg-cream"><Italic className="h-4 w-4" /></button>
                 </div>
-                <textarea value={text} onChange={(event) => patchText(index, event.target.value)} rows={Math.min(8, Math.max(2, Math.ceil(text.length / 90)))} className="w-full rounded border border-gold/15 p-3 text-sm leading-6 outline-none focus:border-gold" placeholder="Write this block…" />
+                {canEditText ? (
+                  <textarea value={text} onChange={(event) => patchText(index, event.target.value)} rows={Math.min(8, Math.max(2, Math.ceil(text.length / 90)))} className="w-full rounded border border-gold/15 p-3 text-sm leading-6 outline-none focus:border-gold" placeholder="Write this block…" />
+                ) : (
+                  <p className="rounded bg-amber-50 p-3 text-xs text-amber-800">This text contains multiple styled or linked spans. It is shown read-only here to avoid removing existing formatting. A full inline-format editor is planned next.</p>
+                )}
               </>
             ) : block._type === 'youtubeEmbed' ? (
               <div className="grid gap-2">
