@@ -14,6 +14,7 @@ type ExistingPost = {
   excerpt: string | null;
   content: unknown;
   status: string;
+  published_at: string | null;
   seo_title: string | null;
   seo_description: string | null;
 };
@@ -58,6 +59,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
   const [seoTitle, setSeoTitle] = useState('');
   const [seoDescription, setSeoDescription] = useState('');
   const [status, setStatus] = useState('draft');
+  const [publishedAt, setPublishedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(Boolean(postId));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -84,6 +86,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
         setSeoTitle(post.seo_title ?? '');
         setSeoDescription(post.seo_description ?? '');
         setStatus(post.status);
+        setPublishedAt(post.published_at);
       }
       setLoading(false);
     }
@@ -115,8 +118,8 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
       slug: slugify(slug),
       excerpt: excerpt.trim() || null,
       content: toPortableText(body),
-      status: publish ? 'published' : 'draft',
-      published_at: publish ? now : null,
+      status: publish ? 'published' : status === 'published' ? 'published' : 'draft',
+      published_at: publish ? now : status === 'published' ? publishedAt : null,
       seo_title: seoTitle.trim() || null,
       seo_description: seoDescription.trim() || null,
       updated_by: userData.user.id,
@@ -182,8 +185,10 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
     }
 
     setSaving(false);
-    setStatus(publish ? 'published' : 'draft');
-    setNotice(publish ? 'Article published.' : 'Draft saved.');
+    const nextStatus = publish ? 'published' : status === 'published' ? 'published' : 'draft';
+    setStatus(nextStatus);
+    if (publish) setPublishedAt(now);
+    setNotice(publish ? 'Article published.' : nextStatus === 'published' ? 'Published article updated.' : 'Draft saved.');
     if (!postId && savedId) {
       window.location.assign(`/admin/blog/${savedId}`);
     }
@@ -247,7 +252,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
             <h2 className="font-serif text-lg text-brown">Publish</h2>
             <p className="mt-2 text-xs text-charcoal/50">Current status: <strong className="capitalize">{status}</strong></p>
             <button type="submit" disabled={saving} className="btn-secondary mt-4 inline-flex w-full items-center justify-center gap-2 disabled:opacity-50">
-              <Save className="h-4 w-4" /> {saving ? 'Saving…' : 'Save draft'}
+              <Save className="h-4 w-4" /> {saving ? 'Saving…' : status === 'published' ? 'Save changes' : 'Save draft'}
             </button>
             <button type="button" disabled={saving} onClick={(event) => {
               const form = event.currentTarget.form;
