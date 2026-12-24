@@ -11,7 +11,8 @@ change public blog routing, or migrate existing articles.
 - `blog_categories` and `blog_tags`: editorial taxonomy, separate from
   commerce `categories`.
 - `blog_post_tags`: post/tag relation.
-- `blog_authors`: public-safe author fields; no profile email is exposed.
+- `blog_authors`: public-safe author fields only; profile identifiers and
+  email addresses are not exposed in public author records.
 - `blog_revisions`: snapshots for revision history and restore.
 - `blog_media`: media metadata/object keys. Binary files are not stored in
   Postgres; R2 integration is a later application task.
@@ -37,5 +38,7 @@ expose profile rows or alter existing profile policies.
 - Before live application, test on a disposable database or database branch.
   Verify anon cannot read drafts and customer-role users cannot write editorial
   records.
+- Scheduled status is only stored by this schema; a free scheduler must be
+  implemented and tested before scheduled publishing is advertised.
 - Later application work must connect editor save/publish actions, revision
   snapshots, R2 uploads, and the existing rich-content renderer.
