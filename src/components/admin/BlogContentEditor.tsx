@@ -45,7 +45,69 @@ function toggleMark(block: PortableBlock, mark: string): PortableBlock {
 }
 
 export default function BlogContentEditor({ value, onChange }: { value: unknown; onChange: (value: PortableBlock[]) => void }) {
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
   const blocks = useMemo(() => Array.isArray(value) ? value.filter((item): item is PortableBlock => typeof item === 'object' && item !== null && typeof (item as { _type?: unknown })._type === 'string') : [], [value]);
+
+  async function uploadImage(file?: File) {
+    if (!file) return;
+    setUploadError('');
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'];
+    if (!allowedTypes.includes(file.type)) {
+      setUploadError('Choose a JPEG, PNG, WebP, GIF, or AVIF image.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadError('Images must be 5 MB or smaller.');
+      return;
+    }
+    setUploading(true);
+    const supabase = createClient();
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError || !userData.user) {
+      setUploadError('Your admin session could not be verified. Please sign in again.');
+      setUploading(false);
+      return;
+    }
+    const safeName = file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g, '-').replace(/-+/g, '-').slice(-100) || 'image';
+    const objectKey = `articles/${crypto.randomUUID()}-${safeName}`;
+    const { error: storageError } = await supabase.storage.from('blog-media').upload(objectKey, file, {
+      cacheControl: '31536000',
+      contentType: file.type,
+      upsert: false,
+    });
+    if (storageError) {
+      setUploadError(storageError.message);
+      setUploading(false);
+      return;
+    }
+    const { data: publicData } = supabase.storage.from('blog-media').getPublicUrl(objectKey);
+    const { data: media, error: mediaError } = await supabase.from('blog_media').insert({
+      object_key: objectKey,
+      public_url: publicData.publicUrl,
+      file_name: file.name,
+      mime_type: file.type,
+      size_bytes: file.size,
+      uploaded_by: userData.user.id,
+    }).select('id').single();
+    if (mediaError || !media) {
+      await supabase.storage.from('blog-media').remove([objectKey]);
+      setUploadError(mediaError?.message ?? 'Image metadata could not be saved.');
+      setUploading(false);
+      return;
+    }
+    add({
+      _type: 'imageBlock',
+      _key: key('image'),
+      mediaId: media.id,
+      url: publicData.publicUrl,
+      alt: '',
+      caption: '',
+      size: 'full',
+      alignment: 'center',
+    });
+    setUploading(false);
+  }
 
   function patch(index: number, changes: Record<string, unknown>) {
     onChange(blocks.map((block, i) => i === index ? { ...block, ...changes } : block));
@@ -75,6 +137,10 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2 rounded-brand border border-gold/15 bg-cream-dark/60 p-3">
         <button type="button" onClick={() => add(makeTextBlock())} className="btn-secondary inline-flex items-center gap-1 text-xs"><Plus className="h-3 w-3" /> Paragraph</button>
+        <label className={`btn-secondary inline-flex cursor-pointer items-center gap-1 text-xs ${uploading ? 'pointer-events-none opacity-50' : ''}`}>
+          <ImagePlus className="h-3 w-3" /> {uploading ? 'Uploading…' : 'Add image'}
+          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" className="sr-only" disabled={uploading} onChange={(event) => { void uploadImage(event.target.files?.[0]); event.currentTarget.value = ''; }} />
+        </label>
         <button type="button" onClick={() => add(makeTextBlock('h2'))} className="btn-secondary text-xs">Heading 2</button>
         <button type="button" onClick={() => add(makeTextBlock('h3'))} className="btn-secondary text-xs">Heading 3</button>
         <button type="button" onClick={() => add(makeTextBlock('blockquote'))} className="btn-secondary inline-flex items-center gap-1 text-xs"><Quote className="h-3 w-3" /> Quote</button>
@@ -86,6 +152,7 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
         <button type="button" onClick={() => add({ _type: 'kdpBookEmbed', _key: key('book'), bookAsin: '' })} className="btn-secondary text-xs">Book embed</button>
       </div>
 
+      {uploadError && <p role="alert" className="rounded-brand border border-red-200 bg-red-50 p-3 text-xs text-red-700">{uploadError}</p>}
       {blocks.length === 0 && <p className="rounded-brand border border-dashed border-gold/30 p-8 text-center text-sm text-charcoal/50">Add a paragraph or content block to begin writing.</p>}
 
       {blocks.map((block, index) => {
@@ -122,6 +189,20 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
                   <p className="rounded bg-amber-50 p-3 text-xs text-amber-800">This text contains multiple styled or linked spans. It is shown read-only here to avoid removing existing formatting. A full inline-format editor is planned next.</p>
                 )}
               </>
+            ) : block._type === 'imageBlock' ? (
+              <div className="grid gap-2">
+                {typeof block.url === 'string' && <Image src={block.url} alt={String(block.alt ?? '')} width={1200} height={800} unoptimized className="max-h-64 w-auto rounded border border-gold/15 object-contain" />}
+                <input value={String(block.alt ?? '')} onChange={(event) => patch(index, { alt: event.target.value })} className="w-full rounded border border-gold/15 p-2 text-sm" placeholder="Alternative text (required before saving)" aria-label="Image alternative text" />
+                <input value={String(block.caption ?? '')} onChange={(event) => patch(index, { caption: event.target.value })} className="w-full rounded border border-gold/15 p-2 text-sm" placeholder="Image caption (optional)" aria-label="Image caption" />
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <select value={String(block.size ?? 'full')} onChange={(event) => patch(index, { size: event.target.value })} className="rounded border border-gold/15 p-2 text-sm" aria-label="Image size">
+                    <option value="small">Small</option><option value="medium">Medium</option><option value="full">Full width</option>
+                  </select>
+                  <select value={String(block.alignment ?? 'center')} onChange={(event) => patch(index, { alignment: event.target.value })} className="rounded border border-gold/15 p-2 text-sm" aria-label="Image alignment">
+                    <option value="left">Left</option><option value="center">Center</option><option value="right">Right</option>
+                  </select>
+                </div>
+              </div>
             ) : block._type === 'youtubeEmbed' ? (
               <div className="grid gap-2">
                 <input value={String(block.url ?? '')} onChange={(event) => patch(index, { url: event.target.value })} className="w-full rounded border border-gold/15 p-2 text-sm" placeholder="https://www.youtube.com/watch?v=…" />
