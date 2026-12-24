@@ -35,9 +35,10 @@ expose profile rows or alter existing profile policies.
 - Keep the Sanity-backed public blog active until the native editor, content
   migration, public rendering, preview, and production publishing are built
   and verified.
-- Before live application, test on a disposable database or database branch.
-  Verify anon cannot read drafts and customer-role users cannot write editorial
-  records.
+- Before live application, run policy tests against a local PostgreSQL test
+  instance or another genuinely free isolated environment. Do not create a
+  paid Supabase branch for this project. Verify anon cannot read drafts and
+  customer-role users cannot write editorial records.
 - Scheduled status is only stored by this schema; a free scheduler must be
   implemented and tested before scheduled publishing is advertised.
 - Later application work must connect editor save/publish actions, revision
