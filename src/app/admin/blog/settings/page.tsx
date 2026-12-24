@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useState } from 'react';
 import Breadcrumb from '@/components/admin/Breadcrumb';
 import { inputClass } from '@/components/admin/forms/FormField';
 import { createClient } from '@/lib/supabase/client';
@@ -24,7 +24,7 @@ export default function BlogSettingsPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  async function load() {
+  const load = useCallback(async () => {
     const supabase = createClient();
     const [a, c] = await Promise.all([
       supabase.from('blog_authors').select('id,display_name,slug,bio').order('display_name'),
@@ -36,9 +36,9 @@ export default function BlogSettingsPage() {
       setCategories((c.data ?? []) as Category[]);
     }
     setLoading(false);
-  }
+  }, []);
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); }, [load]);
 
   async function addAuthor(event: FormEvent) {
     event.preventDefault();
