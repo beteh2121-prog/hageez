@@ -55,6 +55,12 @@ begin
   if (select count(*) from public.blog_posts) <> 1 then
     raise exception 'customer must see published posts only';
   end if;
+  if (select count(*) from public.blog_revisions) <> 0 then
+    raise exception 'customer must not read revisions';
+  end if;
+  if (select count(*) from public.blog_media) <> 0 then
+    raise exception 'customer must not read media metadata';
+  end if;
   begin
     insert into public.blog_posts (title, slug) values ('Customer attempt', 'customer-attempt');
     raise exception 'customer unexpectedly inserted a blog post';
@@ -64,6 +70,13 @@ begin
   begin
     insert into public.blog_categories (name, slug) values ('Customer category', 'customer-category');
     raise exception 'customer unexpectedly inserted a blog category';
+  exception when insufficient_privilege then
+    null;
+  end;
+  begin
+    insert into public.blog_revisions (post_id, revision_number, snapshot)
+    values ('10000000-0000-0000-0000-000000000002', 1, '{}'::jsonb);
+    raise exception 'customer unexpectedly inserted a revision';
   exception when insufficient_privilege then
     null;
   end;
