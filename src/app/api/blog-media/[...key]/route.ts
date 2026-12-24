@@ -18,6 +18,7 @@ export async function GET(
   if (!match) return new Response('Not found', { status: 404 });
 
   const fileId = match[1];
+  if (!fileId) return new Response('Not found', { status: 404 });
   const cache = (globalThis as unknown as { caches?: { default?: EdgeCache } }).caches?.default;
   const cacheKey = new Request(new URL(request.url).toString(), { method: 'GET' });
 
