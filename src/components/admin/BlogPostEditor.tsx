@@ -36,6 +36,8 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
   const [status, setStatus] = useState('draft');
   const [authors, setAuthors] = useState<{ id: string; display_name: string }[]>([]);
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
+  const [tags, setTags] = useState<{ id: string; name: string }[]>([]);
+  const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [authorId, setAuthorId] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [publishedAt, setPublishedAt] = useState<string | null>(null);
@@ -53,17 +55,19 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
       void Promise.all([
         supabase.from('blog_authors').select('id,display_name').order('display_name'),
         supabase.from('blog_categories').select('id,name').order('name'),
-      ]).then(([a, c]) => { setAuthors(a.data ?? []); setCategories(c.data ?? []); });
+        supabase.from('blog_tags').select('id,name').order('name'),
+      ]).then(([a, c, t]) => { setAuthors(a.data ?? []); setCategories(c.data ?? []); setTags(t.data ?? []); });
       return;
     }
     let active = true;
     async function loadPost() {
       const supabase = createClient();
-      const [authorResult, categoryResult] = await Promise.all([
+      const [authorResult, categoryResult, tagResult] = await Promise.all([
         supabase.from('blog_authors').select('id,display_name').order('display_name'),
         supabase.from('blog_categories').select('id,name').order('name'),
+        supabase.from('blog_tags').select('id,name').order('name'),
       ]);
-      if (active) { setAuthors(authorResult.data ?? []); setCategories(categoryResult.data ?? []); }
+      if (active) { setAuthors(authorResult.data ?? []); setCategories(categoryResult.data ?? []); setTags(tagResult.data ?? []); }
       const { data, error: requestError } = await supabase.from('blog_posts').select('*').eq('id', postId).single();
       if (!active) return;
       if (requestError) {
@@ -79,6 +83,9 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
         setStatus(post.status);
         setAuthorId(post.author_id ?? '');
         setCategoryId(post.category_id ?? '');
+        const { data: postTags, error: postTagsError } = await supabase.from('blog_post_tags').select('tag_id').eq('post_id', postId);
+        if (postTagsError) setError(`Could not load article tags: ${postTagsError.message}`);
+        else setSelectedTagIds((postTags ?? []).map((row) => row.tag_id));
         setPublishedAt(post.published_at);
       }
       setLoading(false);
@@ -179,6 +186,26 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
       }
     }
 
+    if (savedId) {
+      const { data: currentTagRows, error: currentTagsError } = await supabase.from('blog_post_tags').select('tag_id').eq('post_id', savedId);
+      if (currentTagsError) {
+        setError(`Article saved, but its tags could not be checked: ${currentTagsError.message}`);
+        setSaving(false);
+        return;
+      }
+      const currentTagIds = (currentTagRows ?? []).map((row) => row.tag_id as string);
+      const removedTagIds = currentTagIds.filter((id) => !selectedTagIds.includes(id));
+      const addedTagIds = selectedTagIds.filter((id) => !currentTagIds.includes(id));
+      if (removedTagIds.length) {
+        const { error: removeTagsError } = await supabase.from('blog_post_tags').delete().eq('post_id', savedId).in('tag_id', removedTagIds);
+        if (removeTagsError) { setError(`Article saved, but tags could not be updated: ${removeTagsError.message}`); setSaving(false); return; }
+      }
+      if (addedTagIds.length) {
+        const { error: addTagsError } = await supabase.from('blog_post_tags').insert(addedTagIds.map((tagId) => ({ post_id: savedId, tag_id: tagId })));
+        if (addTagsError) { setError(`Article saved, but tags could not be updated: ${addTagsError.message}`); setSaving(false); return; }
+      }
+    }
+
     setSaving(false);
     const nextStatus = publish ? 'published' : status === 'published' ? 'published' : 'draft';
     setStatus(nextStatus);
@@ -235,6 +262,21 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
                 </select>
               </label>
             </div>
+            <fieldset className="mt-4">
+              <legend className="text-sm font-medium text-charcoal/70">Tags</legend>
+              {tags.length ? (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {tags.map((tag) => (
+                    <label key={tag.id} className="inline-flex items-center gap-2 rounded-full border border-gold/20 px-3 py-1.5 text-sm text-charcoal/70">
+                      <input type="checkbox" checked={selectedTagIds.includes(tag.id)} onChange={(event) => setSelectedTagIds((current) => event.target.checked ? [...current, tag.id] : current.filter((id) => id !== tag.id))} />
+                      {tag.name}
+                    </label>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-1 text-xs text-charcoal/50">No tags yet. <Link href="/admin/blog/settings" className="text-gold underline">Create tags in editorial settings</Link>.</p>
+              )}
+            </fieldset>
             <label className="mt-4 block text-sm font-medium text-charcoal/70" htmlFor="post-excerpt">Excerpt</label>
             <textarea id="post-excerpt" value={excerpt} onChange={(event) => setExcerpt(event.target.value)} rows={3} className={inputClass} placeholder="A short summary for article cards and search results." />
           </section>
