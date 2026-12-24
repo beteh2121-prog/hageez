@@ -223,4 +223,4 @@ create policy "Editors delete blog media"
   on public.blog_media for delete to authenticated
   using (public.is_blog_editor());
 
-commit();
+commit;
