@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { ArrowLeft, Clock, Tag } from 'lucide-react';
 import { PortableText } from '@portabletext/react';
 import { getAllPosts, getPostBySlug } from '@/lib/sanity/queries';
+import { getNativeBlogPostBySlug } from '@/lib/blog/native';
 import { createClient } from '@/lib/supabase/server';
 import { asPortableTextBlocks } from '@/lib/sanity/portableText';
 import { createPortableTextComponents } from '@/features/blog/components/PortableTextComponents';
@@ -21,7 +22,19 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const post = await getPostBySlug(params.slug);
+  let post = null;
+  try {
+    post = await getPostBySlug(params.slug);
+  } catch {
+    post = null;
+  }
+  if (!post) {
+    try {
+      post = await getNativeBlogPostBySlug(params.slug);
+    } catch {
+      post = null;
+    }
+  }
   if (!post) return { title: 'Post not found' };
 
   return {
@@ -39,7 +52,19 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 }
 
 export default async function BlogPostPage({ params }: { params: { slug: string } }) {
-  const post = await getPostBySlug(params.slug);
+  let post = null;
+  try {
+    post = await getPostBySlug(params.slug);
+  } catch {
+    post = null;
+  }
+  if (!post) {
+    try {
+      post = await getNativeBlogPostBySlug(params.slug);
+    } catch {
+      post = null;
+    }
+  }
   if (!post) notFound();
 
   const blocks = asPortableTextBlocks(post.body);
