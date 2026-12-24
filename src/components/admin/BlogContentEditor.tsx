@@ -6,7 +6,7 @@ import { ArrowDown, ArrowUp, Bold, Italic, Plus, Quote, Trash2 } from 'lucide-re
 type Span = { _type: 'span'; _key: string; text: string; marks: string[] };
 type TextBlock = {
   _type: 'block'; _key: string; style?: string; listItem?: 'bullet' | 'number';
-  markDefs?: unknown[]; children: Span[];
+  markDefs?: unknown[]; children: Span[]; [key: string]: unknown;
 };
 type PortableBlock = Record<string, unknown> & { _type: string; _key?: string };
 
