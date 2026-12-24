@@ -21,6 +21,24 @@ grant select on public.profiles to anon, authenticated;
 
 \i supabase/sql/blog_cms_initial_schema.sql
 
+-- Explicitly verify that anonymous clients did not retain inherited write grants.
+do $
+declare
+  table_name text;
+begin
+  foreach table_name in array array[
+    'blog_authors', 'blog_categories', 'blog_tags', 'blog_posts',
+    'blog_post_tags', 'blog_revisions', 'blog_media'
+  ] loop
+    if has_table_privilege('anon', 'public.' || table_name, 'INSERT')
+      or has_table_privilege('anon', 'public.' || table_name, 'UPDATE')
+      or has_table_privilege('anon', 'public.' || table_name, 'DELETE') then
+      raise exception 'anon unexpectedly has write privileges on %', table_name;
+    end if;
+  end loop;
+end;
+$;
+
 insert into public.profiles (id, role) values
   ('00000000-0000-0000-0000-000000000001', 'customer'),
   ('00000000-0000-0000-0000-000000000002', 'editor'),
