@@ -6,6 +6,7 @@ import { ArrowLeft, Save, Send, AlertCircle } from 'lucide-react';
 import Breadcrumb from '@/components/admin/Breadcrumb';
 import { createClient } from '@/lib/supabase/client';
 import { inputClass } from '@/components/admin/forms/FormField';
+import BlogContentEditor from '@/components/admin/BlogContentEditor';
 
 type ExistingPost = {
   id: string;
@@ -19,43 +20,15 @@ type ExistingPost = {
   seo_description: string | null;
 };
 
-type PortableTextBlock = {
-  _type: 'block';
-  _key: string;
-  style: 'normal';
-  markDefs: unknown[];
-  children: { _type: 'span'; _key: string; text: string; marks: string[] }[];
-};
-
 function slugify(value: string) {
-  return value.toLowerCase().trim().replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s+/g, '-');
+  return value.toLowerCase().trim().replace(/[^\\p{L}\\p{N}\\s-]/gu, '').replace(/\\s+/g, '-');
 }
 
-function toPortableText(value: string): PortableTextBlock[] {
-  return value.split(/\n\s*\n/).map((paragraph, index): PortableTextBlock => ({
-    _type: 'block',
-    _key: 'paragraph-' + index + '-' + Date.now(),
-    style: 'normal',
-    markDefs: [],
-    children: [{ _type: 'span', _key: 'span-' + index, text: paragraph.trim(), marks: [] }],
-  })).filter((block) => block.children.some((child) => child.text.length > 0));
-}
-
-function fromPortableText(value: unknown): string {
-  if (!Array.isArray(value)) return '';
-  return value.map((item: unknown) => {
-    if (!item || typeof item !== 'object' || !('children' in item) || !Array.isArray(item.children)) return '';
-    return (item.children as unknown[]).map((child: unknown) => {
-      if (!child || typeof child !== 'object' || !('text' in child)) return '';
-      return String(child.text ?? '');
-    }).join('');
-  }).filter((paragraph: string) => paragraph.length > 0).join('\n\n');
-}
 export default function BlogPostEditor({ postId }: { postId?: string }) {
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
   const [excerpt, setExcerpt] = useState('');
-  const [body, setBody] = useState('');
+  const [content, setContent] = useState<unknown[]>([]);
   const [seoTitle, setSeoTitle] = useState('');
   const [seoDescription, setSeoDescription] = useState('');
   const [status, setStatus] = useState('draft');
@@ -82,7 +55,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
         setTitle(post.title);
         setSlug(post.slug);
         setExcerpt(post.excerpt ?? '');
-        setBody(fromPortableText(post.content));
+        setContent(Array.isArray(post.content) ? post.content : []);
         setSeoTitle(post.seo_title ?? '');
         setSeoDescription(post.seo_description ?? '');
         setStatus(post.status);
@@ -117,7 +90,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
       title: title.trim(),
       slug: slugify(slug),
       excerpt: excerpt.trim() || null,
-      content: toPortableText(body),
+      content,
       status: publish ? 'published' : status === 'published' ? 'published' : 'draft',
       published_at: publish ? now : status === 'published' ? publishedAt : null,
       seo_title: seoTitle.trim() || null,
@@ -231,19 +204,11 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
           </section>
 
           <section className="rounded-brand-md border border-gold/10 bg-white p-5 shadow-gold-sm">
-            <div className="mb-3 flex items-center justify-between">
+            <div className="mb-3">
               <h2 className="font-serif text-lg text-brown">Article content</h2>
-              <span className="text-xs text-charcoal/40">Paragraphs are separated by a blank line</span>
+              <p className="mt-1 text-xs text-charcoal/45">Build the article from Portable Text blocks. Existing unsupported media blocks remain preserved.</p>
             </div>
-            <textarea
-              value={body}
-              onChange={(event) => setBody(event.target.value)}
-              rows={18}
-              className={`${inputClass} mt-0 min-h-[420px] resize-y font-serif text-base leading-7`}
-              placeholder="Start writing your article here…"
-              aria-label="Article body"
-            />
-            <p className="mt-2 text-xs text-charcoal/40">This first editor saves paragraph blocks in the format used by the current blog renderer. Rich formatting, media blocks, and revision restore are planned next.</p>
+            <BlogContentEditor value={content} onChange={setContent} />
           </section>
         </div>
 
