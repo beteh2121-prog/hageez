@@ -249,7 +249,12 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
             <button type="submit" disabled={saving} className="btn-secondary mt-4 inline-flex w-full items-center justify-center gap-2 disabled:opacity-50">
               <Save className="h-4 w-4" /> {saving ? 'Saving…' : 'Save draft'}
             </button>
-            <button type="button" disabled={saving} onClick={() => void handleSubmit({ preventDefault: () => undefined } as FormEvent<HTMLFormElement>, true)} className="btn-primary mt-2 inline-flex w-full items-center justify-center gap-2 disabled:opacity-50">
+            <button type="button" disabled={saving} onClick={(event) => {
+              const form = event.currentTarget.form;
+              if (form?.reportValidity()) {
+                void handleSubmit({ preventDefault: () => undefined } as FormEvent<HTMLFormElement>, true);
+              }
+            }} className="btn-primary mt-2 inline-flex w-full items-center justify-center gap-2 disabled:opacity-50">
               <Send className="h-4 w-4" /> Publish now
             </button>
           </section>
