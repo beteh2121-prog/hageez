@@ -28,7 +28,7 @@ type PortableTextBlock = {
 };
 
 function slugify(value: string) {
-  return value.toLowerCase().trim().replace(/[^a-z0-9\s-]/g, '').replace(/\s+/g, '-');
+  return value.toLowerCase().trim().replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s+/g, '-');
 }
 
 function toPortableText(value: string): PortableTextBlock[] {
