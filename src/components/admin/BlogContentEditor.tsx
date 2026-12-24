@@ -86,7 +86,8 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
         const isText = block._type === 'block';
         const text = isText ? readText(block) : '';
         const spans = Array.isArray(block.children) ? block.children : [];
-        const canEditText = spans.length <= 1 && (!Array.isArray(block.markDefs) || block.markDefs.length === 0);\n        const marks = spans.length && typeof spans[0] === 'object' && spans[0] !== null && 'marks' in spans[0] && Array.isArray(spans[0].marks) ? spans[0].marks as string[] : [];
+        const canEditText = spans.length <= 1 && (!Array.isArray(block.markDefs) || block.markDefs.length === 0);
+        const marks = spans.length && typeof spans[0] === 'object' && spans[0] !== null && 'marks' in spans[0] && Array.isArray(spans[0].marks) ? spans[0].marks as string[] : [];
         return (
           <section key={String(block._key ?? index)} className="rounded-brand border border-gold/15 bg-white p-3">
             <div className="mb-2 flex items-center justify-between gap-2">
