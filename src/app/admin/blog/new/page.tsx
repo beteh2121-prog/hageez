@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Save, Send, AlertCircle } from 'lucide-react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Breadcrumb from '@/components/admin/Breadcrumb';
 import { createClient } from '@/lib/supabase/client';
 import { inputClass } from '@/components/admin/forms/FormField';
@@ -52,6 +52,7 @@ function fromPortableText(value: unknown): string {
 }
 
 export default function AdminBlogEditorPage() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const postId = searchParams.get('post');
   const [title, setTitle] = useState('');
@@ -188,7 +189,7 @@ export default function AdminBlogEditorPage() {
     setStatus(publish ? 'published' : 'draft');
     setNotice(publish ? 'Article published.' : 'Draft saved.');
     if (!postId && savedId) {
-      window.history.replaceState(null, '', `/admin/blog/new?post=${savedId}`);
+      router.replace(`/admin/blog/new?post=${savedId}`);
     }
   }
 
@@ -252,10 +253,7 @@ export default function AdminBlogEditorPage() {
             <button type="submit" disabled={saving} className="btn-secondary mt-4 inline-flex w-full items-center justify-center gap-2 disabled:opacity-50">
               <Save className="h-4 w-4" /> {saving ? 'Saving…' : 'Save draft'}
             </button>
-            <button type="button" disabled={saving} onClick={(event) => {
-              const form = event.currentTarget.form;
-              if (form) void handleSubmit({ preventDefault: () => undefined } as FormEvent<HTMLFormElement>, true);
-            }} className="btn-primary mt-2 inline-flex w-full items-center justify-center gap-2 disabled:opacity-50">
+            <button type="button" disabled={saving} onClick={() => void handleSubmit({ preventDefault: () => undefined } as FormEvent<HTMLFormElement>, true)} className="btn-primary mt-2 inline-flex w-full items-center justify-center gap-2 disabled:opacity-50">
               <Send className="h-4 w-4" /> Publish now
             </button>
           </section>
