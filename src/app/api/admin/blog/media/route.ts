@@ -82,7 +82,8 @@ export async function POST(request: NextRequest) {
     .replace(/-+/g, '-')
     .slice(-100) || 'image';
   const objectKey = `articles/${crypto.randomUUID()}-${safeName}`;
-  const publicUrl = `${new URL(request.url).origin}/api/blog-media/${objectKey.split('/').map(encodeURIComponent).join('/')}`;
+  // Store a same-origin relative URL so uploads made from preview or production hosts remain portable.
+  const publicUrl = `/api/blog-media/${objectKey.split('/').map(encodeURIComponent).join('/')}`;
 
   const { env } = getCloudflareContext();
   const bucket = (env as unknown as { BLOG_MEDIA?: BlogMediaBucket }).BLOG_MEDIA;
