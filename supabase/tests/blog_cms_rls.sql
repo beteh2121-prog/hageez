@@ -22,7 +22,7 @@ grant select on public.profiles to anon, authenticated;
 \i supabase/sql/blog_cms_initial_schema.sql
 
 -- Explicitly verify that anonymous clients did not retain inherited write grants.
-do $
+do $$
 declare
   table_name text;
 begin
@@ -37,7 +37,7 @@ begin
     end if;
   end loop;
 end;
-$;
+$$;
 
 insert into public.profiles (id, role) values
   ('00000000-0000-0000-0000-000000000001', 'customer'),
