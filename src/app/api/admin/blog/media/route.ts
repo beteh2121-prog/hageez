@@ -54,7 +54,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'You are not allowed to upload blog media.' }, { status: 403 });
   }
 
-  const form = await request.formData();
+  const contentLength = Number(request.headers.get('content-length') ?? 0);
+  if (contentLength > MAX_IMAGE_BYTES + 64 * 1024) {
+    return NextResponse.json({ error: 'Images must be 5 MB or smaller.' }, { status: 413 });
+  }
+
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    return NextResponse.json({ error: 'The upload form could not be read.' }, { status: 400 });
+  }
   const file = form.get('file');
   if (!(file instanceof File)) {
     return NextResponse.json({ error: 'Choose an image file to upload.' }, { status: 400 });
