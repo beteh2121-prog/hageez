@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from 'react';
 import Image from 'next/image';
-import { createClient } from '@/lib/supabase/client';
 import { ArrowDown, ArrowUp, Bold, ImagePlus, Italic, Plus, Quote, Trash2 } from 'lucide-react';
 
 type Span = { _type: 'span'; _key: string; text: string; marks: string[] };
@@ -62,51 +61,34 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
       return;
     }
     setUploading(true);
-    const supabase = createClient();
-    const { data: userData, error: userError } = await supabase.auth.getUser();
-    if (userError || !userData.user) {
-      setUploadError('Your admin session could not be verified. Please sign in again.');
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const response = await fetch('/api/admin/blog/media', {
+        method: 'POST',
+        body: formData,
+        credentials: 'same-origin',
+      });
+      const result = await response.json() as { id?: string; url?: string; error?: string };
+      if (!response.ok || !result.id || !result.url) {
+        setUploadError(result.error ?? 'Image upload failed. Please try again.');
+        return;
+      }
+      add({
+        _type: 'imageBlock',
+        _key: key('image'),
+        mediaId: result.id,
+        url: result.url,
+        alt: '',
+        caption: '',
+        size: 'full',
+        alignment: 'center',
+      });
+    } catch {
+      setUploadError('Image upload failed because the server could not be reached.');
+    } finally {
       setUploading(false);
-      return;
     }
-    const safeName = file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g, '-').replace(/-+/g, '-').slice(-100) || 'image';
-    const objectKey = `articles/${crypto.randomUUID()}-${safeName}`;
-    const { error: storageError } = await supabase.storage.from('blog-media').upload(objectKey, file, {
-      cacheControl: '31536000',
-      contentType: file.type,
-      upsert: false,
-    });
-    if (storageError) {
-      setUploadError(storageError.message);
-      setUploading(false);
-      return;
-    }
-    const { data: publicData } = supabase.storage.from('blog-media').getPublicUrl(objectKey);
-    const { data: media, error: mediaError } = await supabase.from('blog_media').insert({
-      object_key: objectKey,
-      public_url: publicData.publicUrl,
-      file_name: file.name,
-      mime_type: file.type,
-      size_bytes: file.size,
-      uploaded_by: userData.user.id,
-    }).select('id').single();
-    if (mediaError || !media) {
-      await supabase.storage.from('blog-media').remove([objectKey]);
-      setUploadError(mediaError?.message ?? 'Image metadata could not be saved.');
-      setUploading(false);
-      return;
-    }
-    add({
-      _type: 'imageBlock',
-      _key: key('image'),
-      mediaId: media.id,
-      url: publicData.publicUrl,
-      alt: '',
-      caption: '',
-      size: 'full',
-      alignment: 'center',
-    });
-    setUploading(false);
   }
 
   function patch(index: number, changes: Record<string, unknown>) {
