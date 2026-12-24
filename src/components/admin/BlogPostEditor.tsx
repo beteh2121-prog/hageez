@@ -27,29 +27,29 @@ type PortableTextBlock = {
 };
 
 function slugify(value: string) {
-  return value.toLowerCase().trim().replace(/[^a-z0-9\\s-]/g, '').replace(/\\s+/g, '-');
+  return value.toLowerCase().trim().replace(/[^a-z0-9\s-]/g, '').replace(/\s+/g, '-');
 }
 
 function toPortableText(value: string): PortableTextBlock[] {
-  return value.split(/\\n\\s*\\n/).map((paragraph, index) => ({
+  return value.split(/\n\s*\n/).map((paragraph, index): PortableTextBlock => ({
     _type: 'block',
-    _key: `paragraph-${index}-${Date.now()}`,
+    _key: \`paragraph-\${index}-\${Date.now()}\`,
     style: 'normal',
     markDefs: [],
-    children: [{ _type: 'span', _key: `span-${index}`, text: paragraph.trim(), marks: [] }],
-  })).filter((block) => block.children[0].text.length > 0);
+    children: [{ _type: 'span', _key: \`span-\${index}\`, text: paragraph.trim(), marks: [] }],
+  })).filter((block) => block.children.some((child) => child.text.length > 0));
 }
 
 function fromPortableText(value: unknown): string {
   if (!Array.isArray(value)) return '';
-  return value.map((item) => {
+  return value.map((item: unknown) => {
     if (!item || typeof item !== 'object' || !('children' in item) || !Array.isArray(item.children)) return '';
-    return item.children.map((child) =>
-      child && typeof child === 'object' && 'text' in child ? String(child.text ?? '') : ''
-    ).join('');
-  }).filter(Boolean).join('\\n\\n');
+    return (item.children as unknown[]).map((child: unknown) => {
+      if (!child || typeof child !== 'object' || !('text' in child)) return '';
+      return String(child.text ?? '');
+    }).join('');
+  }).filter((paragraph: string) => paragraph.length > 0).join('\n\n');
 }
-
 export default function BlogPostEditor({ postId }: { postId?: string }) {
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
