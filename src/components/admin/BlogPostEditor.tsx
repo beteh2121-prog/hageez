@@ -21,7 +21,7 @@ type ExistingPost = {
 };
 
 function slugify(value: string) {
-  return value.toLowerCase().trim().replace(/[^\\p{L}\\p{N}\\s-]/gu, '').replace(/\\s+/g, '-');
+  return value.toLowerCase().trim().replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s+/g, '-');
 }
 
 export default function BlogPostEditor({ postId }: { postId?: string }) {
