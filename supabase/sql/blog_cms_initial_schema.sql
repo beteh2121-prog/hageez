@@ -150,6 +150,12 @@ alter table public.blog_post_tags enable row level security;
 alter table public.blog_revisions enable row level security;
 alter table public.blog_media enable row level security;
 
+-- Remove Supabase/Postgres default client grants before granting the
+-- minimum operations required below. RLS policies do not revoke table grants.
+revoke all on table public.blog_authors, public.blog_categories, public.blog_tags,
+  public.blog_posts, public.blog_post_tags, public.blog_revisions, public.blog_media
+  from public, anon, authenticated;
+
 grant select on public.blog_posts, public.blog_categories, public.blog_tags,
   public.blog_authors, public.blog_post_tags to anon, authenticated;
 grant insert, update, delete on public.blog_authors, public.blog_categories,
