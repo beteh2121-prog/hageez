@@ -110,7 +110,7 @@ export default function AdminBlogPage() {
                     </td>
                     <td className="px-4 py-3 text-charcoal/60">{new Date(post.updated_at).toLocaleString()}</td>
                     <td className="px-4 py-3">
-                      <Link href={`/admin/blog/new?post=${post.id}`} className="font-medium text-gold hover:underline">Edit</Link>
+                      <Link href={`/admin/blog/${post.id}`} className="font-medium text-gold hover:underline">Edit</Link>
                     </td>
                   </tr>
                 )) : (
