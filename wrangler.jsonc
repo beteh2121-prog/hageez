@@ -9,6 +9,12 @@
   // Keep variables added in the Cloudflare dashboard when GitHub deploys,
   // instead of wiping them on every push.
   "keep_vars": true,
+  "r2_buckets": [
+    {
+      "binding": "BLOG_MEDIA",
+      "bucket_name": "hageez-blog-media"
+    }
+  ],
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
