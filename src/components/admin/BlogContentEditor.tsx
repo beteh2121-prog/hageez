@@ -61,7 +61,11 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
     const target = index + direction;
     if (target < 0 || target >= blocks.length) return;
     const next = [...blocks];
-    [next[index], next[target]] = [next[target], next[index]];
+    const currentBlock = next[index];
+    const targetBlock = next[target];
+    if (!currentBlock || !targetBlock) return;
+    next[index] = targetBlock;
+    next[target] = currentBlock;
     onChange(next);
   }
 
