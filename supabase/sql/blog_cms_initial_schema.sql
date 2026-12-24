@@ -25,7 +25,6 @@ grant execute on function public.is_blog_editor() to authenticated;
 
 create table public.blog_authors (
   id uuid primary key default gen_random_uuid(),
-  profile_id uuid unique references public.profiles(id) on delete set null,
   slug text not null unique,
   display_name text not null,
   bio text,
