@@ -29,7 +29,7 @@ export default function BlogSettingsPage() {
 
   const load = useCallback(async () => {
     const supabase = createClient();
-    const [a, c] = await Promise.all([
+    const [a, c, t] = await Promise.all([
       supabase.from('blog_authors').select('id,display_name,slug,bio').order('display_name'),
       supabase.from('blog_categories').select('id,name,slug,description').order('name'),
       supabase.from('blog_tags').select('id,name,slug').order('name'),
