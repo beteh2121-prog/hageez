@@ -33,10 +33,10 @@ function slugify(value: string) {
 function toPortableText(value: string): PortableTextBlock[] {
   return value.split(/\n\s*\n/).map((paragraph, index): PortableTextBlock => ({
     _type: 'block',
-    _key: \`paragraph-\${index}-\${Date.now()}\`,
+    _key: 'paragraph-' + index + '-' + Date.now(),
     style: 'normal',
     markDefs: [],
-    children: [{ _type: 'span', _key: \`span-\${index}\`, text: paragraph.trim(), marks: [] }],
+    children: [{ _type: 'span', _key: 'span-' + index, text: paragraph.trim(), marks: [] }],
   })).filter((block) => block.children.some((child) => child.text.length > 0));
 }
 
