@@ -3,6 +3,7 @@ import { getAllPosts } from '@/lib/sanity/queries';
 import SectionHeader from '@/components/shared/SectionHeader';
 import BlogBrowser from '@/features/blog/components/BlogBrowser';
 import type { SanityPost } from '@/types';
+import { getNativeBlogPosts } from '@/lib/blog/native';
 
 export const revalidate = 600;
 export const metadata: Metadata = {
@@ -16,6 +17,16 @@ export default async function BlogPage() {
     posts = await getAllPosts();
   } catch {
     posts = [];
+  }
+
+  // Keep Sanity as the primary source during migration. Use the native CMS
+  // only when Sanity has no published articles or is temporarily unavailable.
+  if (posts.length === 0) {
+    try {
+      posts = await getNativeBlogPosts();
+    } catch {
+      posts = [];
+    }
   }
 
   return (
