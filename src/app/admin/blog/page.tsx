@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Plus, Search, FileText, AlertCircle } from 'lucide-react';
+import { Plus, Search, FileText, AlertCircle, Settings2 } from 'lucide-react';
 import Breadcrumb from '@/components/admin/Breadcrumb';
 import { createClient } from '@/lib/supabase/client';
 
@@ -55,9 +55,12 @@ export default function AdminBlogPage() {
           <h1 className="font-serif text-2xl text-brown">Blog & Editorial</h1>
           <p className="mt-1 text-sm text-charcoal/50">Manage articles, drafts, and published stories.</p>
         </div>
+        <div className="flex items-center gap-2">
+        <Link href="/admin/blog/settings" className="btn-secondary inline-flex items-center gap-2"><Settings2 className="h-4 w-4" /> Editorial settings</Link>
         <Link href="/admin/blog/new" className="btn-primary inline-flex items-center gap-2">
           <Plus className="h-4 w-4" /> New Article
         </Link>
+        </div>
       </div>
 
       {error ? (

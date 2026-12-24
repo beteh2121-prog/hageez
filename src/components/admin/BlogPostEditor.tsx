@@ -15,6 +15,8 @@ type ExistingPost = {
   excerpt: string | null;
   content: unknown;
   status: string;
+  author_id: string | null;
+  category_id: string | null;
   published_at: string | null;
   seo_title: string | null;
   seo_description: string | null;
@@ -32,6 +34,10 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
   const [seoTitle, setSeoTitle] = useState('');
   const [seoDescription, setSeoDescription] = useState('');
   const [status, setStatus] = useState('draft');
+  const [authors, setAuthors] = useState<{ id: string; display_name: string }[]>([]);
+  const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
+  const [authorId, setAuthorId] = useState('');
+  const [categoryId, setCategoryId] = useState('');
   const [publishedAt, setPublishedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(Boolean(postId));
   const [saving, setSaving] = useState(false);
@@ -42,10 +48,22 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
   const breadcrumb = [{ label: 'Blog & Editorial', href: '/admin/blog' }, { label: postId ? 'Edit Article' : 'New Article' }];
 
   useEffect(() => {
-    if (!postId) return;
+    if (!postId) {
+      const supabase = createClient();
+      void Promise.all([
+        supabase.from('blog_authors').select('id,display_name').order('display_name'),
+        supabase.from('blog_categories').select('id,name').order('name'),
+      ]).then(([a, c]) => { setAuthors(a.data ?? []); setCategories(c.data ?? []); });
+      return;
+    }
     let active = true;
     async function loadPost() {
       const supabase = createClient();
+      const [authorResult, categoryResult] = await Promise.all([
+        supabase.from('blog_authors').select('id,display_name').order('display_name'),
+        supabase.from('blog_categories').select('id,name').order('name'),
+      ]);
+      if (active) { setAuthors(authorResult.data ?? []); setCategories(categoryResult.data ?? []); }
       const { data, error: requestError } = await supabase.from('blog_posts').select('*').eq('id', postId).single();
       if (!active) return;
       if (requestError) {
@@ -59,6 +77,8 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
         setSeoTitle(post.seo_title ?? '');
         setSeoDescription(post.seo_description ?? '');
         setStatus(post.status);
+        setAuthorId(post.author_id ?? '');
+        setCategoryId(post.category_id ?? '');
         setPublishedAt(post.published_at);
       }
       setLoading(false);
@@ -96,6 +116,8 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
       seo_title: seoTitle.trim() || null,
       seo_description: seoDescription.trim() || null,
       updated_by: userData.user.id,
+      author_id: authorId || null,
+      category_id: categoryId || null,
     };
 
     if (!payload.title || !payload.slug) {
@@ -199,6 +221,20 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
             <input id="post-slug" value={slug} onChange={(event) => { setSlug(event.target.value); setSlugTouched(true); }} className={inputClass} required />
             <p className="mt-1 text-xs text-charcoal/40">Public address: /blog/{slugify(slug) || 'your-article'}</p>
 
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <label className="block text-sm font-medium text-charcoal/70" htmlFor="post-author">Author
+                <select id="post-author" value={authorId} onChange={e => setAuthorId(e.target.value)} className={inputClass}>
+                  <option value="">No author assigned</option>
+                  {authors.map(author => <option key={author.id} value={author.id}>{author.display_name}</option>)}
+                </select>
+              </label>
+              <label className="block text-sm font-medium text-charcoal/70" htmlFor="post-category">Blog category
+                <select id="post-category" value={categoryId} onChange={e => setCategoryId(e.target.value)} className={inputClass}>
+                  <option value="">Uncategorized</option>
+                  {categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
+                </select>
+              </label>
+            </div>
             <label className="mt-4 block text-sm font-medium text-charcoal/70" htmlFor="post-excerpt">Excerpt</label>
             <textarea id="post-excerpt" value={excerpt} onChange={(event) => setExcerpt(event.target.value)} rows={3} className={inputClass} placeholder="A short summary for article cards and search results." />
           </section>
