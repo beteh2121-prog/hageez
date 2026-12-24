@@ -130,6 +130,8 @@ begin
 end;
 $function$;
 
+revoke all on function public.set_blog_updated_at() from public, anon, authenticated;
+
 create trigger blog_authors_set_updated_at
   before update on public.blog_authors
   for each row execute function public.set_blog_updated_at();
