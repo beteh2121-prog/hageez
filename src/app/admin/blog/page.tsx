@@ -69,8 +69,7 @@ export default function AdminBlogPage() {
             <AlertCircle className="h-4 w-4" /> Native CMS setup is not active yet
           </div>
           <p className="mt-2">
-            The editorial database migration has not been applied to the connected project, or the database is temporarily unavailable.
-            The existing public blog remains unchanged.
+            The native editorial database is not available in the connected project, or the database is temporarily unavailable. The public blog now uses this same native CMS, so publishing will resume once the database is ready.
           </p>
           <p className="mt-2 text-xs opacity-75">Database response: {error}</p>
         </div>
