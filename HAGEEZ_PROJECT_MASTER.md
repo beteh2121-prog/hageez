@@ -421,3 +421,55 @@ Reviewed the PR #30 head branch source files and Cloudflare deployment configura
 - Attempted to open the Workers.dev hostname through the available web check; the check could not access the URL. This does not establish that the Worker is down; live availability remains unverified.
 - No code, secrets, Cloudflare settings, OAuth client settings, or deployment were changed.
 - Next safe setup step: In the existing Google OAuth Web application client, verify that the Authorized redirect URI exactly matches the callback URI above. Do not create another Google Cloud project or enable billing. Then, before any OAuth test, verify the Worker is deployed and the callback URL is reachable; keep any refresh token private and store it only as a Cloudflare Worker secret.
+
+## 18. Mandatory evidence-based technical decision standard — added 2026-12-25
+
+The user explicitly requires independent, technically deep, reality-based recommendations. Do not agree with a proposal merely because the user suggests it, and do not defend an earlier recommendation when new evidence changes the assessment. The assistant acts as the project's lead developer and must explain the engineering reasoning, including disadvantages and uncertainty.
+
+### Required research and decision method
+
+For significant architecture, hosting, storage, database, CDN, security, or vendor decisions:
+
+1. Inspect the actual current HaGeez implementation and its dependencies before recommending a migration or redesign.
+2. Research current official vendor documentation, pricing, free-tier terms, API limits, billing requirements, account restrictions, and failure behavior. Use credible independent evidence where it adds value. Prefer primary sources for contractual/pricing claims.
+3. Separate:
+   - **Verified facts:** directly supported by current documentation, live configuration, source code, or reproducible tests.
+   - **Engineering assessment:** reasoned implications of those facts for HaGeez.
+   - **Unknowns:** behavior or terms that have not been verified.
+   - **Recommendation:** the option that best meets the project's requirements, with explicit trade-offs.
+4. Evaluate total operational cost, not just headline free storage: request/operation limits, egress, API quotas, payment-method requirements, overages, throttling, suspension, data retrieval, and migration/exit costs.
+5. For any no-card / no-surprise-charge requirement, distinguish carefully between:
+   - no card required to sign up;
+   - no card required to use the free allowance;
+   - no ability to incur a payable balance;
+   - provider behavior when free limits are exceeded;
+   - whether service is throttled, suspended, restricted, or later requires payment.
+   These are different claims. Never infer that "no card required" guarantees all usage remains free or that the provider's service continues without restriction. Conversely, do not claim a provider can charge a card that was never supplied. Verify the provider's actual terms and enforcement behavior.
+6. Do not make a final vendor choice from a single feature comparison. Assess performance, reliability, security, maintainability, compatibility with Cloudflare Workers/OpenNext, and realistic migration effort.
+7. Do not overstate performance. Distinguish theoretical architecture benefits from measured production latency, cache-hit ratio, origin requests, and real-user experience.
+8. Compare viable alternatives when useful, but do not introduce unnecessary services or replace working components without a demonstrated benefit.
+9. If evidence is incomplete, say exactly what remains unknown and design a low-risk test to resolve it. Do not fill gaps with confident assumptions.
+10. Give a clear recommendation, including reasons not to choose the alternatives. Change the recommendation when verified evidence warrants it.
+
+### Free-service and billing guardrails
+
+- The user's standing requirement remains: use free services/free tiers and avoid unexpected charges. Do not add a payment method, enable billing, accept a paid tier, or create a billable resource without explicit user approval.
+- Do not equate a free allowance with unlimited free use. Document the exact allowance and what the provider says happens at/after each limit.
+- Before recommending a service as safe without a payment method, verify the account and service requirements, including bucket visibility/access restrictions and whether a payment method is needed for the intended production configuration.
+- Prefer configurations that can fail closed or stop accepting new uploads rather than silently create cost. Where possible, recommend explicit application-side quotas, alerts, and upload guards; do not imply these alone prevent provider-side charges.
+- If a service's billing behavior cannot be verified sufficiently, label it unresolved rather than calling it safe or unsafe.
+
+### Current blog-media architecture evaluation — decision remains open
+
+As of 2026-12-25:
+- The current implementation under review is PR #30, Google Drive blog-media integration. It is still **open, draft, and unmerged**; current checked head is `05340963376c679caf7745e3a9aeb955802b423b`. Its CI passed, but end-to-end OAuth/upload/public-read behavior is not verified.
+- The user has asked whether Backblaze B2 may be preferable. B2 must be evaluated seriously on its actual free-tier and no-payment-method terms, private-bucket access model, Cloudflare Worker integration, API/transaction limits, egress, over-limit behavior, and practical operations.
+- A no-card signup/free-tier statement by itself does not settle whether B2 is suitable for HaGeez production. In particular, verify whether the intended private-bucket + Cloudflare Worker design can be operated without a payment method, and verify the provider's documented behavior if limits are exceeded. Do not assume a public bucket is available without payment verification; inspect current official requirements.
+- Google Drive, Backblaze B2, Cloudflare R2, and Supabase Storage are candidates for comparison. Keep Supabase as the existing database/auth platform unless a separate, evidence-supported database decision is made. Do not conflate a media-storage choice with a database migration.
+- No decision to migrate from Google Drive to B2 (or another provider) has been made. Do not change PR #30, application code, storage resources, billing settings, or deployment until the comparison is completed and the user explicitly authorizes implementation.
+- The prior recommendation to stay with Google Drive was provisional, not a permanent architecture decision. The later statement that B2 should become the preferred candidate was also premature without completing the verification. Treat both as opinions superseded by this evidence-based evaluation requirement.
+- The next safe step is a source-backed comparison of the providers and a targeted review of PR #30's actual caching and image-delivery code. Present the findings and migration implications before changing anything.
+
+### Documentation and continuity
+
+Apply this decision standard in future sessions, even if conversation context is missing. Read this section before giving significant technical recommendations. Keep this master file current when a durable decision or verified status changes; do not record hypotheses as facts.
