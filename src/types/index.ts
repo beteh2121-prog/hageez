@@ -185,14 +185,14 @@ export interface CartItem {
   type: 'merch' | 'download';
 }
 
-export interface SanityAuthor {
+export interface BlogAuthor {
   _id: string;
   name: string;
   image: string | null;
   bio: string | null;
 }
 
-export interface SanityPost {
+export interface BlogPost {
   _id: string;
   title: string;
   subtitle: string | null;
