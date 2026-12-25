@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
-import { getAllPosts } from '@/lib/sanity/queries';
 import SectionHeader from '@/components/shared/SectionHeader';
 import BlogBrowser from '@/features/blog/components/BlogBrowser';
-import type { SanityPost } from '@/types';
+import type { BlogPost } from '@/types';
 import { getNativeBlogPosts } from '@/lib/blog/native';
 
 export const revalidate = 600;
@@ -12,21 +11,11 @@ export const metadata: Metadata = {
 };
 
 export default async function BlogPage() {
-  let posts: SanityPost[] = [];
+  let posts: BlogPost[] = [];
   try {
-    posts = await getAllPosts();
+    posts = await getNativeBlogPosts();
   } catch {
     posts = [];
-  }
-
-  // Keep Sanity as the primary source during migration. Use the native CMS
-  // only when Sanity has no published articles or is temporarily unavailable.
-  if (posts.length === 0) {
-    try {
-      posts = await getNativeBlogPosts();
-    } catch {
-      posts = [];
-    }
   }
 
   return (
@@ -46,12 +35,12 @@ export default async function BlogPage() {
           <p className="mt-2 text-sm text-charcoal/55">
             Create your first post in{' '}
             <a
-              href={process.env.NEXT_PUBLIC_SANITY_STUDIO_URL || 'https://ethiopianorthodoxheritage.sanity.studio'}
+              href="/admin/blog/new"
               target="_blank"
               rel="noopener noreferrer"
               className="text-gold hover:underline"
             >
-              Sanity Studio
+              the HaGeez Blog CMS
             </a>
             {' '}and it will appear here automatically.
           </p>
