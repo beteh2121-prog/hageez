@@ -503,7 +503,7 @@ This section supersedes earlier status statements in Sections 2, 12, 15, 16, and
 ### Backblaze B2 media integration / PR #36
 - PR #36: https://github.com/beteh2121-prog/hageez/pull/36
 - Branch: `feat/native-cms-b2-media`; latest head: `1e501efd1f80b84fe87a1bf46825ad00c310e73d`.
-- At the time of this record PR #36 is open and unmerged. The user has now explicitly authorized merge and production rollout; proceed only after resolving branch conflicts and obtaining green CI on the resulting exact head.
+- PR remains **open, draft, unmerged, and undeployed**. It is mergeable, but must not be merged or deployed without the user's explicit authorization.
 - CI run #356 (ID `51854193535`) completed successfully on the exact latest head. All five jobs passed: lint/TypeScript, isolated B2 diagnostic Worker build, Blog CMS RLS tests, unit tests, and production Worker build verification.
 - The PR includes multi-account B2 signing, authenticated image uploads, media delivery, interrupted-upload reconciliation, editor image insertion, reference-aware deletion, exact B2 object-version/delete-marker cleanup, 30-minute exclusive deletion leases, tombstones, exactly-once storage-ledger finalization, and fail-closed XML parsing.
 - PR description was updated after CI to record the exact-head green result and remaining production gates.
@@ -515,17 +515,4 @@ This section supersedes earlier status statements in Sections 2, 12, 15, 16, and
 - No production Supabase schema, Cloudflare secrets, B2 objects, or Cloudflare deployment were changed by PR #36 work.
 - A 30-minute deletion lease reduces concurrent duplicate claims, but an exceptionally slow provider cleanup exceeding the lease remains a theoretical concurrency edge case; consider claim-token/renewal hardening before relying on the deletion path for large version histories.
 - Before calling the native CMS complete, obtain explicit authorization for production steps, verify provider permissions, review/apply the deletion migration to the correct Supabase project, deploy via Cloudflare (never Vercel), and complete live upload/read/delete/reconciliation and public-route acceptance tests.
-- User authorization for PR #36 merge, production deletion migration, and Cloudflare deployment was granted on 2026-12-26. Provider-side secret/key configuration remains inaccessible; do not invent or expose secrets.
-
-
-## 19. PR #36 rollout authorization and branch synchronization — 2026-12-26
-
-- The user explicitly authorized merging PR #36 and proceeding with the production deletion migration and Cloudflare deployment.
-- Before merge, GitHub reported the PR as non-mergeable/dirty even though all five CI checks passed on the prior exact head. The base branch had received a documentation-only update after the PR branch was created, producing a conflict in `HAGEEZ_PROJECT_MASTER.md`.
-- The PR branch handover file is being synchronized with the latest `main` handover so the documentation conflict is resolved without dropping the current source-of-truth status.
-- The latest production Supabase project was independently verified through the connected Supabase account: project ref `ppyvxclxdyyvtrmeklqq`, status ACTIVE_HEALTHY, Postgres 17.6.1.121.
-- Production migration history currently includes `20261224142457_native_blog_cms_initial_schema`, `20261224153134_create_blog_media_storage_bucket`, and `20261225170526_blog_media_b2_multi_account`. The new deletion migration is not yet applied.
-- Production schema inspection confirmed the expected `blog_media.reconciliation_started_at` column and the blog_posts/blog_revisions tables required by the deletion migration.
-- Supabase changelog review found current 2026 breaking changes affecting CLI v3 defaults and API exposure defaults; neither requires a change to this direct MCP migration workflow. The new migration does not add exposed tables.
-- Backblaze credentials and Cloudflare Worker secrets remain inaccessible through current connectors. Do not claim permissions are configured or reveal/request secret values. If the app key lacks required capabilities, live upload/deletion will fail safely and must remain gated.
-- No production SQL migration, B2 API operation, secret change, or Cloudflare deployment has yet occurred in this rollout checkpoint.
+- Do not merge PR #36, apply production SQL, modify secrets, or deploy without explicit user authorization.
