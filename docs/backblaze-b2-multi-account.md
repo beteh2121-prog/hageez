@@ -54,7 +54,8 @@ For a second account, repeat the process with a different alias such as `seconda
 
 ## Capacity and automatic failover
 
-- `capacity_bytes` is HaGeez's own conservative allocation limit for that bucket. It is not a live reading of the entire Backblaze account.
+- `capacity_bytes` is HaGeez's own conservative allocation limit for the registered bucket. It is not a live reading of the entire Backblaze account.
+- Backblaze's free storage allowance is account-level, not a separate allowance for every bucket. To make this ledger a safe approximation, dedicate the entire B2 account to HaGeez and use one registered bucket in that account. Do not put unrelated files or additional untracked buckets in the same account if you rely on the configured capacity cap to stay within the free allowance.
 - `used_bytes` is maintained atomically by the Supabase reservation functions. It counts files uploaded through HaGeez.
 - Keep each bucket dedicated to HaGeez. If it already contains other files, include that usage in the initial `used_bytes` value before enabling uploads.
 - Set the application capacity below the actual free allowance you intend to stay within, leaving a safety margin. Do not assume the app's ledger sees files uploaded outside HaGeez.
