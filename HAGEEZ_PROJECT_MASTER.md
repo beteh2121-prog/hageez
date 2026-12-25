@@ -555,3 +555,11 @@ Official references: https://www.backblaze.com/docs/cloud-storage-s3-compatible-
 - Relevant commits: SQL lease claim `6e7c63a1b569d88e07f6693da604a2c489a75a6d`; exclusive/recoverable claim tests `eb03f0aad0a6434f49bff8d7ad4c3085c2bf622f`; 30-minute lease `def32a474f72a914c03849d3cbcd1aa4f54b5fe8`; aligned lease-expiry test `33ed332db961716237bd87636aea6e282b4ed59c`.
 - CI run #350 passed all five jobs on the immediately preceding source revision. Runs #351 and #352 cover earlier intermediate lease commits; the latest commits above have their own CI runs pending/queued. Do not treat the current branch head as CI-green until a run on its exact SHA passes all required jobs.
 - PR #36 remains draft, open, unmerged, and undeployed. No production SQL, Worker secret, B2 object, or Cloudflare deployment was changed.
+
+
+## 23. Deletion lease verification additions — 2026-12-26
+
+- Extended the deletion-claim lease to 30 minutes so slow multi-version cleanup is less likely to be claimed by a second request while still active.
+- Updated the SQL regression to prove an active claim cannot be duplicated and that a claim older than 30 minutes can be recovered.
+- Added a second-finalization assertion: once the media tombstone is finalized, another finalization returns false and cannot release the storage ledger again.
+- Latest added test commit: `fef1fe793d320509f0b3b3fd33ac38b2c31f3b1b`. The prior CI run #350 passed all five jobs before deletion lease changes; wait for CI on the latest branch head before calling this branch fully verified.
