@@ -3,23 +3,23 @@
 -- to this isolated CI database.
 
 set role anon;
-do $
+do language plpgsql '
 begin
-  if has_table_privilege(current_user, 'public.blog_media_storage_accounts', 'select') then
-    raise exception 'anon unexpectedly has SELECT privilege on B2 storage account metadata';
+  if has_table_privilege(current_user, ''public.blog_media_storage_accounts'', ''select'') then
+    raise exception ''anon unexpectedly has SELECT privilege on B2 storage account metadata'';
   end if;
 end;
-$;
+';
 reset role;
 
 set role authenticated;
-do $
+do language plpgsql '
 begin
-  if has_table_privilege(current_user, 'public.blog_media_storage_accounts', 'select') then
-    raise exception 'authenticated unexpectedly has SELECT privilege on B2 storage account metadata';
+  if has_table_privilege(current_user, ''public.blog_media_storage_accounts'', ''select'') then
+    raise exception ''authenticated unexpectedly has SELECT privilege on B2 storage account metadata'';
   end if;
 end;
-$;
+';
 reset role;
 
 grant usage on schema public to service_role;
