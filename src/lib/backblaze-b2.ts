@@ -101,11 +101,11 @@ function encodeRfc3986(value: string): string {
 function canonicalQueryString(query: Record<string, string> = {}): string {
   return Object.entries(query)
     .map(([key, value]) => [encodeRfc3986(key), encodeRfc3986(value)] as const)
-    .sort(([leftKey, leftValue], [rightKey, rightValue]) =>
-      leftKey === rightKey
-        ? leftValue.localeCompare(rightValue)
-        : leftKey.localeCompare(rightKey)
-    )
+    .sort(([leftKey, leftValue], [rightKey, rightValue]) => {
+      if (leftKey !== rightKey) return leftKey < rightKey ? -1 : 1;
+      if (leftValue !== rightValue) return leftValue < rightValue ? -1 : 1;
+      return 0;
+    })
     .map(([key, value]) => `${key}=${value}`)
     .join('&');
 }
