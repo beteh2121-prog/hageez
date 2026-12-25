@@ -20,12 +20,12 @@ This document describes the proposed B2 setup for HaGeez. It does not authorize 
 For each account you want HaGeez to use:
 
 1. Create a private B2 bucket dedicated to HaGeez blog images.
-2. Create a standard application key restricted to that bucket. Give it only the file capabilities required by the application: read, write, and delete (delete is used only for failed-upload cleanup). Do not use the master application key.
+2. Create a standard application key restricted to that bucket with read and write access. Do not use the master application key. The application does not need bucket-list access for normal image uploads or reads.
 3. Record the bucket's exact S3 endpoint and region from the B2 console. The endpoint must match `https://s3.<region>.backblazeb2.com`.
-4. Add the two Worker secrets for the account alias. For alias `primary`, the names are:
+4. Use a globally unique B2 bucket name (Backblaze bucket names are unique across accounts), and keep one dedicated bucket per registered B2 account.\n5. Add the two Worker secrets for the account alias. For alias `primary`, the names are:
    - `B2_PRIMARY_KEY_ID`
    - `B2_PRIMARY_APPLICATION_KEY`
-5. Insert one non-secret account row into `public.blog_media_storage_accounts` in the HaGeez Supabase project.
+6. Insert one non-secret account row into `public.blog_media_storage_accounts` in the HaGeez Supabase project.
 
 Example SQL (replace every placeholder with the real values from that account):
 
@@ -70,7 +70,7 @@ Backblaze's Storage Usage API is not a general solution for this application: it
 - The image delivery URL is independent of B2 account names, buckets, and regions.
 - Cache-first delivery avoids a Supabase lookup on edge cache hits. The current edge cache TTL is one hour; a deleted image can remain cached until that TTL expires.
 - A full media deletion/library workflow is not included in this first B2 implementation. Do not manually delete B2 objects while HaGeez still references them.
-- The database ledger only tracks HaGeez-managed objects. It is not a substitute for monitoring the B2 console.
+- The database ledger only tracks HaGeez-managed objects. It is not a substitute for monitoring the B2 console.\n- B2 buckets are versioned by default. A simple S3 `DELETE` can create a delete marker while older versions remain stored, so this first implementation deliberately does not claim that deleting a media row reclaims B2 bytes. A proper deletion workflow must account for object versions before reducing the ledger.
 - This implementation has not yet been proven against live B2 accounts. CI can verify compilation and tests, but real uploads and private-bucket reads must be tested before merging or deploying.
 
 ## Required verification before production
