@@ -537,3 +537,11 @@ Official references: https://www.backblaze.com/docs/cloud-storage-s3-compatible-
 - CI run #344 (`51852555329`) passed all five jobs on the earlier source revision. New parser/test commits are being checked by CI run #347 (`51853271195`); at the time of this record it was still in progress. Do not describe the latest branch head as CI-green until that run completes.
 - PR #36 remains open, draft, unmerged, and undeployed. No production Supabase migration, Cloudflare secret change, B2 API operation, or production deployment was performed.
 - Remaining production gates: confirm B2 application-key capabilities in the provider dashboard, apply/review the new deletion migration only after explicit production authorization, and perform live upload/read/version-delete/reconciliation tests. No B2 credentials are to be pasted into chat or committed.
+
+
+## 21. Latest PR #36 verification update — 2026-12-26
+
+- The handover update in commit `24819ce22e37608b10623772e4e9d9a6d16f0e49` is the current branch head at this checkpoint.
+- CI run #348 (`51853290017`) is validating that PR head. The isolated B2 diagnostic Worker build, Blog CMS RLS tests, lint, and TypeScript checks have completed successfully. The Unit tests job had started but was still in progress at the time of this update.
+- CI run #344 had previously passed the full five-job set, including unit tests and production build verification, but it predates the stricter XML parser and its new regression tests.
+- PR #36 remains draft, open, and unmerged. Do not merge or deploy until the current unit-test job completes successfully and production prerequisites are explicitly authorized.
