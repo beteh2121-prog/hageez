@@ -3,17 +3,23 @@
 -- to this isolated CI database.
 
 set role anon;
-select case
-  when has_table_privilege(current_user, 'public.blog_media_storage_accounts', 'select') then 1 / 0
-  else 1
+do $
+begin
+  if has_table_privilege(current_user, 'public.blog_media_storage_accounts', 'select') then
+    raise exception 'anon unexpectedly has SELECT privilege on B2 storage account metadata';
+  end if;
 end;
+$;
 reset role;
 
 set role authenticated;
-select case
-  when has_table_privilege(current_user, 'public.blog_media_storage_accounts', 'select') then 1 / 0
-  else 1
+do $
+begin
+  if has_table_privilege(current_user, 'public.blog_media_storage_accounts', 'select') then
+    raise exception 'authenticated unexpectedly has SELECT privilege on B2 storage account metadata';
+  end if;
 end;
+$;
 reset role;
 
 grant usage on schema public to service_role;
