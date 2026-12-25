@@ -113,6 +113,49 @@ describe('Backblaze B2 request preparation', () => {
     expect(requestInit.method).toBe('PUT');
   });
 
+  it('signs bucket-level version listing and exact-version deletion query parameters', async () => {
+    vi.stubGlobal('crypto', webcrypto);
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-25T10:20:30.000Z'));
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const smokeAccount = { ...account, alias: 'smoke' };
+    const smokeCredentials = {
+      B2_SMOKE_KEY_ID: 'smoke-key-id',
+      B2_SMOKE_APPLICATION_KEY: 'smoke-application-key',
+    };
+
+    await b2Request(
+      smokeCredentials,
+      smokeAccount,
+      'GET',
+      null,
+      undefined,
+      'application/xml',
+      { versions: '', prefix: 'hageez-smoke-tests/123.txt', 'max-keys': '1000' }
+    );
+    const [listUrl, listInit] = fetchMock.mock.calls[0] as unknown as [URL, RequestInit];
+    expect(listInit.method).toBe('GET');
+    expect(listUrl.pathname).toBe('/hageez-primary-media');
+    expect(listUrl.search).toBe('?max-keys=1000&prefix=hageez-smoke-tests%2F123.txt&versions=');
+    expect(new Headers(listInit.headers).get('Authorization')).toContain('Credential=smoke-key-id/');
+
+    await b2Request(
+      smokeCredentials,
+      smokeAccount,
+      'DELETE',
+      'hageez-smoke-tests/123.txt',
+      undefined,
+      'application/octet-stream',
+      { versionId: '4_version-id_example' }
+    );
+    const [deleteUrl, deleteInit] = fetchMock.mock.calls[1] as unknown as [URL, RequestInit];
+    expect(deleteInit.method).toBe('DELETE');
+    expect(deleteUrl.pathname).toBe('/hageez-primary-media/hageez-smoke-tests/123.txt');
+    expect(deleteUrl.search).toBe('?versionId=4_version-id_example');
+    expect(new Headers(deleteInit.headers).get('Authorization')).toContain('Credential=smoke-key-id/');
+  });
+
   it('keeps fetch/network failures distinguishable from preflight failures', async () => {
     vi.stubGlobal('crypto', webcrypto);
     const fetchMock = vi.fn().mockRejectedValue(new TypeError('network unavailable'));
