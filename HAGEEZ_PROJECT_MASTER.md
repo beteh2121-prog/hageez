@@ -780,3 +780,13 @@ Official Backblaze references reviewed:
 - The media-delivery route still has best-effort Cache API integration. Do not count on effective caching or global invalidation on the current `workers.dev` hostname.
 - No additional code change was made during this review. No live B2 request, Supabase migration, Worker secret configuration, merge, or deployment occurred.
 - Production gates remain: live private-bucket upload/retrieval, two-account failover test, verified Worker secrets/deployment, a tested caching strategy for the chosen hostname, and reference-aware/version-aware deletion. PR #31 remains draft and must not be merged or deployed without explicit approval.
+
+
+## 34. Live Supabase target and migration baseline verified — 2026-12-25
+
+- Read-only Supabase project discovery confirmed the intended project exists and is healthy: project name `My PODKDP web`, project ref `ppyvxclxdyyvtrmeklqq`, region `us-east-1`, PostgreSQL 17, status `ACTIVE_HEALTHY`.
+- Read-only migration history currently lists only `20261224142457 native_blog_cms_initial_schema` and `20261224153134 create_blog_media_storage_bucket`. The B2 multi-account migration is not recorded as applied.
+- A read-only catalog query confirmed `public.blog_media` exists, while `public.blog_media_storage_accounts` does not. None of the three B2 media columns (`storage_account_id`, `upload_status`, `reconciliation_started_at`) are present, and none of the four B2 reservation/reconciliation RPCs are present.
+- This is the expected pre-migration baseline. No SQL was written, no migration was applied, and no live schema, data, credentials, Worker secrets, deployment, merge, or billing settings were changed.
+- PR #31 latest head at this checkpoint: `af3625e05ca5ad0b40532ec6ef02dc4e9fdfca2b`; PR remains open, draft, unmerged, and mergeable. CI run [#272](https://github.com/beteh2121-prog/hageez/actions/runs/51810161777) passed all four jobs on the latest head.
+- Next: before any B2 integration request, establish whether the user has one or two existing B2 accounts/buckets and whether the Cloudflare Worker secrets are configured. Do not ask for or accept secret values in chat. Prepare a test-only B2 account/bucket and isolated configuration first; do not apply the migration to the live Supabase project merely to experiment. Do not merge or deploy without explicit approval.
