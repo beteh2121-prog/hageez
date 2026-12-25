@@ -75,10 +75,10 @@ describe('Backblaze B2 request preparation', () => {
       '',
       'date;host;x-amz-content-sha256;x-amz-date;x-amz-storage-class',
       '44ce7dd67c959e0d3524ffac1771dfbba87d2b6b4b4e99e42034a8b803f8b072',
-    ].join('\\n');
+    ].join('\n');
 
     await expect(signAwsV4CanonicalRequest(
-      'wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY',
+      'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
       '20130524',
       'us-east-1',
       '20130524T000000Z',
