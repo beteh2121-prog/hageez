@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Save, Send, AlertCircle, Eye } from 'lucide-react';
+import { ArrowLeft, Save, AlertCircle, Eye } from 'lucide-react';
 import Breadcrumb from '@/components/admin/Breadcrumb';
 import { createClient } from '@/lib/supabase/client';
 import { inputClass } from '@/components/admin/forms/FormField';
