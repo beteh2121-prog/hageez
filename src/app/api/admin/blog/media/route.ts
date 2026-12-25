@@ -27,8 +27,8 @@ function matchesImageSignature(bytes: Uint8Array, mimeType: string): boolean {
 
 async function cancelReservation(mediaId: string): Promise<void> {
   const service = createServiceClient();
-  const { error } = await service.rpc('cancel_blog_media_upload', { p_media_id: mediaId });
-  if (error) throw new Error('The storage reservation could not be released.');
+  const { data, error } = await service.rpc('cancel_blog_media_upload', { p_media_id: mediaId });
+  if (error || data !== true) throw new Error('The storage reservation could not be confirmed as released.');
 }
 
 export async function POST(request: NextRequest) {
