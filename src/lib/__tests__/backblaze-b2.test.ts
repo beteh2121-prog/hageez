@@ -45,16 +45,10 @@ describe('Backblaze B2 request preparation', () => {
     await expect(b2Request(credentials, {
       ...account,
       endpoint_url: 'https://example.com',
-    }, 'GET', 'blog/image.jpg')).rejects.toBeInstanceOf(B2RequestPreparationError);
-
-    try {
-      await b2Request(credentials, {
-        ...account,
-        endpoint_url: 'https://example.com',
-      }, 'GET', 'blog/image.jpg');
-    } catch (error) {
-      expect(error).toMatchObject({ accountSpecific: true });
-    }
+    }, 'GET', 'blog/image.jpg')).rejects.toMatchObject({
+      name: 'B2RequestPreparationError',
+      accountSpecific: true,
+    });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -78,7 +72,7 @@ describe('Backblaze B2 request preparation', () => {
     await b2Request(credentials, account, 'PUT', 'blog/test image.jpg', body, 'image/jpeg');
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [requestUrl, requestInit] = fetchMock.mock.calls[0] as [URL, RequestInit];
+    const [requestUrl, requestInit] = fetchMock.mock.calls[0] as unknown as [URL, RequestInit];
     const headers = new Headers(requestInit.headers);
 
     expect(requestUrl.hostname).toBe('s3.us-east-005.backblazeb2.com');
