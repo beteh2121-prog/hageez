@@ -73,6 +73,14 @@ revoke all privileges on table public.blog_media_storage_accounts from public, a
 grant select, insert, update, delete on public.blog_media_storage_accounts to service_role;
 grant select, insert, update, delete on public.blog_media to service_role;
 
+-- Only the service role may create or mutate storage/accounting metadata.
+-- Editors may update descriptive fields used by the article editor, but must
+-- not bypass the reservation ledger or directly delete an object record.
+revoke insert, update, delete on table public.blog_media from public, anon, authenticated;
+grant update (alt_text, caption) on table public.blog_media to authenticated;
+drop policy if exists "Editors add blog media" on public.blog_media;
+drop policy if exists "Editors delete blog media" on public.blog_media;
+
 create or replace function public.reserve_blog_media_upload(
   p_file_name text,
   p_mime_type text,
