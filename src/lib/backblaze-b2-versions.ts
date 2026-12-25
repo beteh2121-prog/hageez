@@ -13,7 +13,6 @@ interface VersionPage {
 }
 
 function decodeXml(value: string): string {
-  // Reject malformed or unknown entities instead of silently changing a key.
   if (/&(?!(?:#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);)/i.test(value)) {
     throw new Error('B2 version listing contains malformed XML entities.');
   }
@@ -49,8 +48,8 @@ function tagValue(xml: string, tag: string): string | null {
 
 function parseVersionPage(xml: string, expectedKey: string): VersionPage {
   if (
-    !/<ListVersionsResult(?:\\s[^>]*)?>/.test(xml) ||
-    !/<\\/ListVersionsResult>/.test(xml)
+    !/<ListVersionsResult(?:\s[^>]*)?>/.test(xml) ||
+    !/<\/ListVersionsResult>/.test(xml)
   ) {
     throw new Error('B2 returned an invalid version-listing document.');
   }
@@ -61,10 +60,10 @@ function parseVersionPage(xml: string, expectedKey: string): VersionPage {
   }
 
   const entries: ObjectVersion[] = [];
-  const entryPattern = /<(Version|DeleteMarker)>([\\s\\S]*?)<\\/\\1>/g;
+  const entryPattern = /<(Version|DeleteMarker)>([\s\S]*?)<\/\1>/g;
   const matches = [...xml.matchAll(entryPattern)];
   const openingTags = xml.match(/<(?:Version|DeleteMarker)>/g) ?? [];
-  const closingTags = xml.match(/<\\/(?:Version|DeleteMarker)>/g) ?? [];
+  const closingTags = xml.match(/<\/(?:Version|DeleteMarker)>/g) ?? [];
   if (openingTags.length !== matches.length || closingTags.length !== matches.length) {
     throw new Error('B2 version listing contains an incomplete version entry.');
   }
@@ -129,10 +128,6 @@ export async function hasAnyB2ObjectVersions(
   return (await listAllVersions(env, account, objectKey)).length > 0;
 }
 
-/**
- * Permanently removes every version and delete marker for one exact object key.
- * Capacity is released only after a fresh, complete version listing is empty.
- */
 export async function deleteAllB2ObjectVersions(
   env: Record<string, unknown>,
   account: B2StorageAccount,
