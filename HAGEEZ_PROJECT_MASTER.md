@@ -707,3 +707,17 @@ Official Backblaze references reviewed:
 
 - Keep PR #31 draft/open/unmerged. CI is green on the current head, but live B2 and operational safety gates remain.
 - Do not merge, deploy, apply the SQL migration, or change Cloudflare secrets without explicit user approval.
+
+
+## 29. PR #31 reconciliation cancellation test and CI correction — 2026-12-25
+
+- PR #31 remains open, draft, and unmerged.
+- Added a SQL regression test for the confirmed-absent reconciliation branch: an old reservation is claimed into `reconciling`, cancellation releases its reserved bytes exactly once, and a second cancellation returns false.
+- Test commit: `cf198ae33b6fbee4d1cb142bcb133ab69095ee42`.
+- CI run [#262](https://github.com/beteh2121-prog/hageez/actions/runs/51805281608) passed Lint & TypeScript, Unit tests, and Build verification, but the Blog CMS RLS test failed because an apostrophe inside the single-quoted PL/pgSQL test body terminated the body early. This was a test-fixture syntax error, not a failing storage assertion.
+- Corrected the comment without changing test behavior in commit `456d79a6e19d1b08240eb6e4c288042f59048da6`.
+- New CI run [#263](https://github.com/beteh2121-prog/hageez/actions/runs/51806623888) was queued and had started at the time of this update; it must complete successfully on the exact current head before this test is considered verified.
+- Static concurrency review: `reserve_blog_media_upload` iterates candidate accounts and performs a conditional atomic `UPDATE` that rechecks enabled status and remaining capacity while acquiring the row lock. This structure prevents two concurrent reservations from both consuming the same remaining bytes. It is a code-level assessment only; a multi-session stress test has not yet been run.
+- Reconciliation claiming uses `FOR UPDATE SKIP LOCKED` plus a five-minute lease, preventing concurrent reconcilers from claiming the same row simultaneously. A crashed invocation can be reclaimed after lease expiry.
+- No concurrent stress test, live B2 request, production SQL migration, Worker secret change, merge, or deployment was performed.
+- Next: verify run #263; add a genuine multi-session reservation stress test if practical; then review object-version-aware deletion and cache invalidation. Do not merge or deploy.
