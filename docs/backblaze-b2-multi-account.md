@@ -12,7 +12,7 @@ This document describes the proposed B2 setup for HaGeez. It does not authorize 
   - `B2_<ALIAS>_APPLICATION_KEY`
 - The Worker signs S3-compatible requests with AWS Signature Version 4 and performs uploads/downloads directly against the account's regional B2 endpoint.
 - Every media item stores its own `storage_account_id` and object key. Its public HaGeez URL is stable: `/api/blog-media/<media-uuid>`.
-- The image route currently attempts Cloudflare's `caches.default` Cache API before checking the Supabase media registry. **Do not assume this provides caching on the current `workers.dev` deployment:** Cloudflare documents functional Cache API operations for custom domains, while the recorded HaGeez Worker URL is a `workers.dev` hostname. The route still works without a cache hit, but edge-cache performance is not verified. See the cache limitation below.
+- The image route checks the authoritative Supabase media registry before serving a cached response. This prevents a stale regional cache entry from bypassing a deleted-media tombstone. Cache behavior on the current `workers.dev` deployment remains unverified; see the cache limitation below.
 - No public B2 bucket is required. B2 credentials are never stored in Supabase, source control, or browser code.
 
 ## Adding a B2 account
@@ -20,7 +20,7 @@ This document describes the proposed B2 setup for HaGeez. It does not authorize 
 For each account you want HaGeez to use:
 
 1. Create a private B2 bucket dedicated to HaGeez blog images.
-2. Create a standard application key restricted to that bucket with read and write access. Do not use the master application key. The application does not need bucket-list access for normal image uploads or reads.
+2. Create a standard application key restricted to that bucket (and, if desired, the `blog/` object-key prefix). Do not use the master application key. For the complete upload/read/reconciliation/deletion workflow, grant the capabilities `readFiles`, `writeFiles`, `deleteFiles`, and `listAllBucketNames`. Backblaze requires `listAllBucketNames` for List Object Versions even with a bucket-restricted key, and documents that permanent version deletion needs both `deleteFiles` and `writeFiles`. If these capabilities are not present, deletion/reconciliation fails closed and capacity remains reserved.
 3. Record the bucket's exact S3 endpoint and region from the B2 console. The endpoint must match `https://s3.<region>.backblazeb2.com`.
 4. Use a globally unique B2 bucket name (Backblaze bucket names are unique across accounts), and keep one dedicated bucket per registered B2 account.
 5. Add the two Worker secrets for the account alias. For alias `primary`, the names are:
@@ -71,7 +71,7 @@ Backblaze's Storage Usage API is not a general solution for this application: it
 - Existing images remain attached to the account recorded in their media row; adding another account does not move old files.
 - The image delivery URL is independent of B2 account names, buckets, and regions.
 - The current route sets `Cache-Control: public, max-age=300, s-maxage=3600` and attempts `caches.default`. This does not establish that edge caching is active on the current `workers.dev` hostname. Cloudflare's newer Workers Cache supports `workers.dev`, but enabling it makes cached hits count as normal Worker requests; the account's billing plan and usage must be checked before enabling it. Do not change the Worker compatibility date or Wrangler version just to turn this on without a separate review. If Workers Cache is later enabled, define and test an explicit cache invalidation policy before production.
-- A full media deletion/library workflow is not included in this first B2 implementation. Do not manually delete B2 objects while HaGeez still references them.
+- Media deletion is reference-aware: the database checks current post fields/content and retained revision snapshots, then places an atomic deletion tombstone. Database triggers prevent a concurrent editor from adding a new reference once deletion has been claimed. The endpoint lists every version and delete marker for the exact object key, deletes each exact version ID, and performs a fresh listing before asking Supabase to release the ledger bytes. A failed or ambiguous B2 operation leaves the tombstone and reservation in place for retry.
 - The database ledger only tracks HaGeez-managed objects. It is not a substitute for monitoring the B2 console. A pending upload after an ambiguous provider response holds its reserved bytes until it is manually reconciled.
 - B2 buckets are versioned by default. A simple S3 `DELETE` can create a delete marker while older versions remain stored, so this first implementation deliberately does not claim that deleting a media row reclaims B2 bytes. A proper deletion workflow must account for object versions before reducing the ledger.
 - This implementation has not yet been proven against live B2 accounts. CI can verify compilation and tests, but real uploads and private-bucket reads must be tested before merging or deploying.
@@ -113,6 +113,19 @@ Backblaze also provides lifecycle rules for automatically expiring older version
 ### Media-table permission hardening
 
 The initial CMS schema granted editors broad INSERT, UPDATE, and DELETE privileges on `blog_media`. That is unsafe for B2 accounting: direct client writes could bypass the reservation/cancellation RPCs. The B2 migration now revokes direct INSERT/DELETE and broad UPDATE privileges from client roles. Editors retain column-level UPDATE only for `alt_text` and `caption`, which the current article editor uses. Storage fields and media-row creation/deletion remain service-role controlled. SQL tests assert these permissions.
+
+### Media deletion implementation and key permissions
+
+The current PR adds an authenticated deletion endpoint at `POST /api/admin/blog/media/<media-uuid>/delete`. It rejects media referenced by current articles or saved revision snapshots. A media row remains as a `deleted` tombstone after cleanup so the same media ID/URL cannot be reintroduced by a later edit. The storage ledger is decremented only after B2 returns a complete, empty version listing for the exact key. If B2 listing/deletion fails, the row remains `deleting` and its bytes remain reserved; retrying the endpoint resumes the operation.
+
+For this lifecycle, use a bucket-restricted application key with these capabilities:
+
+- `readFiles`: image GET/HEAD and metadata checks.
+- `writeFiles`: image upload and, per Backblaze's documented S3 key requirements, permanent deletion of a specific version.
+- `deleteFiles`: permanent deletion of specific versions.
+- `listAllBucketNames`: Backblaze maps List Object Versions to this capability even when the key is restricted to one bucket.
+
+Do not treat a key with only read/write access as sufficient for cleanup. Backblaze's official [S3 application-key capability guide](https://www.backblaze.com/docs/cloud-storage-s3-compatible-app-keys), [List Object Versions API](https://www.backblaze.com/apidocs/s3-list-object-versions), and [Delete Object API](https://www.backblaze.com/apidocs/s3-delete-object) define these requirements. No key values belong in this repository or in chat.
 
 ### Cache invalidation limitation
 
