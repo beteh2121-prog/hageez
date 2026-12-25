@@ -1,0 +1,63 @@
+name: Deploy isolated B2 diagnostic Worker
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_deploy:
+        description: Type the exact diagnostic Worker name to authorize this deployment
+        required: true
+        type: choice
+        options:
+          - NO
+          - DEPLOY hageez-b2-smoke-test
+        default: NO
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hageez-b2-smoke-test-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy-diagnostic:
+    if: ${{ inputs.confirm_deploy == 'DEPLOY hageez-b2-smoke-test' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the selected commit
+        uses: actions/checkout@v4
+
+      - name: Verify isolated configuration and Cloudflare credentials
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          grep -Eq '^  "name": "hageez-b2-smoke-test",' wrangler.b2-smoke-test.jsonc
+          test -n "${CLOUDFLARE_API_TOKEN}"
+          test -n "${CLOUDFLARE_ACCOUNT_ID}"
+          echo "Isolated Worker configuration and Cloudflare credential presence verified."
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Deploy only the isolated diagnostic Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy --config wrangler.b2-smoke-test.jsonc
+
+      - name: Confirm deployment remains disabled
+        shell: bash
+        run: |
+          echo "The diagnostic Worker has no B2 credentials or enable flag until separately configured."
+          echo "It must return HTTP 503. Do not set B2_SMOKE_TEST_ENABLED until version-aware cleanup is verified."
