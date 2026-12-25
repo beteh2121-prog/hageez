@@ -4,6 +4,11 @@ export interface GoogleDriveEnvironment {
   GOOGLE_DRIVE_REFRESH_TOKEN?: string;
 }
 
+export const GOOGLE_DRIVE_REDIRECT_URI =
+  'https://ethio-orthodox-store.beteh2121.workers.dev/api/admin/google-drive/callback';
+
+export const GOOGLE_DRIVE_CONNECT_ORIGIN = 'https://ethio-orthodox-store.beteh2121.workers.dev';
+
 export async function getGoogleDriveAccessToken(env: GoogleDriveEnvironment): Promise<string> {
   const { GOOGLE_DRIVE_CLIENT_ID, GOOGLE_DRIVE_CLIENT_SECRET, GOOGLE_DRIVE_REFRESH_TOKEN } = env;
   if (!GOOGLE_DRIVE_CLIENT_ID || !GOOGLE_DRIVE_CLIENT_SECRET || !GOOGLE_DRIVE_REFRESH_TOKEN) {
