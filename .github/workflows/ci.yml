@@ -100,3 +100,16 @@ jobs:
           PGUSER: postgres
           PGDATABASE: hageez_test
         run: bash supabase/tests/blog_media_b2_concurrency.sh
+
+  b2-smoke-worker-build:
+    name: Isolated B2 smoke-test Worker build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - name: Build isolated diagnostic Worker without deploying
+        run: npx wrangler deploy --config wrangler.b2-smoke-test.jsonc --dry-run --outdir /tmp/hageez-b2-smoke-test
