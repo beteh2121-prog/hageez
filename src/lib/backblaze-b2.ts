@@ -11,6 +11,17 @@ export interface B2Credentials {
   applicationKey: string;
 }
 
+/**
+ * A failure detected before fetch() is called. These errors are safe to
+ * release from the reservation ledger because B2 could not have stored data.
+ */
+export class B2RequestPreparationError extends Error {
+  constructor(message: string, public readonly accountSpecific: boolean) {
+    super(message);
+    this.name = 'B2RequestPreparationError';
+  }
+}
+
 const encoder = new TextEncoder();
 const EMPTY_SHA256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
 
@@ -50,20 +61,25 @@ async function deriveSigningKey(secret: string, dateStamp: string, region: strin
 
 function getAccountCredentials(env: Record<string, unknown>, alias: string): B2Credentials {
   if (alias.length < 1 || alias.length > 30 || !/^[a-z]/.test(alias) || /[^a-z0-9]/.test(alias)) {
-    throw new Error('The configured B2 storage account alias is invalid.');
+    throw new B2RequestPreparationError('The configured B2 storage account alias is invalid.', true);
   }
-  const bindingAlias = alias.toUpperCase().replace(/[^A-Z0-9]/g, '_');
+  const bindingAlias = alias.toUpperCase();
   const keyId = env[`B2_${bindingAlias}_KEY_ID`];
   const applicationKey = env[`B2_${bindingAlias}_APPLICATION_KEY`];
 
   if (typeof keyId !== 'string' || !keyId || typeof applicationKey !== 'string' || !applicationKey) {
-    throw new Error(`B2 credentials are missing for storage account "${alias}".`);
+    throw new B2RequestPreparationError(`B2 credentials are missing for storage account "${alias}".`, true);
   }
   return { keyId, applicationKey };
 }
 
 function buildObjectUrl(account: B2StorageAccount, objectKey: string): URL {
-  const endpoint = new URL(account.endpoint_url);
+  let endpoint: URL;
+  try {
+    endpoint = new URL(account.endpoint_url);
+  } catch {
+    throw new Error('The configured B2 endpoint URL is invalid.');
+  }
   if (
     endpoint.protocol !== 'https:' ||
     endpoint.hostname !== `s3.${account.region}.backblazeb2.com` ||
@@ -103,6 +119,10 @@ function buildObjectUrl(account: B2StorageAccount, objectKey: string): URL {
 /**
  * Signs a single S3-compatible request using AWS Signature Version 4.
  * The application key is only read from Cloudflare Worker secret bindings.
+ *
+ * All validation and signing completes before fetch() is called. A rejected
+ * promise from fetch() is therefore an ambiguous network outcome and must
+ * retain its capacity reservation.
  */
 export async function b2Request(
   env: Record<string, unknown>,
@@ -112,61 +132,75 @@ export async function b2Request(
   body?: Uint8Array,
   mimeType = 'application/octet-stream'
 ): Promise<Response> {
-  const credentials = getAccountCredentials(env, account.alias);
-  const url = buildObjectUrl(account, objectKey);
-  const now = new Date();
-  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
-  const dateStamp = amzDate.slice(0, 8);
-  const payloadHash = body ? await sha256Hex(body) : EMPTY_SHA256;
-  const contentType = mimeType.trim().toLowerCase();
+  let credentials: B2Credentials;
+  let url: URL;
+  try {
+    credentials = getAccountCredentials(env, account.alias);
+    url = buildObjectUrl(account, objectKey);
+  } catch (error) {
+    if (error instanceof B2RequestPreparationError) throw error;
+    throw new B2RequestPreparationError('The B2 account configuration is invalid.', true);
+  }
 
-  const canonicalHeaders =
-    `content-type:${contentType}\n` +
-    `host:${url.host}\n` +
-    `x-amz-content-sha256:${payloadHash}\n` +
-    `x-amz-date:${amzDate}\n`;
-  const signedHeaders = 'content-type;host;x-amz-content-sha256;x-amz-date';
-  const canonicalRequest = [
-    method,
-    url.pathname,
-    '',
-    canonicalHeaders,
-    signedHeaders,
-    payloadHash,
-  ].join('\n');
+  let headers: Headers;
+  try {
+    const now = new Date();
+    const amzDate = now.toISOString().replace(/[:-]|\\.\\d{3}/g, '');
+    const dateStamp = amzDate.slice(0, 8);
+    const payloadHash = body ? await sha256Hex(body) : EMPTY_SHA256;
+    const contentType = mimeType.trim().toLowerCase();
 
-  const scope = `${dateStamp}/${account.region}/s3/aws4_request`;
-  const stringToSign = [
-    'AWS4-HMAC-SHA256',
-    amzDate,
-    scope,
-    await sha256Hex(encoder.encode(canonicalRequest)),
-  ].join('\n');
-  const signingKey = await deriveSigningKey(credentials.applicationKey, dateStamp, account.region);
-  const signingCryptoKey = await crypto.subtle.importKey(
-    'raw',
-    toArrayBuffer(signingKey),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign']
-  );
-  const signature = bytesToHex(await crypto.subtle.sign(
-    'HMAC',
-    signingCryptoKey,
-    toArrayBuffer(encoder.encode(stringToSign))
-  ));
+    const canonicalHeaders =
+      `content-type:${contentType}\\n` +
+      `host:${url.host}\\n` +
+      `x-amz-content-sha256:${payloadHash}\\n` +
+      `x-amz-date:${amzDate}\\n`;
+    const signedHeaders = 'content-type;host;x-amz-content-sha256;x-amz-date';
+    const canonicalRequest = [
+      method,
+      url.pathname,
+      '',
+      canonicalHeaders,
+      signedHeaders,
+      payloadHash,
+    ].join('\\n');
 
-  const headers = new Headers({
-    'Content-Type': contentType,
-    'X-Amz-Content-Sha256': payloadHash,
-    'X-Amz-Date': amzDate,
-    Authorization: `AWS4-HMAC-SHA256 Credential=${credentials.keyId}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`,
-  });
+    const scope = `${dateStamp}/${account.region}/s3/aws4_request`;
+    const stringToSign = [
+      'AWS4-HMAC-SHA256',
+      amzDate,
+      scope,
+      await sha256Hex(encoder.encode(canonicalRequest)),
+    ].join('\\n');
+    const signingKey = await deriveSigningKey(credentials.applicationKey, dateStamp, account.region);
+    const signingCryptoKey = await crypto.subtle.importKey(
+      'raw',
+      toArrayBuffer(signingKey),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['sign']
+    );
+    const signature = bytesToHex(await crypto.subtle.sign(
+      'HMAC',
+      signingCryptoKey,
+      toArrayBuffer(encoder.encode(stringToSign))
+    ));
+
+    headers = new Headers({
+      'Content-Type': contentType,
+      'X-Amz-Content-Sha256': payloadHash,
+      'X-Amz-Date': amzDate,
+      Authorization: `AWS4-HMAC-SHA256 Credential=${credentials.keyId}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`,
+    });
+  } catch {
+    throw new B2RequestPreparationError('The B2 request could not be signed in this Worker.', false);
+  }
 
   const requestInit: RequestInit = { method, headers };
   if (method === 'PUT' && body) {
     requestInit.body = toArrayBuffer(body);
   }
+  // Keep fetch outside the preparation try/catch: failures here are ambiguous.
   return fetch(url, requestInit);
 }
 
