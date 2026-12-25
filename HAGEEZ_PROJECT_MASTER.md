@@ -721,3 +721,14 @@ Official Backblaze references reviewed:
 - Reconciliation claiming uses `FOR UPDATE SKIP LOCKED` plus a five-minute lease, preventing concurrent reconcilers from claiming the same row simultaneously. A crashed invocation can be reclaimed after lease expiry.
 - No concurrent stress test, live B2 request, production SQL migration, Worker secret change, merge, or deployment was performed.
 - Next: verify run #263; add a genuine multi-session reservation stress test if practical; then review object-version-aware deletion and cache invalidation. Do not merge or deploy.
+
+
+## 30. PR #31 concurrent capacity reservation test added — 2026-12-25
+
+- Re-verified PR #31 before making changes: it remained open, draft, unmerged, and targeted `main`. The prior CI run [#264](https://github.com/beteh2121-prog/hageez/actions/runs/51806677146) passed all four existing jobs on the then-current head.
+- Added `supabase/tests/blog_media_b2_concurrency.sh`, which starts 40 independent PostgreSQL client processes concurrently against one isolated 100-byte test account. Each requests a 10-byte reservation through the real `reserve_blog_media_upload` RPC.
+- The test requires exactly 10 successful reservations, exactly 30 explicit `NO_CONFIGURED_STORAGE_CAPACITY` rejections, a final `used_bytes=100` ledger, and exactly 10 pending media rows. It cleans up its test account and media rows on exit.
+- Updated `.github/workflows/ci.yml` to run this multi-session test after the existing isolated Blog CMS/RLS SQL suite, using only the disposable PostgreSQL service in GitHub Actions.
+- Code/workflow commit: `a6127037bdb8f5f8505df36491975619de43f67f`. CI run [#266](https://github.com/beteh2121-prog/hageez/actions/runs/51807757865) was still in progress at this documentation update. The new concurrency test is not yet verified; check its step result and the other CI jobs before relying on it.
+- No live Supabase project, production database, B2 bucket, Worker secret, merge, or deployment was touched. PR #31 remains draft/open/unmerged.
+- Next: confirm run #266; if it fails, inspect the exact failure and correct only the PR branch. Then continue the deletion/versioning and cache-invalidation review. Never decrement the B2 ledger merely because a delete marker was created; account for retained object versions first.
