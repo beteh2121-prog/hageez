@@ -42,6 +42,8 @@ describe('isolated B2 diagnostic cleanup', () => {
 
   it('rejects malformed or truncated version-list responses', () => {
     expect(() => parseVersionListing('<Error><Message>denied</Message></Error>')).toThrow();
+    expect(() => parseVersionListing(listing('', false).replace('</ListVersionsResult>', '')))
+      .toThrow('incomplete version-list response');
     expect(() => parseVersionListing(listing(
       `<Version><Key>${objectKey}</Key></Version>`
     ))).toThrow('without its exact key and version ID');
