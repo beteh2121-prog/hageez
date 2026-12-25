@@ -59,6 +59,25 @@ async function deriveSigningKey(secret: string, dateStamp: string, region: strin
   return hmacSha256(serviceKey, 'aws4_request');
 }
 
+/** Computes the final SigV4 signature for a canonical request. */
+export async function signAwsV4CanonicalRequest(
+  secret: string,
+  dateStamp: string,
+  region: string,
+  amzDate: string,
+  canonicalRequest: string
+): Promise<string> {
+  const scope = `${dateStamp}/${region}/s3/aws4_request`;
+  const stringToSign = [
+    'AWS4-HMAC-SHA256',
+    amzDate,
+    scope,
+    await sha256Hex(encoder.encode(canonicalRequest)),
+  ].join('\n');
+  const signingKey = await deriveSigningKey(secret, dateStamp, region);
+  return bytesToHex(toArrayBuffer(await hmacSha256(signingKey, stringToSign)));
+}
+
 function getAccountCredentials(env: Record<string, unknown>, alias: string): B2Credentials {
   if (alias.length < 1 || alias.length > 30 || !/^[a-z]/.test(alias) || /[^a-z0-9]/.test(alias)) {
     throw new B2RequestPreparationError('The configured B2 storage account alias is invalid.', true);
@@ -172,25 +191,13 @@ export async function b2Request(
     ].join('\n');
 
     const scope = `${dateStamp}/${account.region}/s3/aws4_request`;
-    const stringToSign = [
-      'AWS4-HMAC-SHA256',
+    const signature = await signAwsV4CanonicalRequest(
+      credentials.applicationKey,
+      dateStamp,
+      account.region,
       amzDate,
-      scope,
-      await sha256Hex(encoder.encode(canonicalRequest)),
-    ].join('\n');
-    const signingKey = await deriveSigningKey(credentials.applicationKey, dateStamp, account.region);
-    const signingCryptoKey = await crypto.subtle.importKey(
-      'raw',
-      toArrayBuffer(signingKey),
-      { name: 'HMAC', hash: 'SHA-256' },
-      false,
-      ['sign']
+      canonicalRequest
     );
-    const signature = bytesToHex(await crypto.subtle.sign(
-      'HMAC',
-      signingCryptoKey,
-      toArrayBuffer(encoder.encode(stringToSign))
-    ));
 
     headers = new Headers({
       'Content-Type': contentType,
