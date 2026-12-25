@@ -51,8 +51,18 @@ alter table public.blog_media
     references public.blog_media_storage_accounts(id) on delete restrict;
 
 alter table public.blog_media
-  add column if not exists upload_status text not null default 'ready'
-    check (upload_status in ('uploading', 'ready'));
+  add column if not exists upload_status text not null default 'ready';
+
+-- Reconciliation leases allow a later run to recover safely if a Worker
+-- crashes while checking an old/ambiguous upload.
+alter table public.blog_media
+  drop constraint if exists blog_media_upload_status_check;
+alter table public.blog_media
+  add constraint blog_media_upload_status_check
+    check (upload_status in ('uploading', 'reconciling', 'ready'));
+
+alter table public.blog_media
+  add column if not exists reconciliation_started_at timestamptz;
 
 create index if not exists blog_media_storage_account_idx
   on public.blog_media (storage_account_id, upload_status);
@@ -161,7 +171,7 @@ declare
   v_size_bytes bigint;
 begin
   delete from public.blog_media
-  where id = p_media_id and upload_status = 'uploading'
+  where id = p_media_id and upload_status in ('uploading', 'reconciling')
   returning storage_account_id, size_bytes
     into v_account_id, v_size_bytes;
 
@@ -184,9 +194,83 @@ begin
 end;
 $function$;
 
+
+-- Claim only old pending uploads. SKIP LOCKED makes concurrent reconcilers
+-- cooperate; the lease timestamp permits recovery after a crashed invocation.
+create or replace function public.claim_blog_media_upload_reconciliation(
+  p_min_age_seconds integer default 900,
+  p_limit integer default 25
+)
+returns table (
+  media_id uuid,
+  storage_account_id uuid,
+  storage_alias text,
+  bucket_name text,
+  endpoint_url text,
+  region text,
+  object_key text,
+  mime_type text,
+  size_bytes bigint
+)
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+begin
+  if p_min_age_seconds < 60 or p_min_age_seconds > 86400
+     or p_limit < 1 or p_limit > 100 then
+    raise exception using errcode = '22023', message = 'INVALID_RECONCILIATION_LIMITS';
+  end if;
+
+  return query
+  with candidates as (
+    select m.id
+    from public.blog_media as m
+    where m.upload_status in ('uploading', 'reconciling')
+      and m.created_at < pg_catalog.now() - pg_catalog.make_interval(secs => p_min_age_seconds)
+      and (
+        m.reconciliation_started_at is null
+        or m.reconciliation_started_at < pg_catalog.now() - interval '5 minutes'
+      )
+    order by m.created_at asc, m.id asc
+    for update of m skip locked
+    limit p_limit
+  )
+  update public.blog_media as m
+    set upload_status = 'reconciling',
+        reconciliation_started_at = pg_catalog.now()
+  from candidates as c
+  join public.blog_media_storage_accounts as a
+    on a.id = (select m2.storage_account_id from public.blog_media as m2 where m2.id = c.id)
+  where m.id = c.id
+  returning m.id, m.storage_account_id, a.alias, a.bucket_name,
+            a.endpoint_url, a.region, m.object_key, m.mime_type, m.size_bytes;
+end;
+$function$;
+
+create or replace function public.finalize_blog_media_reconciliation(p_media_id uuid)
+returns boolean
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+begin
+  update public.blog_media
+    set upload_status = 'ready',
+        public_url = '/api/blog-media/' || p_media_id::text,
+        reconciliation_started_at = null
+    where id = p_media_id and upload_status = 'reconciling';
+  return found;
+end;
+$function$;
+
 revoke all on function public.reserve_blog_media_upload(text, text, bigint, uuid, uuid[]) from public, anon, authenticated;
 revoke all on function public.cancel_blog_media_upload(uuid) from public, anon, authenticated;
+revoke all on function public.claim_blog_media_upload_reconciliation(integer, integer) from public, anon, authenticated;
+revoke all on function public.finalize_blog_media_reconciliation(uuid) from public, anon, authenticated;
 grant execute on function public.reserve_blog_media_upload(text, text, bigint, uuid, uuid[]) to service_role;
 grant execute on function public.cancel_blog_media_upload(uuid) to service_role;
+grant execute on function public.claim_blog_media_upload_reconciliation(integer, integer) to service_role;
+grant execute on function public.finalize_blog_media_reconciliation(uuid) to service_role;
 
 commit;
