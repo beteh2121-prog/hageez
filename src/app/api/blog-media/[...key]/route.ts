@@ -1,6 +1,7 @@
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import type { NextRequest } from 'next/server';
 import { getGoogleDriveAccessToken, type GoogleDriveEnvironment } from '@/lib/google-drive';
+import { createServiceClient } from '@/lib/supabase/service';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,6 +20,21 @@ export async function GET(
 
   const fileId = match[1];
   if (!fileId) return new Response('Not found', { status: 404 });
+
+  // Only serve files registered by HaGeez. The public anon role cannot read
+  // blog_media under RLS, so use the server-only service client here.
+  const supabase = createServiceClient();
+  const { data: media, error: mediaError } = await supabase
+    .from('blog_media')
+    .select('id, mime_type')
+    .eq('object_key', `google-drive/${fileId}`)
+    .maybeSingle();
+
+  if (mediaError) return new Response('Image storage is temporarily unavailable', { status: 503 });
+  if (!media || !['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'].includes(media.mime_type)) {
+    return new Response('Not found', { status: 404 });
+  }
+
   const cache = (globalThis as unknown as { caches?: { default?: EdgeCache } }).caches?.default;
   const cacheKey = new Request(new URL(request.url).toString(), { method: 'GET' });
 
@@ -56,8 +72,8 @@ export async function GET(
   }
 
   const headers = new Headers({
-    'Content-Type': driveResponse.headers.get('content-type') ?? 'application/octet-stream',
-    'Cache-Control': 'public, max-age=86400, s-maxage=31536000, immutable',
+    'Content-Type': media.mime_type,
+    'Cache-Control': 'public, max-age=300, s-maxage=86400',
     'X-Content-Type-Options': 'nosniff',
     'Content-Disposition': 'inline',
   });
