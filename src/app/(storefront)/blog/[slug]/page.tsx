@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import Image from 'next/image';
 import { ArrowLeft, Clock, Tag } from 'lucide-react';
 import { PortableText } from '@portabletext/react';
-import { getNativeBlogPostBySlug, getNativeBlogPosts } from '@/lib/blog/native';
+import { getNativeBlogPostBySlug } from '@/lib/blog/native';
 import { createStaticClient } from '@/lib/supabase/static';
 import { asPortableTextBlocks } from '@/lib/blog/portableText';
 import { createPortableTextComponents } from '@/features/blog/components/PortableTextComponents';
@@ -15,9 +15,10 @@ import type { BlogPost, KdpBook } from '@/types';
 
 export const revalidate = 600;
 
+// Blog content is fetched at request time so builds do not depend on live CMS credentials.
+// With dynamicParams enabled (the Next.js default), published slugs are rendered on demand.
 export async function generateStaticParams() {
-  const posts = await getNativeBlogPosts();
-  return posts.map((post) => ({ slug: post.slug }));
+  return [];
 }
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
