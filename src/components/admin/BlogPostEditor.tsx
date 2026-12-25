@@ -112,6 +112,17 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
       return;
     }
 
+    const imageMissingAlt = content.some((block) => {
+      if (typeof block !== 'object' || block === null) return false;
+      const item = block as Record<string, unknown>;
+      return item._type === 'imageBlock' && typeof item.url === 'string' && !String(item.alt ?? '').trim();
+    });
+    if (imageMissingAlt) {
+      setError('Please add alternative text to every uploaded image before saving the article.');
+      setSaving(false);
+      return;
+    }
+
     const now = new Date().toISOString();
     const payload = {
       title: title.trim(),
@@ -203,6 +214,23 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
       if (addedTagIds.length) {
         const { error: addTagsError } = await supabase.from('blog_post_tags').insert(addedTagIds.map((tagId) => ({ post_id: savedId, tag_id: tagId })));
         if (addTagsError) { setError(`Article saved, but tags could not be updated: ${addTagsError.message}`); setSaving(false); return; }
+      }
+    }
+
+    const uploadedImageBlocks = content.filter((block): block is Record<string, unknown> =>
+      typeof block === 'object' && block !== null &&
+      (block as Record<string, unknown>)._type === 'imageBlock' &&
+      typeof (block as Record<string, unknown>).mediaId === 'string'
+    );
+    for (const imageBlock of uploadedImageBlocks) {
+      const { error: mediaUpdateError } = await supabase.from('blog_media').update({
+        alt_text: String(imageBlock.alt ?? '').trim(),
+        caption: String(imageBlock.caption ?? '').trim() || null,
+      }).eq('id', String(imageBlock.mediaId));
+      if (mediaUpdateError) {
+        setError(`Article saved, but image metadata could not be updated: ${mediaUpdateError.message}`);
+        setSaving(false);
+        return;
       }
     }
 
