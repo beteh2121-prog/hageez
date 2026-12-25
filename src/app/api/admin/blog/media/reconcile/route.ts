@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { b2Request, getB2Environment, type B2StorageAccount } from '@/lib/backblaze-b2';
+import { hasAnyB2ObjectVersions } from '@/lib/backblaze-b2-versions';
 
 export const dynamic = 'force-dynamic';
 
@@ -85,8 +86,16 @@ export async function POST(request: NextRequest) {
     }
 
     if (head.status === 404) {
-      if (await releaseReservation(service, candidate.media_id)) result.released += 1;
-      else result.heldForReview += 1;
+      // HEAD can report 404 when the latest version is a delete marker while
+      // older billable versions still exist. Release only after a complete
+      // ListObjectVersions result confirms the exact key has no versions.
+      try {
+        const versionsRemain = await hasAnyB2ObjectVersions(env, account, candidate.object_key);
+        if (!versionsRemain && await releaseReservation(service, candidate.media_id)) result.released += 1;
+        else result.heldForReview += 1;
+      } catch {
+        result.heldForReview += 1;
+      }
       continue;
     }
 
