@@ -473,3 +473,16 @@ As of 2026-12-25:
 ### Documentation and continuity
 
 Apply this decision standard in future sessions, even if conversation context is missing. Read this section before giving significant technical recommendations. Keep this master file current when a durable decision or verified status changes; do not record hypotheses as facts.
+
+
+## 43. PR #32 merged — diagnostic workflow publication and remaining deployment gate — 2026-12-25
+
+- PR #32, “Add isolated manual B2 diagnostic deployment path,” was explicitly authorized by the user and merged on 2026-12-25. Merge commit: `9834bed7e96dae0ad85df10ec70c0ae65c559536`.
+- PR #32 changed only `.github/workflows/deploy-b2-smoke-test.yml` and `.github/workflows/deploy-cloudflare.yml`. The latter ignores workflow-only pushes, so the PR merge did not trigger the production Cloudflare deployment workflow.
+- Verified GitHub Actions for the merge commit: no push-triggered workflow runs were returned. No production Worker deployment or diagnostic Worker deployment occurred as part of this merge.
+- PR #31 remains open, draft, and unmerged at head `659f354c6e0851d555d64f2e914fcf9ad72dff93`. Do not merge it without a separate explicit user authorization.
+- Important newly verified deployment dependency: the default branch now contains the manual diagnostic workflow, but `wrangler.b2-smoke-test.jsonc` and `scripts/b2-smoke-test-worker.ts` still exist only on PR #31's feature branch. A dispatch from `main` therefore cannot successfully build/deploy the diagnostic Worker until those required diagnostic files (and the compatible B2 signer changes) are made available on the default branch through a separately reviewed safe change. Do not dispatch the workflow prematurely.
+- The diagnostic workflow references the existing GitHub Actions Cloudflare credentials only. The diagnostic Worker itself still requires its own Cloudflare secret bindings: `B2_SMOKE_KEY_ID`, `B2_SMOKE_APPLICATION_KEY`, and `B2_SMOKE_TEST_TOKEN`; keep these values out of GitHub, source control, chat, and logs. The enable flag must remain unset until cleanup safeguards are in place.
+- The version-aware cleanup code and tests are present on PR #31 and CI passed, but no real B2 request, diagnostic deployment, test object, or live exact-version cleanup has been performed. The prefix-only lifecycle backstop also remains to be configured and verified in Backblaze.
+- The assistant's available connected tools do not expose Cloudflare Worker secret management or Backblaze bucket/key/lifecycle administration. Those provider-side steps cannot be truthfully claimed complete or performed through the current GitHub connection. Do not ask the user to paste secrets into chat.
+- Next safe engineering action: extract the isolated diagnostic Worker, its dedicated config, the required compatible signer changes, and their tests into a small PR based on `main`, without merging the application/database changes in PR #31. Review CI and deploy only that isolated Worker after the required provider-side setup is complete. Keep PR #31 open/draft/unmerged during this work.
