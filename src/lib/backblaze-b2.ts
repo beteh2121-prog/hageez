@@ -92,7 +92,29 @@ function getAccountCredentials(env: Record<string, unknown>, alias: string): B2C
   return { keyId, applicationKey };
 }
 
-function buildObjectUrl(account: B2StorageAccount, objectKey: string): URL {
+function encodeRfc3986(value: string): string {
+  return encodeURIComponent(value).replace(/[!'()*]/g, (character) =>
+    `%${character.charCodeAt(0).toString(16).toUpperCase()}`
+  );
+}
+
+function canonicalQueryString(query: Record<string, string> = {}): string {
+  return Object.entries(query)
+    .map(([key, value]) => [encodeRfc3986(key), encodeRfc3986(value)] as const)
+    .sort(([leftKey, leftValue], [rightKey, rightValue]) =>
+      leftKey === rightKey
+        ? leftValue.localeCompare(rightValue)
+        : leftKey.localeCompare(rightKey)
+    )
+    .map(([key, value]) => `${key}=${value}`)
+    .join('&');
+}
+
+function buildObjectUrl(
+  account: B2StorageAccount,
+  objectKey: string | null,
+  query: Record<string, string> = {}
+): URL {
   let endpoint: URL;
   try {
     endpoint = new URL(account.endpoint_url);
@@ -126,19 +148,23 @@ function buildObjectUrl(account: B2StorageAccount, objectKey: string): URL {
   ) {
     throw new Error('The configured B2 bucket name is invalid.');
   }
-  if (!objectKey || objectKey.startsWith('/') || objectKey.split('/').some((part) => !part || part === '.' || part === '..')) {
+  if (
+    objectKey !== null &&
+    (!objectKey || objectKey.startsWith('/') ||
+      objectKey.split('/').some((part) => !part || part === '.' || part === '..'))
+  ) {
     throw new Error('The B2 object key is invalid.');
   }
 
-  // AWS SigV4 requires RFC 3986 encoding of reserved punctuation.
+  // A null key addresses the bucket itself (used only for version listing).
   // Preserve slash separators while encoding each object-key segment.
-  const encodeKeySegment = (segment: string) =>
-    encodeURIComponent(segment).replace(/[!'()*]/g, (character) =>
-      `%${character.charCodeAt(0).toString(16).toUpperCase()}`
-    );
-  const objectPath = `/${bucketName}/${objectKey.split('/').map(encodeKeySegment).join('/')}`;
-  // Construct from the validated origin so the full bucket/key path is retained.
-  return new URL(`${endpoint.origin}${objectPath}`);
+  const objectPath = objectKey === null
+    ? `/${bucketName}`
+    : `/${bucketName}/${objectKey.split('/').map(encodeRfc3986).join('/')}`;
+  const url = new URL(`${endpoint.origin}${objectPath}`);
+  const canonicalQuery = canonicalQueryString(query);
+  if (canonicalQuery) url.search = canonicalQuery;
+  return url;
 }
 
 /**
@@ -152,16 +178,17 @@ function buildObjectUrl(account: B2StorageAccount, objectKey: string): URL {
 export async function b2Request(
   env: Record<string, unknown>,
   account: B2StorageAccount,
-  method: 'GET' | 'HEAD' | 'PUT',
-  objectKey: string,
+  method: 'GET' | 'HEAD' | 'PUT' | 'DELETE',
+  objectKey: string | null,
   body?: Uint8Array,
-  mimeType = 'application/octet-stream'
+  mimeType = 'application/octet-stream',
+  queryParams: Record<string, string> = {}
 ): Promise<Response> {
   let credentials: B2Credentials;
   let url: URL;
   try {
     credentials = getAccountCredentials(env, account.alias);
-    url = buildObjectUrl(account, objectKey);
+    url = buildObjectUrl(account, objectKey, queryParams);
   } catch (error) {
     if (error instanceof B2RequestPreparationError) throw error;
     throw new B2RequestPreparationError('The B2 account configuration is invalid.', true);
@@ -184,7 +211,7 @@ export async function b2Request(
     const canonicalRequest = [
       method,
       url.pathname,
-      '',
+      url.search.slice(1),
       canonicalHeaders,
       signedHeaders,
       payloadHash,
@@ -210,7 +237,7 @@ export async function b2Request(
   }
 
   const requestInit: RequestInit = { method, headers };
-  if (method === 'PUT' && body) {
+  if ((method === 'PUT' || method === 'DELETE') && body) {
     requestInit.body = toArrayBuffer(body);
   }
   // Keep fetch outside the preparation try/catch: failures here are ambiguous.
