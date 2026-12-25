@@ -27,7 +27,7 @@ function decodeXml(value: string): string {
 
 function tagValue(xml: string, tag: string): string | null {
   const match = xml.match(new RegExp('<' + tag + '>([\\s\\S]*?)</' + tag + '>'));
-  return match ? decodeXml(match[1]) : null;
+  return match?.[1] !== undefined ? decodeXml(match[1]) : null;
 }
 
 function parseVersionPage(xml: string, expectedKey: string): VersionPage {
