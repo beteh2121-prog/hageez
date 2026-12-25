@@ -132,12 +132,12 @@ describe('Backblaze B2 request preparation', () => {
       null,
       undefined,
       'application/xml',
-      { versions: '', prefix: 'hageez-smoke-tests/123.txt', 'max-keys': '1000' }
+      { versions: 'null', prefix: 'hageez-smoke-tests/123.txt', 'max-keys': '1000' }
     );
     const [listUrl, listInit] = fetchMock.mock.calls[0] as unknown as [URL, RequestInit];
     expect(listInit.method).toBe('GET');
     expect(listUrl.pathname).toBe('/hageez-primary-media/');
-    expect(listUrl.search).toBe('?max-keys=1000&prefix=hageez-smoke-tests%2F123.txt&versions=');
+    expect(listUrl.search).toBe('?max-keys=1000&prefix=hageez-smoke-tests%2F123.txt&versions=null');
     expect(new Headers(listInit.headers).get('Authorization')).toContain('Credential=smoke-key-id/');
 
     await b2Request(
