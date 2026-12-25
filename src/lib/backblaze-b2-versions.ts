@@ -80,6 +80,14 @@ async function listAllVersions(
   throw new Error('B2 version listing exceeded the safety page limit.');
 }
 
+export async function hasAnyB2ObjectVersions(
+  env: Record<string, unknown>,
+  account: B2StorageAccount,
+  objectKey: string
+): Promise<boolean> {
+  return (await listAllVersions(env, account, objectKey)).length > 0;
+}
+
 /**
  * Permanently removes every version and delete marker for one exact object key.
  * Capacity is released only after a fresh, complete version listing is empty.
