@@ -92,3 +92,33 @@ Backblaze's Storage Usage API is not a general solution for this application: it
 - The media route's `caches.default` code is best-effort and catches cache errors, so an unavailable cache does not block image delivery. However, Cloudflare's Cache API documentation says functional operations are available on custom domains; do not claim that the current `workers.dev` deployment is benefiting from this cache.
 - Cloudflare's newer Workers Cache is designed to work on `workers.dev` and caches before Worker execution, but it charges each incoming request at the normal Workers request rate even on cache hits. Cloudflare documents 100,000 requests/day on Workers Free and Error 1027 when the daily limit is exceeded. The connected account's actual plan/usage is not verified, so this feature remains disabled pending a billing-safety check.
 - No cache configuration, Worker compatibility date, Wrangler version, or production deployment was changed during this review.
+
+
+## Deletion and version-accounting decision — 2026-12-25
+
+Backblaze B2 buckets are versioned by default. The S3-compatible `DELETE` request without a `versionId` creates a delete marker; it does not physically remove the previous object version. A request with a specific `versionId` permanently deletes that version. Backblaze documents these behaviors in its [S3 Delete Object API](https://www.backblaze.com/apidocs/s3-delete-object), [S3-Compatible Bucket Versions guide](https://www.backblaze.com/docs/cloud-storage-s3-compatible-api-bucket-versions), and [File Versions guide](https://www.backblaze.com/docs/cloud-storage-file-versions).
+
+A safe future deletion workflow must therefore:
+
+1. Confirm that the media item is not referenced by any current post or retained revision snapshot. Removing a block from the editor is not proof that the image is unused.
+2. Atomically claim the media record for deletion so another editor cannot attach it while deletion is in progress.
+3. List every version for the exact object key, including delete markers, handling pagination.
+4. Delete each version by its exact version ID. A plain `DELETE` by key is not sufficient.
+5. List versions again and verify that no version remains for that key.
+6. Only after provider-side absence is confirmed, atomically decrement the matching account's `used_bytes` by the media record's size and remove/finalize the metadata row.
+7. If listing, deletion, or verification has an ambiguous result, keep the media record and its reserved bytes for retry/review. Never free capacity merely because a delete marker was created.
+
+Backblaze also provides lifecycle rules for automatically expiring older versions, but enabling those rules without a corresponding ledger-reconciliation mechanism would make HaGeez's `used_bytes` ledger drift from actual B2 usage. Do not enable automatic version expiry for these registered buckets until the ledger can safely account for provider-side lifecycle deletions.
+
+### Media-table permission hardening
+
+The initial CMS schema granted editors broad INSERT, UPDATE, and DELETE privileges on `blog_media`. That is unsafe for B2 accounting: direct client writes could bypass the reservation/cancellation RPCs. The B2 migration now revokes direct INSERT/DELETE and broad UPDATE privileges from client roles. Editors retain column-level UPDATE only for `alt_text` and `caption`, which the current article editor uses. Storage fields and media-row creation/deletion remain service-role controlled. SQL tests assert these permissions.
+
+### Cache invalidation limitation
+
+The media route currently returns `Cache-Control: public, max-age=300, s-maxage=3600`. The shared-cache TTL is one hour, not five minutes. Cloudflare's Cache API is data-center-local and does not replicate globally; a `cache.delete()` from one data center would not guarantee global invalidation. The current `workers.dev` deployment does not have functional `caches.default` operations according to Cloudflare's Cache API documentation. Cloudflare's newer Workers Cache is a separate mechanism and is not enabled in `wrangler.jsonc`. Do not claim cache hits or globally invalidated deletion until the chosen cache mechanism is configured and tested.
+
+References:
+- [Cloudflare Workers Cache API](https://developers.cloudflare.com/workers/runtime-apis/cache/)
+- [Cloudflare Cache behavior in Workers](https://developers.cloudflare.com/workers/reference/how-the-cache-works/)
+- [Cloudflare Workers Cache](https://developers.cloudflare.com/workers/cache/)
