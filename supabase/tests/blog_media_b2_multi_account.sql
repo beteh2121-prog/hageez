@@ -2,14 +2,21 @@
 -- Included by blog_cms_rls.sql after the proposed B2 schema has been applied
 -- to this isolated CI database.
 
+set role anon;
 select case
-  when has_table_privilege('anon', 'public.blog_media_storage_accounts', 'select') then 1 / 0
+  when has_table_privilege(current_user, 'public.blog_media_storage_accounts', 'select') then 1 / 0
   else 1
 end;
+reset role;
+
+set role authenticated;
 select case
-  when has_table_privilege('authenticated', 'public.blog_media_storage_accounts', 'select') then 1 / 0
+  when has_table_privilege(current_user, 'public.blog_media_storage_accounts', 'select') then 1 / 0
   else 1
 end;
+reset role;
+
+grant usage on schema public to service_role;
 
 insert into public.blog_media_storage_accounts (
   alias, bucket_name, endpoint_url, region, capacity_bytes, priority
