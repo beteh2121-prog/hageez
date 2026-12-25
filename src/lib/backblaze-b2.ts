@@ -159,7 +159,7 @@ function buildObjectUrl(
   // A null key addresses the bucket itself (used only for version listing).
   // Preserve slash separators while encoding each object-key segment.
   const objectPath = objectKey === null
-    ? `/${bucketName}`
+    ? `/${bucketName}/`
     : `/${bucketName}/${objectKey.split('/').map(encodeRfc3986).join('/')}`;
   const url = new URL(`${endpoint.origin}${objectPath}`);
   const canonicalQuery = canonicalQueryString(query);
