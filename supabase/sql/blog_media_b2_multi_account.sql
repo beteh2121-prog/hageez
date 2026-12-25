@@ -170,12 +170,15 @@ begin
   end if;
 
   update public.blog_media_storage_accounts
-    set used_bytes = case
-      when used_bytes >= v_size_bytes then used_bytes - v_size_bytes
-      else 0
-    end,
-    updated_at = pg_catalog.now()
-    where id = v_account_id;
+    set used_bytes = used_bytes - v_size_bytes,
+        updated_at = pg_catalog.now()
+    where id = v_account_id
+      and used_bytes >= v_size_bytes;
+
+  if not found then
+    -- Roll back the preceding media-row deletion rather than hide ledger drift.
+    raise exception using errcode = 'P0001', message = 'BLOG_MEDIA_STORAGE_LEDGER_UNDERFLOW';
+  end if;
 
   return true;
 end;
