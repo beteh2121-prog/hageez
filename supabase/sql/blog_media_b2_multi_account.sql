@@ -6,13 +6,32 @@ begin;
 
 create table if not exists public.blog_media_storage_accounts (
   id uuid primary key default gen_random_uuid(),
-  alias text not null unique
-    check (alias ~ '^[a-z][a-z0-9]{0,29}),
-  bucket_name text not null check (bucket_name ~ '^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]
-  endpoint_url text not null
-    check (endpoint_url ~ '^https://s3\.[a-z0-9-]+\.backblazeb2\.com$'),
-  region text not null
-    check (region ~ '^[a-z0-9-]+$'),
+  alias text not null unique check (
+    char_length(alias) between 1 and 30
+    and left(alias, 1) ~ '[a-z]'
+    and alias !~ '[^a-z0-9]'
+  ),
+  bucket_name text not null check (
+    char_length(bucket_name) between 6 and 63
+    and left(bucket_name, 1) ~ '[a-z0-9]'
+    and right(bucket_name, 1) ~ '[a-z0-9]'
+    and bucket_name !~ '[^a-z0-9.-]'
+    and position('..' in bucket_name) = 0
+    and left(bucket_name, 3) <> 'b2-'
+    and left(bucket_name, 4) <> 'xn--'
+    and left(bucket_name, 7) <> 'sthree-'
+    and left(bucket_name, 13) <> 'amzn-s3-demo-'
+    and right(bucket_name, 8) <> '-s3alias'
+    and right(bucket_name, 7) <> '--ol-s3'
+    and right(bucket_name, 5) <> '.mrap'
+    and right(bucket_name, 6) <> '--x-s3'
+    and right(bucket_name, 10) <> '--table-s3'
+  ),
+  endpoint_url text not null,
+  region text not null check (
+    char_length(region) between 3 and 30
+    and region !~ '[^a-z0-9-]'
+  ),
   capacity_bytes bigint not null check (capacity_bytes > 0),
   used_bytes bigint not null default 0
     check (used_bytes >= 0 and used_bytes <= capacity_bytes),
@@ -20,7 +39,9 @@ create table if not exists public.blog_media_storage_accounts (
   enabled boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  unique (bucket_name)
+  unique (bucket_name),
+  constraint blog_media_storage_endpoint_region_check
+    check (endpoint_url = 'https://s3.' || region || '.backblazeb2.com')
 );
 
 create index if not exists blog_media_storage_accounts_allocation_idx
