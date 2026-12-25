@@ -119,91 +119,129 @@ export async function POST(request: NextRequest) {
   }
 
   const service = createServiceClient();
-  const { data: reservationRows, error: reservationError } = await service.rpc('reserve_blog_media_upload', {
-    p_file_name: file.name.slice(0, 255),
-    p_mime_type: file.type,
-    p_size_bytes: file.size,
-    p_uploaded_by: user.id,
-  });
+  const excludedAccountIds: string[] = [];
 
-  if (reservationError || !Array.isArray(reservationRows) || !reservationRows[0]) {
-    const noCapacity = reservationError?.message.includes('NO_CONFIGURED_STORAGE_CAPACITY');
-    return NextResponse.json(
-      { error: noCapacity
-          ? 'All configured B2 storage locations are full or disabled. No paid storage will be activated.'
-          : 'A storage location could not be reserved. Check the B2 storage configuration.' },
-      { status: noCapacity ? 507 : 503 }
-    );
-  }
+  // If B2 explicitly rejects a request, try the next configured account.
+  // Ambiguous network/5xx outcomes are not retried because the object may
+  // already exist and its capacity reservation must remain held.
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    const { data: reservationRows, error: reservationError } = await service.rpc('reserve_blog_media_upload', {
+      p_file_name: file.name.slice(0, 255),
+      p_mime_type: file.type,
+      p_size_bytes: file.size,
+      p_uploaded_by: user.id,
+      p_excluded_account_ids: excludedAccountIds,
+    });
 
-  const reservation = reservationRows[0] as {
-    media_id: string;
-    storage_account_id: string;
-    storage_alias: string;
-    bucket_name: string;
-    endpoint_url: string;
-    region: string;
-    object_key: string;
-  };
-  const account: B2StorageAccount = {
-    id: reservation.storage_account_id,
-    alias: reservation.storage_alias,
-    bucket_name: reservation.bucket_name,
-    endpoint_url: reservation.endpoint_url,
-    region: reservation.region,
-  };
-
-  let env: Record<string, unknown>;
-  try {
-    const context = getCloudflareContext();
-    env = getB2Environment(context.env);
-    // Fail before attempting the upload if this account's secret bindings are missing.
-    const bindingAlias = account.alias.toUpperCase().replace(/[^A-Z0-9]/g, '_');
-    if (typeof env[`B2_${bindingAlias}_KEY_ID`] !== 'string' ||
-        typeof env[`B2_${bindingAlias}_APPLICATION_KEY`] !== 'string') {
-      throw new Error('B2 account credentials are not configured.');
+    if (reservationError || !Array.isArray(reservationRows) || !reservationRows[0]) {
+      const noCapacity = reservationError?.message.includes('NO_CONFIGURED_STORAGE_CAPACITY');
+      return NextResponse.json(
+        { error: noCapacity
+            ? 'All configured B2 storage locations are full or disabled. No paid storage will be activated.'
+            : 'A storage location could not be reserved. Check the B2 storage configuration.' },
+        { status: noCapacity ? 507 : 503 }
+      );
     }
-  } catch {
-    try { await cancelReservation(reservation.media_id); } catch { /* keep the reservation if cleanup fails */ }
-    return NextResponse.json({ error: 'B2 credentials are not configured for the selected storage account.' }, { status: 503 });
-  }
 
-  let uploadResponse: Response;
-  try {
-    uploadResponse = await b2Request(env, account, 'PUT', reservation.object_key, bytes, file.type);
-  } catch {
-    // A network timeout is ambiguous: B2 may have accepted the object.
-    // Keep the reservation rather than risk under-counting storage.
-    return NextResponse.json({ error: 'B2 could not confirm the upload. The reserved capacity is held safely; retry after checking storage.' }, { status: 502 });
-  }
+    const reservation = reservationRows[0] as {
+      media_id: string;
+      storage_account_id: string;
+      storage_alias: string;
+      bucket_name: string;
+      endpoint_url: string;
+      region: string;
+      object_key: string;
+    };
+    const account: B2StorageAccount = {
+      id: reservation.storage_account_id,
+      alias: reservation.storage_alias,
+      bucket_name: reservation.bucket_name,
+      endpoint_url: reservation.endpoint_url,
+      region: reservation.region,
+    };
 
-  if (!uploadResponse.ok) {
-    try { await cancelReservation(reservation.media_id); } catch { /* retain reservation if release fails */ }
-    return NextResponse.json({ error: 'Backblaze B2 rejected the image upload.' }, { status: 502 });
-  }
-
-  const publicUrl = `/api/blog-media/${reservation.media_id}`;
-  const { data: finalized, error: finalizeError } = await service
-    .from('blog_media')
-    .update({ upload_status: 'ready', public_url: publicUrl })
-    .eq('id', reservation.media_id)
-    .eq('upload_status', 'uploading')
-    .select('id')
-    .maybeSingle();
-
-  if (finalizeError || !finalized) {
-    // Attempt cleanup. If B2 cannot confirm deletion, retain the reservation
-    // and pending row so the usage ledger cannot silently under-count bytes.
+    let env: Record<string, unknown>;
     try {
-      const deletion = await b2Request(env, account, 'DELETE', reservation.object_key);
-      if (deletion.ok || deletion.status === 404) {
-        await cancelReservation(reservation.media_id);
+      const context = getCloudflareContext();
+      env = getB2Environment(context.env);
+      const bindingAlias = account.alias.toUpperCase().replace(/[^A-Z0-9]/g, '_');
+      if (typeof env[`B2_${bindingAlias}_KEY_ID`] !== 'string' ||
+          typeof env[`B2_${bindingAlias}_APPLICATION_KEY`] !== 'string') {
+        throw new Error('B2 account credentials are not configured.');
       }
     } catch {
-      // Leave the pending row and reserved bytes for manual reconciliation.
+      try { await cancelReservation(reservation.media_id); } catch { /* retain the reservation if cleanup fails */ }
+      return NextResponse.json(
+        { error: `B2 credentials are not configured for storage account "${account.alias}".` },
+        { status: 503 }
+      );
     }
-    return NextResponse.json({ error: 'The image was stored, but its HaGeez media record could not be finalized.' }, { status: 500 });
+
+    let uploadResponse: Response;
+    try {
+      uploadResponse = await b2Request(env, account, 'PUT', reservation.object_key, bytes, file.type);
+    } catch {
+      // A network timeout is ambiguous: B2 may have accepted the object.
+      // Keep the reservation rather than risk under-counting storage.
+      return NextResponse.json(
+        { error: 'B2 could not confirm the upload. The reserved capacity is held safely; check storage before retrying.' },
+        { status: 502 }
+      );
+    }
+
+    if (!uploadResponse.ok) {
+      if (uploadResponse.status >= 500) {
+        // A server error may have happened after B2 accepted the object.
+        // Keep this reservation and do not risk a duplicate upload elsewhere.
+        return NextResponse.json(
+          { error: 'Backblaze B2 returned an uncertain server error. The reserved capacity is held safely for review.' },
+          { status: 502 }
+        );
+      }
+
+      try {
+        await cancelReservation(reservation.media_id);
+      } catch {
+        return NextResponse.json(
+          { error: 'B2 rejected the upload, but HaGeez could not release its storage reservation. Please review the storage ledger.' },
+          { status: 503 }
+        );
+      }
+      excludedAccountIds.push(reservation.storage_account_id);
+      continue;
+    }
+
+    const publicUrl = `/api/blog-media/${reservation.media_id}`;
+    const { data: finalized, error: finalizeError } = await service
+      .from('blog_media')
+      .update({ upload_status: 'ready', public_url: publicUrl })
+      .eq('id', reservation.media_id)
+      .eq('upload_status', 'uploading')
+      .select('id')
+      .maybeSingle();
+
+    if (finalizeError || !finalized) {
+      // Attempt cleanup. If B2 cannot confirm deletion, retain the reservation
+      // and pending row so the usage ledger cannot silently under-count bytes.
+      try {
+        const deletion = await b2Request(env, account, 'DELETE', reservation.object_key);
+        if (deletion.ok || deletion.status === 404) {
+          await cancelReservation(reservation.media_id);
+        }
+      } catch {
+        // Leave the pending row and reserved bytes for manual reconciliation.
+      }
+      return NextResponse.json(
+        { error: 'The image was stored, but its HaGeez media record could not be finalized.' },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({ id: finalized.id, url: publicUrl }, { status: 201 });
   }
 
-  return NextResponse.json({ id: finalized.id, url: publicUrl }, { status: 201 });
+  return NextResponse.json(
+    { error: 'Too many configured B2 storage locations rejected this upload. No paid storage was activated.' },
+    { status: 502 }
+  );
 }
