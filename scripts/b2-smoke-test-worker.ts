@@ -113,7 +113,7 @@ async function listExactObjectVersions(env: Env, key: string): Promise<VersionLi
     null,
     undefined,
     'application/xml',
-    { versions: '', prefix: key, 'max-keys': '1000' }
+    { versions: 'null', prefix: key, 'max-keys': '1000' }
   );
   if (!response.ok) throw new Error(`B2 version listing failed (HTTP ${response.status}).`);
   const listing = parseVersionListing(await response.text());
