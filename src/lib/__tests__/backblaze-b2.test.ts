@@ -64,7 +64,7 @@ describe('Backblaze B2 request preparation', () => {
     vi.stubGlobal('crypto', webcrypto);
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-25T10:20:30.000Z'));
-    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true } as Response);
     vi.stubGlobal('fetch', fetchMock);
 
     const body = new TextEncoder().encode('hello');
