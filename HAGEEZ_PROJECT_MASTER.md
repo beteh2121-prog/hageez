@@ -639,3 +639,15 @@ Official Backblaze references reviewed:
 - Corrected the source to use real line breaks and explicitly construct the URL from the validated endpoint origin plus the encoded bucket/object path. This retains the bucket and key path and applies RFC 3986 escaping to reserved punctuation.
 - Replaced the loose Authorization-header format assertion with an exact deterministic signature fixture. Expected signature: `b153791b5a9292de2734d1fe320f068a235b8e355d9f24d2b80f592875ee983e` for the fixed test request. It is independently reproduced from the canonical request and HMAC-SHA256 derivation, not a live B2 acceptance test or an AWS published fixture.
 - The preceding CI run failed one B2 unit test (URL pathname was `/`); SQL RLS tests, lint, and TypeScript passed. The new head must pass the full CI workflow before proceeding.
+
+
+
+## 25. PR #31 latest CI and AWS SigV4 test — 2026-12-25
+
+- Verified PR #31 head `b3acb38483b285db062a00a6bd61ab4ac26712db` with GitHub Actions run `51800298487`: all four jobs passed (Blog CMS RLS tests, lint/TypeScript, unit tests, and Cloudflare build verification).
+- Continued code review of the B2 upload route, image-delivery route, signer, and SQL reservation/cancellation functions. The reviewed implementation enforces authenticated admin/editor uploads, same-origin requests, 5 MB size and image-signature checks, private-bucket access through Worker secrets, atomic capacity reservations, and conservative handling of ambiguous provider outcomes.
+- Added `signAwsV4CanonicalRequest` to `src/lib/backblaze-b2.ts` so the canonical-request signing step can be tested independently, and added a test based on the AWS S3 published PUT-object signature example in `src/lib/__tests__/backblaze-b2.test.ts`.
+- The changes are on PR branch `feat/backblaze-b2-multi-account-media` at head `ca48fa70aa28049a10060ed197edb36178abdcbe`. CI run `51801275340` is still in progress at this update: Blog CMS RLS tests and lint/TypeScript have passed; the Unit tests job is still installing dependencies; build verification has not yet been reported. Re-check the exact head and every job before treating CI as green.
+- The AWS documentation example is a test fixture only. It does not prove that Backblaze accepts a real request or that live B2 upload/download works.
+- No B2 credentials, Cloudflare Worker secrets, live Supabase SQL, production deployment, merge, or production code change has been performed. PR #31 remains draft/open/unmerged.
+- Remaining production gates: finish CI on the newest head; complete real private-bucket PUT/GET and second-account failover tests after the user configures credentials securely; decide a version-aware deletion/reconciliation workflow; verify deployed Worker caching. Do not merge or deploy until these gates and user approval are complete.
