@@ -8,6 +8,11 @@ begin
   if has_table_privilege(current_user, ''public.blog_media_storage_accounts'', ''select'') then
     raise exception ''anon unexpectedly has SELECT privilege on B2 storage account metadata'';
   end if;
+  if has_table_privilege(current_user, ''public.blog_media'', ''insert'')
+     or has_table_privilege(current_user, ''public.blog_media'', ''update'')
+     or has_table_privilege(current_user, ''public.blog_media'', ''delete'') then
+    raise exception ''anon unexpectedly has write privileges on B2 media metadata'';
+  end if;
 end;
 ';
 reset role;
@@ -17,6 +22,17 @@ do language plpgsql '
 begin
   if has_table_privilege(current_user, ''public.blog_media_storage_accounts'', ''select'') then
     raise exception ''authenticated unexpectedly has SELECT privilege on B2 storage account metadata'';
+  end if;
+  if has_table_privilege(current_user, ''public.blog_media'', ''insert'')
+     or has_table_privilege(current_user, ''public.blog_media'', ''delete'')
+     or has_column_privilege(current_user, ''public.blog_media'', ''object_key'', ''update'')
+     or has_column_privilege(current_user, ''public.blog_media'', ''storage_account_id'', ''update'')
+     or has_column_privilege(current_user, ''public.blog_media'', ''size_bytes'', ''update'') then
+    raise exception ''authenticated unexpectedly has write access to B2 storage accounting fields'';
+  end if;
+  if not has_column_privilege(current_user, ''public.blog_media'', ''alt_text'', ''update'')
+     or not has_column_privilege(current_user, ''public.blog_media'', ''caption'', ''update'') then
+    raise exception ''authenticated must retain update access to descriptive media fields'';
   end if;
 end;
 ';
