@@ -4,6 +4,7 @@ interface Env {
   B2_PRIMARY_KEY_ID: string;
   B2_PRIMARY_APPLICATION_KEY: string;
   B2_SMOKE_TEST_TOKEN: string;
+  B2_SMOKE_TEST_ENABLED?: string;
 }
 
 const account: B2StorageAccount = {
@@ -46,6 +47,11 @@ function validId(value: string | undefined): value is string {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    // The deployed diagnostic remains inert until cleanup and lifecycle controls
+    // have been verified and an operator explicitly enables it in Worker secrets.
+    if (env.B2_SMOKE_TEST_ENABLED !== 'true') {
+      return json({ error: 'B2 diagnostic is disabled pending object-cleanup safeguards.' }, 503);
+    }
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 405, headers: { Allow: 'GET, POST' } });
     }
