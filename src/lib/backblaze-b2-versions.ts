@@ -32,7 +32,7 @@ function tagValue(xml: string, tag: string): string | null {
 
 function parseVersionPage(xml: string, expectedKey: string): VersionPage {
   const versions: ObjectVersion[] = [];
-  const entries = xml.match(/<(?:Version|DeleteMarker)>[\\s\\S]*?<\\/(?:Version|DeleteMarker)>/g) ?? [];
+  const entries = xml.match(/<(?:Version|DeleteMarker)>[\s\S]*?<\/(?:Version|DeleteMarker)>/g) ?? [];
   for (const entry of entries) {
     const key = tagValue(entry, 'Key');
     const versionId = tagValue(entry, 'VersionId');
