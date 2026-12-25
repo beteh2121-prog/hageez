@@ -59,7 +59,7 @@ create index if not exists blog_media_storage_account_idx
 
 alter table public.blog_media_storage_accounts enable row level security;
 
-revoke all on public.blog_media_storage_accounts from public, anon, authenticated;
+revoke all privileges on table public.blog_media_storage_accounts from public, anon, authenticated;
 grant select, insert, update, delete on public.blog_media_storage_accounts to service_role;
 grant select, insert, update, delete on public.blog_media to service_role;
 
