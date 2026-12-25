@@ -552,3 +552,17 @@ This section supersedes earlier status statements in Sections 2, 12, 15, 16, and
 - Live runtime acceptance is still outstanding: no verified B2 upload, image delivery, exact-version deletion, or ledger reconciliation has been completed. Available remote checks cannot load the production home, blog, or admin routes; this is inconclusive and is not evidence that the Worker is down.
 - Do not mark B2 or the CMS as fully production-accepted until a controlled disposable-image upload/read/delete/reconciliation test and route-level admin/public acceptance test succeed.
 - External Sanity account/project deletion remains unverified; only the repository integration removal is confirmed.
+
+
+## 22. Admin navigation and mandatory article preview — 2026-12-26
+
+- PR #37 merged the Admin sidebar correction: **Blog & Editorial** now links to the native CMS route `/admin/blog`; the obsolete Sanity Studio link and external-link rendering branch were removed. Merge commit: `3884e2c2dd014eecc71eedc72bde8dfb835cfecc`.
+- Main CI run #366 (ID `51860028244`) passed all five jobs. Cloudflare deployment run #104 (ID `51860028234`) completed successfully.
+- PR #38 added a private article-preview step before publishing. Draft saving remains separate; publishing requires reviewing the preview and then explicitly selecting Publish. Saving changes to an already-published article also routes through preview first.
+- PR #38 merged at `597150bc8e6b5b5582395a89425dc9096e55e761`.
+- Main CI run #369 (ID `51862467604`) completed successfully on that exact merge commit. All five jobs passed: Blog CMS RLS tests, lint/TypeScript, isolated B2 diagnostic Worker build, unit tests, and production Worker build verification.
+- Cloudflare production deployment run #105 (ID `51862467593`) completed successfully on the same merge commit.
+- Admin entry point: `https://ethio-orthodox-store.beteh2121.workers.dev/admin/blog`.
+- These CI/deployment results verify the code build and deployment action, not authenticated visual acceptance of the admin workflow. Public route rendering and editor interaction remain unverified by an authenticated browser session.
+- B2 live upload, public image delivery, exact-version deletion, and ledger reconciliation remain untested. User-reported primary key permissions and Worker secret presence are recorded in Section 21; do not ask for or expose secret values.
+- External Sanity provider account/project deletion remains unverified. Repository integration removal is complete; account-level deletion requires provider access.
