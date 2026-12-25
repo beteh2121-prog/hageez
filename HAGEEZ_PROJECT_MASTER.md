@@ -14,7 +14,7 @@
 2. **Never change credentials or project targets based on guesswork.** Do not ask the user to change GitHub secrets when logs already prove the configured target is correct.
 3. **Verify before modifying.** Confirm the repository, branch, project ID, environment, and target resource before any write operation. If a target cannot be verified or accessed, stop and explain the exact blocker.
 4. **Do not expose secrets.** Never print, commit, or request API keys, service-role keys, passwords, tokens, or secret values in chat, logs, Markdown, or source control. Use GitHub/Supabase secret stores. Public project URLs and project references are not secrets.
-5. **Preserve the working architecture.** Do not reintroduce Vercel. Keep Sanity Studio separately deployed unless the user approves a verified alternative.
+5. **Preserve the working architecture.** Do not reintroduce Vercel. The user authorized replacing Sanity with the native Supabase Blog CMS; remove Sanity only after native public blog routing and content rendering are switched and verified.
 6. **Limit scope.** Make only the changes authorized for the current task. Do not create unrelated SQL objects, migrations, policies, settings, or deployments.
 7. **Test before declaring success.** Run relevant type checks, tests, build/CI, and verify the actual deployed behavior. A successful deployment is not proof that every external integration works.
 8. **Report evidence.** State what was changed, where, the commit/PR/run reference, what passed, what failed, and what remains unverified. Never claim a file was uploaded to Project Files unless that action was actually completed.
@@ -28,7 +28,7 @@
 |---|---|---|
 | Web application | Next.js 14.2.35 (last known version) | Verify `package.json` before changing versions or assumptions. |
 | Database and authentication | Supabase | Correct project reference is listed in Section 3. |
-| Editorial CMS | Sanity | Sanity Studio is intentionally deployed separately. |
+| Editorial CMS | Native HaGeez Blog CMS on Supabase | Sanity replacement is in progress; verify native editor, media, publishing and public rendering before production sign-off. |
 | Merchandise / checkout | Fourthwall | Preserve existing webhook and order integration. |
 | Digital products | Gumroad | Preserve existing integration unless scope explicitly changes. |
 | Hosting / application deployment | Cloudflare Workers using OpenNext/Wrangler | Do not deploy the application to Vercel. |
@@ -40,9 +40,9 @@ Known Worker URL:
 
 The URL is a previously recorded deployment address. Verify it against current Cloudflare configuration before using it as proof of the latest deployment.
 
-### Sanity Studio separation
+### Editorial CMS migration
 
-Sanity Studio is intentionally separate from the main Cloudflare Worker deployment because of platform/resource limits discussed in the project. Do not merge it into the main deployment or remove its separate deployment without first verifying a viable alternative and obtaining the user's approval.
+The user confirmed there is no content in Sanity and authorized replacing it with the native HaGeez Blog CMS. The public blog must read from Supabase `blog_posts`; the admin editor is under `/admin/blog`. Remove the Sanity Studio workflow, project configuration, runtime packages, environment variables and obsolete integration code after the native public blog is verified. Do not delete the external Sanity project from its provider dashboard unless account access and explicit project-level confirmation are available. The native CMS is not production-ready until B2 media uploads, publication flow, and public rendering are verified.
 
 ---
 
