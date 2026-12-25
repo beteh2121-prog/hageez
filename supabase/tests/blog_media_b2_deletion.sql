@@ -91,6 +91,10 @@ begin
     raise exception 'verified deletion could not finalize';
   end if;
 
+  if public.finalize_blog_media_deletion(media_id) then
+    raise exception 'a second finalization unexpectedly released capacity again';
+  end if;
+
   select used_bytes into reserved_bytes
   from public.blog_media_storage_accounts where alias = 'deletion';
   if reserved_bytes <> 0 then
