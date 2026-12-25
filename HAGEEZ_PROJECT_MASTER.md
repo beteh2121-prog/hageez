@@ -769,3 +769,14 @@ Official Backblaze references reviewed:
 - Reviewed `BlogPostEditor.tsx`: editor writes only `alt_text` and `caption` to `blog_media`, consistent with the new column-level grants. These are the only client-side media-table update fields in the current editor.
 - No further code change was required for this reference/deletion review. No B2 live request, production migration, Worker secret, merge, or deployment was performed.
 - Remaining blockers: live one-account B2 upload/retrieval, second-account failover/rejection, verified Worker secret configuration, effective cache behavior on the real hostname, and reference-aware/version-aware deletion.
+
+
+## 33. PR #31 latest-head CI and reconciliation review — 2026-12-25
+
+- Rechecked PR #31 at head `2aace90bd2e9d0184c5f0e9690da14465a26b76c`. It remains open, draft, unmerged, and mergeable.
+- CI run [#271](https://github.com/beteh2121-prog/hageez/actions/runs/51809135584) completed successfully on that exact head. All four jobs passed: Blog CMS RLS tests (including concurrent B2 capacity reservations), Lint & TypeScript, Unit tests, and Build verification (Next.js + Cloudflare Worker).
+- Re-read the B2 signer, upload endpoint, media-delivery endpoint, reconciliation endpoint, and SQL migration. The current code contains the previously documented safeguards: private signed B2 requests; atomic capacity reservation; explicit rejection failover; retained reservations for ambiguous network/5xx outcomes; service-role-only storage RPCs; and a leased HEAD-based reconciliation process for stale pending uploads.
+- Reconciliation only releases capacity after B2 returns 404, and only finalizes a record when HEAD content-length and content-type match the reserved metadata. Ambiguous results and mismatches remain reserved for review. This has CI coverage, but live behavior against real B2 credentials and buckets remains unverified.
+- The media-delivery route still has best-effort Cache API integration. Do not count on effective caching or global invalidation on the current `workers.dev` hostname.
+- No additional code change was made during this review. No live B2 request, Supabase migration, Worker secret configuration, merge, or deployment occurred.
+- Production gates remain: live private-bucket upload/retrieval, two-account failover test, verified Worker secrets/deployment, a tested caching strategy for the chosen hostname, and reference-aware/version-aware deletion. PR #31 remains draft and must not be merged or deployed without explicit approval.
