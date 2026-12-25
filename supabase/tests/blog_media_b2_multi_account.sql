@@ -96,6 +96,35 @@ begin
   if first_used <> 0 or second_used <> 0 then
     raise exception ''cancelled reservations did not release capacity'';
   end if;
+
+  if public.cancel_blog_media_upload(first_media_id) then
+    raise exception ''cancelling an already-released reservation must return false'';
+  end if;
+
+  -- A corrupt/under-counted ledger must fail closed and roll back the row delete.
+  insert into public.blog_media (
+    object_key, file_name, mime_type, size_bytes, uploaded_by,
+    storage_account_id, upload_status
+  )
+  select ''blog/ledger-underflow-test.jpg'', ''ledger-test.jpg'', ''image/jpeg'', 10,
+         ''00000000-0000-0000-0000-000000000002'', id, ''uploading''
+  from public.blog_media_storage_accounts where alias = ''primary'';
+
+  begin
+    perform public.cancel_blog_media_upload(
+      (select id from public.blog_media where object_key = ''blog/ledger-underflow-test.jpg'')
+    );
+    raise exception ''expected ledger underflow to fail closed'';
+  exception when sqlstate ''P0001'' then
+    if sqlerrm <> ''BLOG_MEDIA_STORAGE_LEDGER_UNDERFLOW'' then
+      raise;
+    end if;
+  end;
+
+  if not exists (select 1 from public.blog_media where object_key = ''blog/ledger-underflow-test.jpg'') then
+    raise exception ''ledger underflow must roll back the media-row deletion'';
+  end if;
+  delete from public.blog_media where object_key = ''blog/ledger-underflow-test.jpg'';
 end;
 ';
 reset role;
