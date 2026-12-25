@@ -111,7 +111,7 @@ function buildObjectUrl(account: B2StorageAccount, objectKey: string): URL {
     throw new Error('The B2 object key is invalid.');
   }
 
-  endpoint.pathname = `/${account.bucket_name}/${objectKey.split('/').map(encodeURIComponent).join('/')}`;
+  // AWS SigV4 requires RFC 3986 encoding: encode ! ' ( ) * as well as the\n  // characters encodeURIComponent already escapes. Keep '/' as the key separator.\n  const encodeKeySegment = (segment: string) =>\n    encodeURIComponent(segment).replace(/[!'()*]/g, (character) =>\n      `%${character.charCodeAt(0).toString(16).toUpperCase()}`\n    );\n  endpoint.pathname = `/${account.bucket_name}/${objectKey.split('/').map(encodeKeySegment).join('/')}`;
   endpoint.search = '';
   return endpoint;
 }
