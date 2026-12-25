@@ -111,7 +111,15 @@ function buildObjectUrl(account: B2StorageAccount, objectKey: string): URL {
     throw new Error('The B2 object key is invalid.');
   }
 
-  // AWS SigV4 requires RFC 3986 encoding of reserved punctuation.\n  // Preserve slash separators while encoding each object-key segment.\n  const encodeKeySegment = (segment: string) =>\n    encodeURIComponent(segment).replace(/[!'()*]/g, (character) =>\n      `%${character.charCodeAt(0).toString(16).toUpperCase()}`\n    );\n  const objectPath = `/${bucketName}/${objectKey.split('/').map(encodeKeySegment).join('/')}`;\n  // Construct from the validated origin so the full bucket/key path is retained.\n  return new URL(`${endpoint.origin}${objectPath}`);
+  // AWS SigV4 requires RFC 3986 encoding of reserved punctuation.
+  // Preserve slash separators while encoding each object-key segment.
+  const encodeKeySegment = (segment: string) =>
+    encodeURIComponent(segment).replace(/[!'()*]/g, (character) =>
+      `%${character.charCodeAt(0).toString(16).toUpperCase()}`
+    );
+  const objectPath = `/${bucketName}/${objectKey.split('/').map(encodeKeySegment).join('/')}`;
+  // Construct from the validated origin so the full bucket/key path is retained.
+  return new URL(`${endpoint.origin}${objectPath}`);
 }
 
 /**
