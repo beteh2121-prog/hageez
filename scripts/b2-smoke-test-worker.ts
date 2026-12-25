@@ -82,8 +82,13 @@ function xmlTag(xml: string, name: string): string | null {
  * for exact-key cleanup. Reject malformed/incomplete XML rather than guessing.
  */
 export function parseVersionListing(xml: string): VersionListing {
-  if (!/<(?:[A-Za-z0-9_-]+:)?ListVersionsResult(?:\s[^>]*)?>/.test(xml)) {
+  const root = xml.match(/^\s*(?:<\?xml[^>]*\?>\s*)?<(?:([A-Za-z0-9_-]+):)?ListVersionsResult(?:\s[^>]*)?>/);
+  if (!root) {
     throw new Error('B2 returned an invalid version-list response.');
+  }
+  const rootPrefix = root[1] ? `${root[1]}:` : '';
+  if (!new RegExp(`<\\/${rootPrefix}ListVersionsResult>\\s*$`).test(xml)) {
+    throw new Error('B2 returned an incomplete version-list response.');
   }
 
   const versions: ObjectVersion[] = [];
