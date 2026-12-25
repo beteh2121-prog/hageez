@@ -45,20 +45,57 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'You are not allowed to upload blog media.' }, { status: 403 });
   }
 
-  // Require a trustworthy declared size before parsing multipart data. This prevents
-  // chunked/unknown-length requests from bypassing the request-body limit.
+  // Enforce the request-body limit while reading the stream, before multipart parsing.
+  // Content-Length is only an early-rejection hint; the streamed byte count is authoritative.
+  const maxRequestBytes = MAX_IMAGE_BYTES + 64 * 1024;
   const contentLengthHeader = request.headers.get('content-length');
-  if (!contentLengthHeader || !/^\d+$/.test(contentLengthHeader)) {
-    return NextResponse.json({ error: 'A valid Content-Length header is required for image uploads.' }, { status: 411 });
+  if (contentLengthHeader) {
+    if (!/^\d+$/.test(contentLengthHeader)) {
+      return NextResponse.json({ error: 'Invalid upload size header.' }, { status: 400 });
+    }
+    const declaredLength = Number(contentLengthHeader);
+    if (!Number.isSafeInteger(declaredLength) || declaredLength <= 0 || declaredLength > maxRequestBytes) {
+      return NextResponse.json({ error: 'Images must be 5 MB or smaller.' }, { status: 413 });
+    }
   }
-  const contentLength = Number(contentLengthHeader);
-  if (!Number.isSafeInteger(contentLength) || contentLength <= 0 || contentLength > MAX_IMAGE_BYTES + 64 * 1024) {
-    return NextResponse.json({ error: 'Images must be 5 MB or smaller.' }, { status: 413 });
+
+  if (!request.body) {
+    return NextResponse.json({ error: 'The upload body is empty.' }, { status: 400 });
+  }
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let receivedBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      receivedBytes += value.byteLength;
+      if (receivedBytes > maxRequestBytes) {
+        await reader.cancel();
+        return NextResponse.json({ error: 'Images must be 5 MB or smaller.' }, { status: 413 });
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return NextResponse.json({ error: 'The upload body could not be read.' }, { status: 400 });
+  }
+
+  const requestBody = new Uint8Array(receivedBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    requestBody.set(chunk, offset);
+    offset += chunk.byteLength;
   }
 
   let form: FormData;
   try {
-    form = await request.formData();
+    const boundedRequest = new Request(request.url, {
+      method: 'POST',
+      headers: request.headers,
+      body: requestBody,
+    });
+    form = await boundedRequest.formData();
   } catch {
     return NextResponse.json({ error: 'The upload form could not be read.' }, { status: 400 });
   }
