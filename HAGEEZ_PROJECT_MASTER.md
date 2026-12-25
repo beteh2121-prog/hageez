@@ -855,3 +855,13 @@ Official Backblaze references reviewed:
 - The diagnostic Worker remains fail-closed until exact B2 object-version cleanup and a safe lifecycle/reconciliation strategy are implemented and verified. Do not enable writes yet.
 - CI for the preceding commit was still running at this update. Recheck the latest run on the current PR head before treating the final refinements as verified.
 - The user's local stash remains untouched.
+
+## 40. Latest diagnostic workflow CI verification — 2026-12-25
+
+- Rechecked PR #31. It remains open, draft, and unmerged; current verified head before this documentation-only checkpoint was `d9c765a5dd15ef05c2863bdd6353883dcef8de10`.
+- GitHub Actions run [#285](https://github.com/beteh2121-prog/hageez/actions/runs/51835492975) completed successfully on that exact head. All five jobs passed: isolated B2 diagnostic Worker build, Blog CMS RLS and concurrent capacity tests, Lint & TypeScript, Unit tests, and Next.js/Cloudflare Worker build verification.
+- This supersedes the pending-CI statement in Section 39. It verifies build and automated tests only; it does not prove diagnostic deployment, live B2 PUT/GET, deployed Worker secrets, object cleanup, or production behavior.
+- Reviewed the current diagnostic workflow and Worker source. The workflow remains manual-only, deploys only `wrangler.b2-smoke-test.jsonc`, and requires the exact confirmation input. The Worker fails closed with HTTP 503 unless `B2_SMOKE_TEST_ENABLED=true`; the workflow does not set this flag or bind B2 credentials.
+- The diagnostic Worker still has no version-aware cleanup operation. Do not enable it or create a test object until exact-version deletion permissions and a tested cleanup/reconciliation backstop are established.
+- GitHub's default-branch `workflow_dispatch` restriction remains a blocker: the workflow is only in PR #31. Do not merge PR #31 just to expose it, because a push to `main` triggers the existing production deployment workflow. A safe publication/dispatch method is still required.
+- No workflow was dispatched, no Cloudflare deployment or secret mutation occurred, no live B2 request or object creation occurred, and no production deployment/configuration was changed. The user's local stash remains untouched.
