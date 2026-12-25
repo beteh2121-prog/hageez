@@ -45,8 +45,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'You are not allowed to upload blog media.' }, { status: 403 });
   }
 
-  const contentLength = Number(request.headers.get('content-length') ?? 0);
-  if (contentLength > MAX_IMAGE_BYTES + 64 * 1024) {
+  // Require a trustworthy declared size before parsing multipart data. This prevents
+  // chunked/unknown-length requests from bypassing the request-body limit.
+  const contentLengthHeader = request.headers.get('content-length');
+  if (!contentLengthHeader || !/^\\d+$/.test(contentLengthHeader)) {
+    return NextResponse.json({ error: 'A valid Content-Length header is required for image uploads.' }, { status: 411 });
+  }
+  const contentLength = Number(contentLengthHeader);
+  if (!Number.isSafeInteger(contentLength) || contentLength <= 0 || contentLength > MAX_IMAGE_BYTES + 64 * 1024) {
     return NextResponse.json({ error: 'Images must be 5 MB or smaller.' }, { status: 413 });
   }
 
