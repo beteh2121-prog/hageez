@@ -1,4 +1,5 @@
 -- Reference-aware B2 media deletion and exact ledger-release tests.
+grant select, insert, update, delete on public.blog_posts, public.blog_revisions to service_role;
 insert into public.blog_media_storage_accounts (
   alias, bucket_name, endpoint_url, region, capacity_bytes, priority
 ) values (
@@ -12,7 +13,6 @@ declare
   media_id uuid;
   media_url text;
   reserved_bytes bigint;
-  deleted boolean;
 begin
   select r.media_id into media_id
   from public.reserve_blog_media_upload(
