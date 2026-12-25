@@ -68,14 +68,14 @@ describe('Backblaze B2 request preparation', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const body = new TextEncoder().encode('hello');
-    await b2Request(credentials, account, 'PUT', 'blog/test image.jpg', body, 'image/jpeg');
+    await b2Request(credentials, account, 'PUT', "blog/test image!'()*?.jpg", body, 'image/jpeg');
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [requestUrl, requestInit] = fetchMock.mock.calls[0] as unknown as [URL, RequestInit];
     const headers = new Headers(requestInit.headers);
 
     expect(requestUrl.hostname).toBe('s3.us-east-005.backblazeb2.com');
-    expect(requestUrl.pathname).toBe('/hageez-primary-media/blog/test%20image.jpg');
+    expect(requestUrl.pathname).toBe('/hageez-primary-media/blog/test%20image%21%27%28%29%2A%3F.jpg');
     expect(headers.get('X-Amz-Date')).toBe('20261225T102030Z');
     expect(headers.get('X-Amz-Content-Sha256'))
       .toBe('2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824');
