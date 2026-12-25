@@ -46,7 +46,8 @@ create or replace function public.reserve_blog_media_upload(
   p_file_name text,
   p_mime_type text,
   p_size_bytes bigint,
-  p_uploaded_by uuid
+  p_uploaded_by uuid,
+  p_excluded_account_ids uuid[] default '{}'::uuid[]
 )
 returns table (
   media_id uuid,
@@ -73,7 +74,7 @@ begin
   end if;
 
   if p_uploaded_by is null or p_file_name is null or length(p_file_name) = 0
-     or p_mime_type not in ('image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif') then
+     or p_mime_type is null or p_mime_type not in ('image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif') then
     raise exception using errcode = '22023', message = 'INVALID_MEDIA_METADATA';
   end if;
 
@@ -92,6 +93,7 @@ begin
     from public.blog_media_storage_accounts as a
     where a.enabled = true
       and a.capacity_bytes - a.used_bytes >= p_size_bytes
+      and not (a.id = any(coalesce(p_excluded_account_ids, '{}'::uuid[])))
     order by a.priority asc, a.created_at asc, a.id asc
   loop
     update public.blog_media_storage_accounts as a
@@ -154,9 +156,9 @@ begin
 end;
 $function$;
 
-revoke all on function public.reserve_blog_media_upload(text, text, bigint, uuid) from public, anon, authenticated;
+revoke all on function public.reserve_blog_media_upload(text, text, bigint, uuid, uuid[]) from public, anon, authenticated;
 revoke all on function public.cancel_blog_media_upload(uuid) from public, anon, authenticated;
-grant execute on function public.reserve_blog_media_upload(text, text, bigint, uuid) to service_role;
+grant execute on function public.reserve_blog_media_upload(text, text, bigint, uuid, uuid[]) to service_role;
 grant execute on function public.cancel_blog_media_upload(uuid) to service_role;
 
 commit;
