@@ -673,3 +673,37 @@ Official Backblaze references reviewed:
 - The branch's latest Section 26 records a test-only correction to the AWS published SigV4 fixture (literal escaped newline corrected to actual newlines; secret key corrected to the AWS-documented value). The expected signature is the AWS-published value. Verify the test actually passes in the current CI run.
 - No code changes, merge, deployment, live Supabase migration, Cloudflare secret changes, or live B2 operations were performed in this checkpoint.
 - Next: poll run #253 until every job completes. If any job fails, inspect its logs and fix only on the PR branch. Do not merge or deploy. Live B2 verification and a version-aware deletion/reconciliation design remain outstanding.
+
+
+## 28. PR #31 full CI pass and static review — 2026-12-25
+
+### Verified CI
+
+- Re-fetched PR #31. It remains open, draft, and unmerged.
+- Latest code/documentation head at verification: `a818c6d2f8db6fa94fa92011c1c1674bf003466a`.
+- GitHub Actions run [#254](https://github.com/beteh2121-prog/hageez/actions/runs/51801974993) completed successfully on that exact head.
+- All four jobs passed: Lint & TypeScript; Blog CMS RLS tests; Unit tests; Build verification (including the Cloudflare Worker build).
+- Earlier run #253 was on the preceding code head and is superseded for current verification.
+
+### Additional static review
+
+- Re-read the current B2 signer, upload route, image-delivery route, SQL migration, and SQL tests.
+- The AWS S3 published Signature V4 PUT example is now represented as a deterministic unit test; CI passing confirms the fixture and current signer calculation pass together.
+- The SQL allocation test exercises priority selection, capacity-based selection of the secondary account, capacity exhaustion, reservation cancellation, repeated cancellation, and ledger-underflow rollback. These are sequential isolated-database tests; they are not a concurrent stress test and do not prove race behavior under production load.
+- The upload route rejects unauthenticated/non-editor users, checks same-origin, limits the request/file size, validates the declared image MIME against basic file signatures, reserves capacity before B2 PUT, and retains reservations for ambiguous network/5xx outcomes.
+- Image retrieval is cache-first and then checks ready media metadata before issuing a signed private B2 GET. The route sends public cache headers; actual cache hit behavior and deletion staleness still need deployed verification.
+- No code changes were made during this review. No live database migration, Worker secrets, B2 credentials, merge, or deployment occurred.
+
+### Remaining blockers before production
+
+1. Live private-bucket PUT/GET test using credentials stored only as Cloudflare Worker secrets.
+2. Real failover test with two independently configured B2 accounts, including a deliberately unavailable/rejected first account.
+3. Reservation reconciliation for ambiguous upload outcomes and failed finalization. Do not automatically expire/release an ambiguous reservation without proving the object is absent; otherwise the ledger can undercount storage.
+4. Version-aware deletion and cache invalidation. A delete marker alone may not reclaim prior B2 object versions; do not decrement the ledger until physical versions are accounted for.
+5. Verify actual edge caching and stale-content behavior on the chosen production hostname.
+6. Consider a concurrent reservation test before relying on capacity allocation under multiple simultaneous editors.
+
+### Decision
+
+- Keep PR #31 draft/open/unmerged. CI is green on the current head, but live B2 and operational safety gates remain.
+- Do not merge, deploy, apply the SQL migration, or change Cloudflare secrets without explicit user approval.
