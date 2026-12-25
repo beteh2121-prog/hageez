@@ -1,0 +1,101 @@
+import { webcrypto } from 'node:crypto';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  B2RequestPreparationError,
+  b2Request,
+  getB2Environment,
+  type B2StorageAccount,
+} from '../backblaze-b2';
+
+const account: B2StorageAccount = {
+  id: '00000000-0000-4000-8000-000000000001',
+  alias: 'primary',
+  bucket_name: 'hageez-primary-media',
+  endpoint_url: 'https://s3.us-east-005.backblazeb2.com',
+  region: 'us-east-005',
+};
+
+const credentials = {
+  B2_PRIMARY_KEY_ID: 'test-key-id',
+  B2_PRIMARY_APPLICATION_KEY: 'test-application-key',
+};
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+describe('Backblaze B2 request preparation', () => {
+  it('rejects a missing account secret before making a network request', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(b2Request({}, account, 'GET', 'blog/image.jpg'))
+      .rejects.toMatchObject({
+        name: 'B2RequestPreparationError',
+        accountSpecific: true,
+      });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects an endpoint that does not match the configured B2 region before fetch', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(b2Request(credentials, {
+      ...account,
+      endpoint_url: 'https://example.com',
+    }, 'GET', 'blog/image.jpg')).rejects.toBeInstanceOf(B2RequestPreparationError);
+
+    try {
+      await b2Request(credentials, {
+        ...account,
+        endpoint_url: 'https://example.com',
+      }, 'GET', 'blog/image.jpg');
+    } catch (error) {
+      expect(error).toMatchObject({ accountSpecific: true });
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects an invalid object key before making a network request', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(b2Request(credentials, account, 'GET', '../private.jpg'))
+      .rejects.toMatchObject({ accountSpecific: true });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('creates an AWS Signature V4 authorization header for a valid PUT', async () => {
+    vi.stubGlobal('crypto', webcrypto);
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-25T10:20:30.000Z'));
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const body = new TextEncoder().encode('hello');
+    await b2Request(credentials, account, 'PUT', 'blog/test image.jpg', body, 'image/jpeg');
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [requestUrl, requestInit] = fetchMock.mock.calls[0] as [URL, RequestInit];
+    const headers = new Headers(requestInit.headers);
+
+    expect(requestUrl.hostname).toBe('s3.us-east-005.backblazeb2.com');
+    expect(requestUrl.pathname).toBe('/hageez-primary-media/blog/test%20image.jpg');
+    expect(headers.get('X-Amz-Date')).toBe('20261225T102030Z');
+    expect(headers.get('X-Amz-Content-Sha256'))
+      .toBe('2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824');
+    expect(headers.get('Authorization')).toMatch(
+      /^AWS4-HMAC-SHA256 Credential=test-key-id\/20261225\/us-east-005\/s3\/aws4_request, SignedHeaders=content-type;host;x-amz-content-sha256;x-amz-date, Signature=[a-f0-9]{64}$/
+    );
+    expect(requestInit.method).toBe('PUT');
+  });
+
+  it('validates the Worker environment object', () => {
+    expect(getB2Environment({ B2_PRIMARY_KEY_ID: 'present' })).toEqual({
+      B2_PRIMARY_KEY_ID: 'present',
+    });
+    expect(() => getB2Environment(null)).toThrow('Cloudflare Worker environment is unavailable.');
+  });
+});
