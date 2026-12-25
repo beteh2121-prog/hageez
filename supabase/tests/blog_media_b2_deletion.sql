@@ -70,9 +70,9 @@ begin
     raise exception 'a concurrent deletion request acquired an active lease';
   end if;
 
-  -- An abandoned claim becomes retryable after its lease expires.
+  -- An abandoned claim becomes retryable after its 30-minute lease expires.
   update public.blog_media
-    set reconciliation_started_at = now() - interval '6 minutes'
+    set reconciliation_started_at = now() - interval '31 minutes'
     where id = media_id;
   if not exists (select 1 from public.begin_blog_media_deletion(media_id)) then
     raise exception 'an expired deletion lease could not be reclaimed';
