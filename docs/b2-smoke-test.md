@@ -57,13 +57,12 @@ A retry is safe after a partial/ambiguous outcome: it lists the current versions
 
 ## Lifecycle backstop — manual configuration still required
 
-After the isolated diagnostic key and Worker are configured, add a prefix-only lifecycle rule to the bucket in the Backblaze dashboard. Use a custom rule for exactly `hageez-smoke-tests/`:
+After the isolated diagnostic key and Worker are configured, add a custom lifecycle rule to the bucket in the Backblaze dashboard, restricted to exactly `hageez-smoke-tests/`:
 
-- Hide current objects after 1 day (`Expiration: Days = 1`).
-- Permanently delete noncurrent versions after 1 day (`NoncurrentVersionExpiration: NoncurrentDays = 1`).
-- Enable expired delete-marker cleanup where the console/API offers that option.
+- `daysFromUploadingToHiding = 1`
+- `daysFromHidingToDeleting = 1`
 
-Backblaze applies lifecycle rules on a daily cycle; this is a recovery backstop, not immediate cleanup. Confirm the rule's prefix carefully: it must not be blank and must not target the website's media prefixes. The diagnostic application key must not have bucket lifecycle-management permissions; configure this rule separately in the dashboard. See [Backblaze lifecycle rules](https://www.backblaze.com/docs/en/cloud-storage-lifecycle-rules) and [S3 lifecycle configuration support](https://www.backblaze.com/apidocs/s3-put-lifecycle-configuration).
+This hides current diagnostic objects after about one day and permanently deletes hidden versions after a further day. Backblaze runs lifecycle processing once per day, so this is a recovery backstop (not immediate cleanup); Backblaze documents that all designated files are deleted within 72 hours. Its lifecycle processing also removes an orphan hide marker when it becomes the oldest version. Confirm the prefix carefully: it must not be blank and must not target the website's media prefixes. The diagnostic application key must not have bucket lifecycle-management permissions; configure this rule separately in the dashboard. See [Backblaze lifecycle rules](https://www.backblaze.com/docs/en/cloud-storage-lifecycle-rules).
 
 ## Live-test gate — not yet cleared
 
