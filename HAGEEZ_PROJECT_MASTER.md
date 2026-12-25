@@ -516,3 +516,14 @@ This section supersedes earlier status statements in Sections 2, 12, 15, 16, and
 - A 30-minute deletion lease reduces concurrent duplicate claims, but an exceptionally slow provider cleanup exceeding the lease remains a theoretical concurrency edge case; consider claim-token/renewal hardening before relying on the deletion path for large version histories.
 - Before calling the native CMS complete, obtain explicit authorization for production steps, verify provider permissions, review/apply the deletion migration to the correct Supabase project, deploy via Cloudflare (never Vercel), and complete live upload/read/delete/reconciliation and public-route acceptance tests.
 - Do not merge PR #36, apply production SQL, modify secrets, or deploy without explicit user authorization.
+
+
+## 19. PR #36 merge and production rollout — 2026-12-26
+
+- PR #36 is merged into `main`: https://github.com/beteh2121-prog/hageez/pull/36
+- Squash merge commit: `0d2f32b7bc32f6b7916ee315ef0ee819921fa49e`; merged 2026-12-25 22:21 UTC.
+- The exact PR head `a72cba085349e2d7766967bb84803f6bb5f0db98` passed all five CI jobs in run #359 (ID `51855584412`): isolated B2 diagnostic Worker build, Blog CMS RLS tests, lint/TypeScript, unit tests, and production Worker build verification.
+- Production Supabase project `ppyvxclxdyyvtrmeklqq` has the additive migration `20261225221304_blog_media_b2_deletion` applied and verified. It adds the deletion lifecycle RPCs and article/revision reference guards.
+- Post-merge main-branch CI run #51856710076 and Cloudflare deployment run #51856710045 were triggered on the merge commit. At the time of this update, both were still in progress; do not treat the deployment as complete until the Cloudflare run succeeds.
+- B2 provider app-key capabilities and Cloudflare B2 secret configuration have not been independently inspected. No live B2 upload, public image read, version deletion, failover, or reconciliation test has yet been verified. Do not call the media workflow production-accepted until these tests pass.
+- External Sanity provider account deletion remains unverified; only repository integration removal is confirmed.
