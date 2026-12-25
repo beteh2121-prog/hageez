@@ -843,3 +843,15 @@ Official Backblaze references reviewed:
 - Pushed these additive commits onto the existing PR #31 feature branch. PR #31 remains open, draft, and unmerged. The updated head is `eee94e6c0f2966342008531740907bb2a8719cfd`.
 - No workflow was dispatched, no Cloudflare deployment or secret mutation was performed, no live B2 request was made, and no production configuration was changed. CI status for the new head must be checked before treating the changes as verified.
 - The user's local stash was not accessed or modified.
+
+
+## 39. Diagnostic deployment security refinement and dispatch constraint — 2026-12-25
+
+- Refined `.github/workflows/deploy-b2-smoke-test.yml` so GitHub Actions uses only the existing `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. B2 application credentials and the diagnostic bearer token are not copied into GitHub Actions secrets; they belong only in the isolated diagnostic Worker's Cloudflare secret bindings.
+- The workflow deploys the diagnostic Worker with its dedicated config and leaves it inert. It does not set `B2_SMOKE_TEST_ENABLED` or bind B2 credentials.
+- Updated `docs/b2-smoke-test.md` to document the exact secret placement and the outstanding cleanup requirements.
+- GitHub's `workflow_dispatch` trigger is available only for a workflow file present on the repository's default branch. This workflow currently exists only in PR #31. Merging PR #31 would trigger the existing production deploy workflow on push to `main`; therefore do not merge PR #31 just to expose the diagnostic workflow. A safe way to publish/dispatch it without production deployment must be established first.
+- PR #31 remains open, draft, and unmerged. No workflow dispatch, Cloudflare deployment, Worker secret mutation, B2 request, or production change has occurred.
+- The diagnostic Worker remains fail-closed until exact B2 object-version cleanup and a safe lifecycle/reconciliation strategy are implemented and verified. Do not enable writes yet.
+- CI for the preceding commit was still running at this update. Recheck the latest run on the current PR head before treating the final refinements as verified.
+- The user's local stash remains untouched.
