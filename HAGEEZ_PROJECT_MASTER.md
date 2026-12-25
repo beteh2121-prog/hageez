@@ -614,3 +614,12 @@ Official Backblaze references reviewed:
 - The new unit tests check request construction and signature-header structure; they are **not** an official AWS Signature Version 4 known-answer test vector and do not prove that Backblaze accepts the signature. A known-vector test and live B2 test remain required.
 - Re-check the latest PR head's GitHub Actions after these commits. Do not infer CI success from the previous head's successful run.
 - No B2 credentials, buckets, Cloudflare secrets, Supabase SQL, production database, or deployment were changed.
+
+
+## 22. PR #31 SigV4 canonical URI and deterministic signature review — 2026-12-25
+
+- Reviewed the request-signing implementation against AWS's official S3 Signature V4 documentation and Backblaze's S3-compatible API documentation.
+- Found a canonical URI edge case: JavaScript `encodeURIComponent` leaves `!`, `'`, `(`, `)`, and `*` unescaped, while AWS SigV4 requires RFC 3986 encoding of these characters. The B2 adapter now percent-encodes those characters in each object-key path segment while preserving slash separators.
+- Added an exact deterministic signature assertion for a fixed timestamp, payload, B2-style region/host, and object key containing reserved punctuation. The expected signature was independently calculated from the SigV4 HMAC-SHA256 steps; this is a reproducible known-answer fixture for this exact request shape, not Backblaze's live acceptance test.
+- AWS documents the canonical request format, URI-encoding rules, and a published signature test suite. Backblaze confirms its S3-compatible API requires SigV4 and uses regional endpoints. References: https://docs.aws.amazon.com/AmazonS3/latest/developerguide/sig-v4-header-based-auth.html and https://www.backblaze.com/apidocs/introduction-to-the-s3-compatible-api
+- This change remains PR-branch-only. Re-check all CI jobs on the new head. It still does not prove a live B2 PUT/GET or account failover.
