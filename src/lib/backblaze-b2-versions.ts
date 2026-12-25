@@ -13,35 +13,76 @@ interface VersionPage {
 }
 
 function decodeXml(value: string): string {
-  return value.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (entity, token: string) => {
-    if (token === 'amp') return '&';
-    if (token === 'lt') return '<';
-    if (token === 'gt') return '>';
-    if (token === 'quot') return '"';
-    if (token === 'apos') return "'";
-    if (token.startsWith('#x')) return String.fromCodePoint(Number.parseInt(token.slice(2), 16));
-    if (token.startsWith('#')) return String.fromCodePoint(Number.parseInt(token.slice(1), 10));
-    return entity;
+  // Reject malformed or unknown entities instead of silently changing a key.
+  if (/&(?!(?:#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);)/i.test(value)) {
+    throw new Error('B2 version listing contains malformed XML entities.');
+  }
+
+  return value.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (_entity, token: string) => {
+    const normalized = token.toLowerCase();
+    if (normalized === 'amp') return '&';
+    if (normalized === 'lt') return '<';
+    if (normalized === 'gt') return '>';
+    if (normalized === 'quot') return '"';
+    if (normalized === 'apos') return "'";
+    const codePoint = normalized.startsWith('#x')
+      ? Number.parseInt(normalized.slice(2), 16)
+      : Number.parseInt(normalized.slice(1), 10);
+    if (
+      !Number.isInteger(codePoint) ||
+      codePoint < 0 ||
+      codePoint > 0x10ffff ||
+      (codePoint >= 0xd800 && codePoint <= 0xdfff)
+    ) {
+      throw new Error('B2 version listing contains an invalid XML character reference.');
+    }
+    return String.fromCodePoint(codePoint);
   });
 }
 
 function tagValue(xml: string, tag: string): string | null {
-  const match = xml.match(new RegExp('<' + tag + '>([\\s\\S]*?)</' + tag + '>'));
-  return match?.[1] !== undefined ? decodeXml(match[1]) : null;
+  const matches = [...xml.matchAll(new RegExp('<' + tag + '>([\\s\\S]*?)</' + tag + '>', 'g'))];
+  if (matches.length > 1) throw new Error('B2 version listing contains duplicate XML fields.');
+  const value = matches[0]?.[1];
+  return value !== undefined ? decodeXml(value) : null;
 }
 
 function parseVersionPage(xml: string, expectedKey: string): VersionPage {
-  const versions: ObjectVersion[] = [];
-  const entries = xml.match(/<(?:Version|DeleteMarker)>[\s\S]*?<\/(?:Version|DeleteMarker)>/g) ?? [];
-  for (const entry of entries) {
+  if (
+    !/<ListVersionsResult(?:\\s[^>]*)?>/.test(xml) ||
+    !/<\\/ListVersionsResult>/.test(xml)
+  ) {
+    throw new Error('B2 returned an invalid version-listing document.');
+  }
+
+  const truncatedValue = tagValue(xml, 'IsTruncated');
+  if (truncatedValue !== 'true' && truncatedValue !== 'false') {
+    throw new Error('B2 version listing omitted a valid IsTruncated field.');
+  }
+
+  const entries: ObjectVersion[] = [];
+  const entryPattern = /<(Version|DeleteMarker)>([\\s\\S]*?)<\\/\\1>/g;
+  const matches = [...xml.matchAll(entryPattern)];
+  const openingTags = xml.match(/<(?:Version|DeleteMarker)>/g) ?? [];
+  const closingTags = xml.match(/<\\/(?:Version|DeleteMarker)>/g) ?? [];
+  if (openingTags.length !== matches.length || closingTags.length !== matches.length) {
+    throw new Error('B2 version listing contains an incomplete version entry.');
+  }
+
+  for (const match of matches) {
+    const entry = match[2];
+    if (entry === undefined) throw new Error('B2 version listing contains an invalid version entry.');
     const key = tagValue(entry, 'Key');
     const versionId = tagValue(entry, 'VersionId');
-    if (key === expectedKey && versionId !== null) versions.push({ key, versionId });
+    if (!key || !versionId) {
+      throw new Error('B2 version listing contains a version without a key or version ID.');
+    }
+    if (key === expectedKey) entries.push({ key, versionId });
   }
-  const truncated = tagValue(xml, 'IsTruncated') === 'true';
+
   return {
-    versions,
-    truncated,
+    versions: entries,
+    truncated: truncatedValue === 'true',
     nextKeyMarker: tagValue(xml, 'NextKeyMarker'),
     nextVersionIdMarker: tagValue(xml, 'NextVersionIdMarker'),
   };
