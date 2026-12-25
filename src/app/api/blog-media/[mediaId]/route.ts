@@ -35,24 +35,9 @@ export async function GET(
     return new Response('Not found', { status: 404 });
   }
 
-  // Media IDs are immutable UUIDs. Cache hits can be served without a
-  // Supabase round trip; the short edge TTL bounds stale media after deletion.
-  const cacheUrl = new URL(request.url);
-  cacheUrl.search = '';
-  cacheUrl.hash = '';
-  const cacheKey = new Request(cacheUrl.toString(), { method: 'GET' });
-  const cache = (globalThis as unknown as { caches?: { default?: EdgeCache } }).caches?.default;
-
-  if (cache) {
-    try {
-      const cached = await cache.match(cacheKey);
-      if (cached) return cached;
-    } catch {
-      // Continue to the authoritative metadata lookup if cache is unavailable.
-    }
-  }
-
   const service = createServiceClient();
+  // Always consult the authoritative registry before serving cache. This
+  // prevents a cached image from surviving deletion in another edge location.
   const { data: media, error: mediaError } = await service
     .from('blog_media')
     .select('id, object_key, mime_type, storage_account_id, upload_status')
@@ -68,6 +53,21 @@ export async function GET(
   const mediaRecord = media as MediaRecord;
   if (!mediaRecord.storage_account_id) {
     return new Response('Not found', { status: 404 });
+  }
+
+  const cacheUrl = new URL(request.url);
+  cacheUrl.search = '';
+  cacheUrl.hash = '';
+  const cacheKey = new Request(cacheUrl.toString(), { method: 'GET' });
+  const cache = (globalThis as unknown as { caches?: { default?: EdgeCache } }).caches?.default;
+
+  if (cache) {
+    try {
+      const cached = await cache.match(cacheKey);
+      if (cached) return cached;
+    } catch {
+      // Continue to the authoritative B2 read if cache is unavailable.
+    }
   }
 
   const { data: accountData, error: accountError } = await service
