@@ -65,6 +65,19 @@ begin
     raise exception 'unreferenced media was not moved into deleting state';
   end if;
 
+  -- A second request cannot acquire the same active deletion lease.
+  if exists (select 1 from public.begin_blog_media_deletion(media_id)) then
+    raise exception 'a concurrent deletion request acquired an active lease';
+  end if;
+
+  -- An abandoned claim becomes retryable after its lease expires.
+  update public.blog_media
+    set reconciliation_started_at = now() - interval '6 minutes'
+    where id = media_id;
+  if not exists (select 1 from public.begin_blog_media_deletion(media_id)) then
+    raise exception 'an expired deletion lease could not be reclaimed';
+  end if;
+
   -- A new article/revision cannot race a deletion after the deletion lease.
   begin
     insert into public.blog_posts (title, slug, featured_image_url)
