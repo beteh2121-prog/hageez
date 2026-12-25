@@ -171,6 +171,47 @@ begin
   update public.blog_media_storage_accounts
     set used_bytes = used_bytes - 12
     where alias = ''primary'' and used_bytes >= 12;
+
+  -- A confirmed-absent object may be released after its row is leased as
+  -- reconciling; this exercises the 404 recovery branch's SQL transition.
+  select r.media_id into reconciliation_media_id
+  from public.reserve_blog_media_upload(
+    ''reconcile-absent.jpg'', ''image/jpeg'', 7,
+    ''00000000-0000-0000-0000-000000000002'', ''{}''::uuid[]
+  ) as r;
+
+  update public.blog_media
+    set created_at = now() - interval ''1 hour''
+    where id = reconciliation_media_id;
+
+  perform c.media_id
+  from public.claim_blog_media_upload_reconciliation(900, 25) as c
+  where c.media_id = reconciliation_media_id;
+
+  if not exists (
+    select 1 from public.blog_media
+    where id = reconciliation_media_id and upload_status = ''reconciling''
+  ) then
+    raise exception ''stale absent-object fixture was not claimed for reconciliation'';
+  end if;
+
+  if not public.cancel_blog_media_upload(reconciliation_media_id) then
+    raise exception ''reconciling upload reservation could not be released after confirmed absence'';
+  end if;
+
+  if exists (select 1 from public.blog_media where id = reconciliation_media_id) then
+    raise exception ''cancelled reconciling media row should be removed'';
+  end if;
+
+  if public.cancel_blog_media_upload(reconciliation_media_id) then
+    raise exception ''reconciling reservation must not be released twice'';
+  end if;
+
+  select used_bytes into first_used
+  from public.blog_media_storage_accounts where alias = ''primary'';
+  if first_used <> 0 then
+    raise exception ''reconciling cancellation did not release exactly its reservation'';
+  end if;
 end;
 ';
 reset role;
