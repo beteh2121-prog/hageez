@@ -551,3 +551,14 @@ Official Backblaze references reviewed:
 - The SQL test now checks account-table access while running as anon/authenticated and tests capacity allocation while running as service_role. The earlier CI failure on the previous head showed that the new table was still readable by anon; the latest migration revision adds an explicit `REVOKE ALL PRIVILEGES ON TABLE ...`. This fix is not yet confirmed by a completed CI run.
 - The latest checked PR head before this addendum was `36d7ad25bc353a0918a8d71f6430ee5ea264c6b7`; PR #31 was reported mergeable and still draft/open. Latest CI run observed for that head: run `51789300640`, queued/in progress at the time of this update.
 - A previous CI run on head `5d032223ad2e85731368d70e441340f40812eb09` passed lint and TypeScript after the Web Crypto/Fetch ArrayBuffer typing fix, but its SQL test failed on an earlier malformed migration version. Do not treat the PR as green until the latest head completes all CI jobs.
+
+
+### Verification update — 2026-12-25 13:18
+
+- Fixed the CI privilege assertion test: the earlier test used a constant `1 / 0` expression inside a SQL `CASE`, which PostgreSQL can constant-fold during planning. It did not prove that anonymous access was actually granted. The replacement uses PL/pgSQL role-context assertions and avoids that false failure.
+- On PR head `b3ae758206bdbe817d87c7b82a3e1efab0d2ec2e`, GitHub Actions run `51790977205` has passed:
+  - Blog CMS RLS tests, including B2 account metadata privilege checks and primary/secondary allocation/capacity reservation tests.
+  - ESLint.
+  - TypeScript `tsc --noEmit`.
+- At the time of this update, Unit tests were still running through dependency installation; build verification had not yet started. Do not call the entire CI pipeline green until every job completes successfully on the latest PR head.
+- After that run began, the B2 setup guide was clarified: Backblaze's free storage allowance is account-level, not per bucket. To make HaGeez's per-bucket ledger a safe approximation, dedicate each B2 account to HaGeez and use one registered bucket in that account; do not add untracked files/buckets to the same account. This documentation-only change is commit `e01b8de9a11448faeed5e13252a0af306f6a2ef8`; verify CI for this newer head too.
