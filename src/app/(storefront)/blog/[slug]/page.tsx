@@ -11,7 +11,7 @@ import { createPortableTextComponents } from '@/features/blog/components/Portabl
 import ReadingProgress from '@/features/blog/components/ReadingProgress';
 import TableOfContents from '@/features/blog/components/TableOfContents';
 import { formatDate } from '@/lib/utils/formatDate';
-import type { KdpBook } from '@/types';
+import type { BlogPost, KdpBook } from '@/types';
 
 export const revalidate = 600;
 
@@ -21,7 +21,7 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  let post = null;
+  let post: BlogPost | null = null;
   try {
     post = await getNativeBlogPostBySlug(params.slug);
   } catch {
