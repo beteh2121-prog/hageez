@@ -10,7 +10,7 @@ import {
 const account: B2StorageAccount = {
   id: '00000000-0000-4000-8000-000000000001',
   alias: 'smoke',
-  bucket_name: 'hageez-primary-media',
+  bucket_name: 'hageez-blog-media-primary',
   endpoint_url: 'https://s3.us-east-005.backblazeb2.com',
   region: 'us-east-005',
 };
@@ -101,7 +101,7 @@ describe('Backblaze B2 request preparation', () => {
     const headers = new Headers(requestInit.headers);
 
     expect(requestUrl.hostname).toBe('s3.us-east-005.backblazeb2.com');
-    expect(requestUrl.pathname).toBe('/hageez-primary-media/blog/test%20image%21%27%28%29%2A%3F.jpg');
+    expect(requestUrl.pathname).toBe('/hageez-blog-media-primary/blog/test%20image%21%27%28%29%2A%3F.jpg');
     expect(headers.get('X-Amz-Date')).toBe('20261225T102030Z');
     expect(headers.get('X-Amz-Content-Sha256'))
       .toBe('2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824');
@@ -136,7 +136,7 @@ describe('Backblaze B2 request preparation', () => {
     );
     const [listUrl, listInit] = fetchMock.mock.calls[0] as unknown as [URL, RequestInit];
     expect(listInit.method).toBe('GET');
-    expect(listUrl.pathname).toBe('/hageez-primary-media/');
+    expect(listUrl.pathname).toBe('/hageez-blog-media-primary/');
     expect(listUrl.search).toBe('?max-keys=1000&prefix=hageez-smoke-tests%2F123.txt&versions=null');
     expect(new Headers(listInit.headers).get('Authorization')).toContain('Credential=smoke-key-id/');
 
@@ -151,7 +151,7 @@ describe('Backblaze B2 request preparation', () => {
     );
     const [deleteUrl, deleteInit] = fetchMock.mock.calls[1] as unknown as [URL, RequestInit];
     expect(deleteInit.method).toBe('DELETE');
-    expect(deleteUrl.pathname).toBe('/hageez-primary-media/hageez-smoke-tests/123.txt');
+    expect(deleteUrl.pathname).toBe('/hageez-blog-media-primary/hageez-smoke-tests/123.txt');
     expect(deleteUrl.search).toBe('?versionId=4_version-id_example');
     expect(new Headers(deleteInit.headers).get('Authorization')).toContain('Credential=smoke-key-id/');
   });
