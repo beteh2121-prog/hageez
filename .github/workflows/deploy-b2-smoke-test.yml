@@ -1,0 +1,78 @@
+name: Deploy isolated B2 diagnostic Worker
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_deploy:
+        description: Type the exact diagnostic Worker name to authorize this deployment
+        required: true
+        type: choice
+        options:
+          - NO
+          - DEPLOY hageez-b2-smoke-test
+        default: NO
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hageez-b2-smoke-test-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy-diagnostic:
+    if: ${{ inputs.confirm_deploy == 'DEPLOY hageez-b2-smoke-test' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the selected commit
+        uses: actions/checkout@v4
+
+      - name: Verify isolated configuration and required secrets
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          B2_PRIMARY_KEY_ID: ${{ secrets.B2_PRIMARY_KEY_ID }}
+          B2_PRIMARY_APPLICATION_KEY: ${{ secrets.B2_PRIMARY_APPLICATION_KEY }}
+          B2_SMOKE_TEST_TOKEN: ${{ secrets.B2_SMOKE_TEST_TOKEN }}
+        run: |
+          set -euo pipefail
+          grep -Eq '^  "name": "hageez-b2-smoke-test",' wrangler.b2-smoke-test.jsonc
+          test -n "${CLOUDFLARE_API_TOKEN}"
+          test -n "${CLOUDFLARE_ACCOUNT_ID}"
+          test -n "${B2_PRIMARY_KEY_ID}"
+          test -n "${B2_PRIMARY_APPLICATION_KEY}"
+          test -n "${B2_SMOKE_TEST_TOKEN}"
+          echo "Isolated Worker configuration and required secret presence verified."
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Deploy only the isolated diagnostic Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy --config wrangler.b2-smoke-test.jsonc
+
+      - name: Bind primary B2 credentials to the isolated Worker
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          B2_PRIMARY_KEY_ID: ${{ secrets.B2_PRIMARY_KEY_ID }}
+          B2_PRIMARY_APPLICATION_KEY: ${{ secrets.B2_PRIMARY_APPLICATION_KEY }}
+          B2_SMOKE_TEST_TOKEN: ${{ secrets.B2_SMOKE_TEST_TOKEN }}
+        run: |
+          set -euo pipefail
+          printf '%s' "${B2_PRIMARY_KEY_ID}" | npx wrangler secret put B2_PRIMARY_KEY_ID --config wrangler.b2-smoke-test.jsonc
+          printf '%s' "${B2_PRIMARY_APPLICATION_KEY}" | npx wrangler secret put B2_PRIMARY_APPLICATION_KEY --config wrangler.b2-smoke-test.jsonc
+          printf '%s' "${B2_SMOKE_TEST_TOKEN}" | npx wrangler secret put B2_SMOKE_TEST_TOKEN --config wrangler.b2-smoke-test.jsonc
+          echo "B2 credentials and the distinct diagnostic token were bound. The diagnostic remains disabled until B2_SMOKE_TEST_ENABLED is explicitly set to true after cleanup safeguards are in place."
