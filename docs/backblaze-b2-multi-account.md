@@ -12,7 +12,7 @@ This document describes the proposed B2 setup for HaGeez. It does not authorize 
   - `B2_<ALIAS>_APPLICATION_KEY`
 - The Worker signs S3-compatible requests with AWS Signature Version 4 and performs uploads/downloads directly against the account's regional B2 endpoint.
 - Every media item stores its own `storage_account_id` and object key. Its public HaGeez URL is stable: `/api/blog-media/<media-uuid>`.
-- Image reads check Cloudflare's edge cache first. A cache miss checks the Supabase media registry and retrieves the object from its original B2 account.
+- The image route currently attempts Cloudflare's `caches.default` Cache API before checking the Supabase media registry. **Do not assume this provides caching on the current `workers.dev` deployment:** Cloudflare documents functional Cache API operations for custom domains, while the recorded HaGeez Worker URL is a `workers.dev` hostname. The route still works without a cache hit, but edge-cache performance is not verified. See the cache limitation below.
 - No public B2 bucket is required. B2 credentials are never stored in Supabase, source control, or browser code.
 
 ## Adding a B2 account
@@ -70,7 +70,7 @@ Backblaze's Storage Usage API is not a general solution for this application: it
 - Adding a new account requires a private bucket, a bucket-restricted application key, two Cloudflare secrets, and one Supabase account row. It does not require a code change.
 - Existing images remain attached to the account recorded in their media row; adding another account does not move old files.
 - The image delivery URL is independent of B2 account names, buckets, and regions.
-- Cache-first delivery avoids a Supabase lookup on edge cache hits. The current edge cache TTL is one hour; a deleted image can remain cached until that TTL expires.
+- The current route sets `Cache-Control: public, max-age=300, s-maxage=3600` and attempts `caches.default`. This does not establish that edge caching is active on the current `workers.dev` hostname. Cloudflare's newer Workers Cache supports `workers.dev`, but enabling it makes cached hits count as normal Worker requests; the account's billing plan and usage must be checked before enabling it. Do not change the Worker compatibility date or Wrangler version just to turn this on without a separate review. If Workers Cache is later enabled, define and test an explicit cache invalidation policy before production.
 - A full media deletion/library workflow is not included in this first B2 implementation. Do not manually delete B2 objects while HaGeez still references them.
 - The database ledger only tracks HaGeez-managed objects. It is not a substitute for monitoring the B2 console. A pending upload after an ambiguous provider response holds its reserved bytes until it is manually reconciled.
 - B2 buckets are versioned by default. A simple S3 `DELETE` can create a delete marker while older versions remain stored, so this first implementation deliberately does not claim that deleting a media row reclaims B2 bytes. A proper deletion workflow must account for object versions before reducing the ledger.
@@ -84,3 +84,11 @@ Backblaze's Storage Usage API is not a general solution for this application: it
 4. Confirm that a failed or ambiguous upload does not silently reduce the capacity ledger.
 5. Verify the actual Cloudflare Worker response and cache behavior.
 6. Do not merge or deploy until the tests pass and the user approves.
+
+
+## Cache verification note — 2026-12-25
+
+- Source inspection confirms the current HaGeez Worker config has no `cache.enabled` setting and its recorded public URL is `https://ethio-orthodox-store.beteh2121.workers.dev`.
+- The media route's `caches.default` code is best-effort and catches cache errors, so an unavailable cache does not block image delivery. However, Cloudflare's Cache API documentation says functional operations are available on custom domains; do not claim that the current `workers.dev` deployment is benefiting from this cache.
+- Cloudflare's newer Workers Cache is designed to work on `workers.dev` and caches before Worker execution, but it charges each incoming request at the normal Workers request rate even on cache hits. Cloudflare documents 100,000 requests/day on Workers Free and Error 1027 when the daily limit is exceeded. The connected account's actual plan/usage is not verified, so this feature remains disabled pending a billing-safety check.
+- No cache configuration, Worker compatibility date, Wrangler version, or production deployment was changed during this review.
