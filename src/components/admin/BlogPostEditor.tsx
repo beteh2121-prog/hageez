@@ -2,11 +2,12 @@
 
 import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Save, Send, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Save, Send, AlertCircle, Eye } from 'lucide-react';
 import Breadcrumb from '@/components/admin/Breadcrumb';
 import { createClient } from '@/lib/supabase/client';
 import { inputClass } from '@/components/admin/forms/FormField';
 import BlogContentEditor from '@/components/admin/BlogContentEditor';
+import BlogPostPreview from '@/components/admin/BlogPostPreview';
 
 type ExistingPost = {
   id: string;
@@ -46,6 +47,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [slugTouched, setSlugTouched] = useState(Boolean(postId));
+  const [previewing, setPreviewing] = useState(false);
 
   const breadcrumb = [{ label: 'Blog & Editorial', href: '/admin/blog' }, { label: postId ? 'Edit Article' : 'New Article' }];
 
@@ -238,6 +240,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
     const nextStatus = publish ? 'published' : status === 'published' ? 'published' : 'draft';
     setStatus(nextStatus);
     if (publish) setPublishedAt(now);
+    if (publish) setPreviewing(false);
     setNotice(publish ? 'Article published.' : nextStatus === 'published' ? 'Published article updated.' : 'Draft saved.');
     if (!postId && savedId) {
       window.location.assign(`/admin/blog/${savedId}`);
@@ -245,6 +248,22 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
   }
 
   if (loading) return <div className="py-12 text-center text-charcoal/50">Loading article…</div>;
+
+  if (previewing) {
+    return (
+      <BlogPostPreview
+        title={title}
+        excerpt={excerpt}
+        content={content}
+        author={authors.find((author) => author.id === authorId)?.display_name ?? ''}
+        category={categories.find((category) => category.id === categoryId)?.name ?? ''}
+        tags={tags.filter((tag) => selectedTagIds.includes(tag.id)).map((tag) => tag.name)}
+        onBack={() => setPreviewing(false)}
+        onPublish={() => void handleSubmit({ preventDefault: () => undefined } as FormEvent<HTMLFormElement>, true)}
+        publishing={saving}
+      />
+    );
+  }
 
   return (
     <div>
@@ -266,7 +285,14 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
       )}
       {notice && <p role="status" className="mb-4 rounded-brand border border-green-200 bg-green-50 p-3 text-sm text-green-800">{notice}</p>}
 
-      <form onSubmit={(event) => void handleSubmit(event, false)} className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
+      <form onSubmit={(event) => {
+        if (status === 'published') {
+          event.preventDefault();
+          setPreviewing(true);
+          return;
+        }
+        void handleSubmit(event, false);
+      }} className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="space-y-5">
           <section className="rounded-brand-md border border-gold/10 bg-white p-5 shadow-gold-sm">
             <label className="text-sm font-medium text-charcoal/70" htmlFor="post-title">Article title</label>
@@ -323,15 +349,13 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
             <h2 className="font-serif text-lg text-brown">Publish</h2>
             <p className="mt-2 text-xs text-charcoal/50">Current status: <strong className="capitalize">{status}</strong></p>
             <button type="submit" disabled={saving} className="btn-secondary mt-4 inline-flex w-full items-center justify-center gap-2 disabled:opacity-50">
-              <Save className="h-4 w-4" /> {saving ? 'Saving…' : status === 'published' ? 'Save changes' : 'Save draft'}
+              <Save className="h-4 w-4" /> {saving ? 'Saving…' : status === 'published' ? 'Preview changes' : 'Save draft'}
             </button>
             <button type="button" disabled={saving} onClick={(event) => {
               const form = event.currentTarget.form;
-              if (form?.reportValidity()) {
-                void handleSubmit({ preventDefault: () => undefined } as FormEvent<HTMLFormElement>, true);
-              }
+              if (form?.reportValidity()) setPreviewing(true);
             }} className="btn-primary mt-2 inline-flex w-full items-center justify-center gap-2 disabled:opacity-50">
-              <Send className="h-4 w-4" /> Publish now
+              <Eye className="h-4 w-4" /> Review before publishing
             </button>
           </section>
 
