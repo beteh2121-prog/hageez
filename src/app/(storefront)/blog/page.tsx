@@ -33,16 +33,7 @@ export default async function BlogPage() {
         <div className="rounded-brand-md border border-gold/10 bg-cream-dark/40 p-6 text-center">
           <p className="font-serif text-lg text-brown">Blog posts coming soon</p>
           <p className="mt-2 text-sm text-charcoal/55">
-            Create your first post in{' '}
-            <a
-              href="/admin/blog/new"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-gold hover:underline"
-            >
-              the HaGeez Blog CMS
-            </a>
-            {' '}and it will appear here automatically.
+            New articles will appear here soon.
           </p>
         </div>
       )}
