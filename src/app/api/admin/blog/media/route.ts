@@ -221,18 +221,10 @@ export async function POST(request: NextRequest) {
       .maybeSingle();
 
     if (finalizeError || !finalized) {
-      // Attempt cleanup. If B2 cannot confirm deletion, retain the reservation
-      // and pending row so the usage ledger cannot silently under-count bytes.
-      try {
-        const deletion = await b2Request(env, account, 'DELETE', reservation.object_key);
-        if (deletion.ok || deletion.status === 404) {
-          await cancelReservation(reservation.media_id);
-        }
-      } catch {
-        // Leave the pending row and reserved bytes for manual reconciliation.
-      }
+      // B2 buckets retain object versions by default. Do not treat a delete
+      // marker as reclaimed storage; keep the reservation for reconciliation.
       return NextResponse.json(
-        { error: 'The image was stored, but its HaGeez media record could not be finalized.' },
+        { error: 'The image was stored, but its HaGeez media record could not be finalized. Its capacity remains reserved for review.' },
         { status: 500 }
       );
     }
