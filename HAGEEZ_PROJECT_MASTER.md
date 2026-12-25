@@ -486,3 +486,33 @@ Apply this decision standard in future sessions, even if conversation context is
 - Production Supabase project `ppyvxclxdyyvtrmeklqq` has the native blog schema/migrations. The isolated blog CMS RLS CI test passed on the latest run before the last docs update.
 - The native admin editor currently supports article text/Portable Text blocks, authors, categories, tags, publishing status, and SEO fields. A complete B2 featured-image upload/media lifecycle is not yet verified; do not call the CMS fully complete until this is implemented and tested.
 - Do not merge unrelated PRs #31 or #33. The external Sanity provider project has not been deleted; the user confirmed it has no content, but account-level deletion requires provider access.
+
+
+## 18. Native CMS and B2 media status — verified 2026-12-26 (latest)
+
+This section supersedes earlier status statements in Sections 2, 12, 15, 16, and 17 where they conflict with the verified state below.
+
+### Native CMS / Sanity
+- PR #35 is merged at `f6f277e4e26baaba9a522a81e68f19a1e98b8f84`.
+- Main CI run #323 passed all five jobs and Cloudflare production deployment run #97 succeeded.
+- Public blog listing/article routes now use Supabase; Sanity Studio configuration, schemas, workflows, runtime integration and direct dependencies were removed from the repository.
+- User confirmed Sanity contained no content, so no content migration was required.
+- External Sanity account/project deletion is not verified and has not been performed; provider account access is unavailable here.
+- Production route-level rendering and the live editor workflow have not been independently acceptance-tested. A successful Worker deployment is not proof of route correctness.
+
+### Backblaze B2 media integration / PR #36
+- PR #36: https://github.com/beteh2121-prog/hageez/pull/36
+- Branch: `feat/native-cms-b2-media`; latest head: `1e501efd1f80b84fe87a1bf46825ad00c310e73d`.
+- PR remains **open, draft, unmerged, and undeployed**. It is mergeable, but must not be merged or deployed without the user's explicit authorization.
+- CI run #356 (ID `51854193535`) completed successfully on the exact latest head. All five jobs passed: lint/TypeScript, isolated B2 diagnostic Worker build, Blog CMS RLS tests, unit tests, and production Worker build verification.
+- The PR includes multi-account B2 signing, authenticated image uploads, media delivery, interrupted-upload reconciliation, editor image insertion, reference-aware deletion, exact B2 object-version/delete-marker cleanup, 30-minute exclusive deletion leases, tombstones, exactly-once storage-ledger finalization, and fail-closed XML parsing.
+- PR description was updated after CI to record the exact-head green result and remaining production gates.
+
+### Production gates still outstanding
+- No live B2 upload/read/delete or failover/reconciliation test has been performed. B2 provider-side access is not connected, so app-key capabilities and Worker secrets cannot be independently inspected.
+- Required B2 app-key capabilities documented for this workflow: `readFiles`, `writeFiles`, `deleteFiles`, and `listAllBucketNames`. Do not request or expose secret values.
+- The new deletion migration `supabase/sql/blog_media_b2_deletion.sql` is present in PR #36 and covered by isolated CI tests only; it has **not** been applied to production Supabase.
+- No production Supabase schema, Cloudflare secrets, B2 objects, or Cloudflare deployment were changed by PR #36 work.
+- A 30-minute deletion lease reduces concurrent duplicate claims, but an exceptionally slow provider cleanup exceeding the lease remains a theoretical concurrency edge case; consider claim-token/renewal hardening before relying on the deletion path for large version histories.
+- Before calling the native CMS complete, obtain explicit authorization for production steps, verify provider permissions, review/apply the deletion migration to the correct Supabase project, deploy via Cloudflare (never Vercel), and complete live upload/read/delete/reconciliation and public-route acceptance tests.
+- Do not merge PR #36, apply production SQL, modify secrets, or deploy without explicit user authorization.
