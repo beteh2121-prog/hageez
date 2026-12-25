@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { ArrowLeft, Clock, Tag } from 'lucide-react';
 import { PortableText } from '@portabletext/react';
 import { getNativeBlogPostBySlug, getNativeBlogPosts } from '@/lib/blog/native';
-import { createClient } from '@/lib/supabase/server';
+import { createStaticClient } from '@/lib/supabase/static';
 import { asPortableTextBlocks } from '@/lib/blog/portableText';
 import { createPortableTextComponents } from '@/features/blog/components/PortableTextComponents';
 import ReadingProgress from '@/features/blog/components/ReadingProgress';
@@ -60,7 +60,7 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
   let bookMap: Record<string, KdpBook> = {};
 
   if (asins.length > 0) {
-    const supabase = await createClient();
+    const supabase = createStaticClient();
     const { data: books } = await supabase.from('kdp_books').select('*').in('asin', asins);
     bookMap = Object.fromEntries((books ?? []).map((book) => [book.asin, book as KdpBook]));
   }
