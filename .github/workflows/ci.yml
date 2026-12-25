@@ -93,3 +93,16 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d hageez_test -v ON_ERROR_STOP=1 -f supabase/tests/blog_cms_rls.sql
+
+  b2-smoke-worker-build:
+    name: Isolated B2 diagnostic Worker build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - name: Build isolated diagnostic Worker without deploying
+        run: npx wrangler deploy --config wrangler.b2-smoke-test.jsonc --dry-run --outdir /tmp/hageez-b2-smoke-test
