@@ -46,16 +46,9 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 export default async function BlogPostPage({ params }: { params: { slug: string } }) {
   let post = null;
   try {
-    post = await getPostBySlug(params.slug);
+    post = await getNativeBlogPostBySlug(params.slug);
   } catch {
     post = null;
-  }
-  if (!post) {
-    try {
-      post = await getNativeBlogPostBySlug(params.slug);
-    } catch {
-      post = null;
-    }
   }
   if (!post) notFound();
 
