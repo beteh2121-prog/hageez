@@ -525,7 +525,17 @@ This section supersedes earlier status statements in Sections 2, 12, 15, 16, and
 - The exact PR head `a72cba085349e2d7766967bb84803f6bb5f0db98` passed all five CI jobs in run #359 (ID `51855584412`): isolated B2 diagnostic Worker build, Blog CMS RLS tests, lint/TypeScript, unit tests, and production Worker build verification.
 - Production Supabase project `ppyvxclxdyyvtrmeklqq` has the additive migration `20261225221304_blog_media_b2_deletion` applied and verified. It adds the deletion lifecycle RPCs and article/revision reference guards.
 - Post-merge Cloudflare deployment run #51856710045 completed successfully on the merge commit; this confirms the Worker deployment action succeeded.
-- Post-merge main-branch CI run #51856710076: lint/TypeScript, isolated B2 diagnostic Worker build, Blog CMS RLS tests, and unit tests passed. The final production build verification was still running at the latest check; wait for its conclusion.
+- Post-merge main-branch CI run #51856710076 (run #360) completed successfully on merge commit `0d2f32b7bc32f6b7916ee315ef0ee819921fa49e`. All five jobs passed, including the final production Cloudflare Worker build verification.
 - Attempts to inspect the live Worker routes through the available web and container network checks were inconclusive because the endpoints could not be reached from those check environments. This is not evidence that the Worker is down; public route rendering remains unverified.
 - B2 provider app-key capabilities and Cloudflare B2 secret configuration have not been independently inspected. No live B2 upload, public image read, version deletion, failover, or reconciliation test has yet been verified. Do not call the media workflow production-accepted until these tests pass.
 - External Sanity provider account deletion remains unverified; only repository integration removal is confirmed.
+
+
+## 20. PR #36 final CI verification — 2026-12-26
+
+- Rechecked main-branch CI run #51856710076 (run #360) against merge commit `0d2f32b7bc32f6b7916ee315ef0ee819921fa49e`; workflow conclusion is `success`.
+- All five jobs completed successfully: lint/TypeScript, isolated B2 diagnostic Worker build, Blog CMS RLS tests, unit tests, and production Worker build verification (`npm ci`, `npm run build`, and Worker artifact verification).
+- This completes automated CI verification for the merged code. It does not prove live B2 credentials/capabilities, upload/read/delete behavior, or route-level rendering.
+- Remaining operational gate: verify the primary B2 application key has `readFiles`, `writeFiles`, `deleteFiles`, and `listAllBucketNames` for the intended bucket, and verify the matching Cloudflare Worker secrets are configured. Do not share secret values in chat.
+- After credentials/capabilities are confirmed, perform controlled acceptance tests using a disposable test image/object only; verify upload, public delivery, exact-version cleanup, and ledger reconciliation without touching real blog media. Multi-account failover remains unverified until a second account and its Worker secrets are configured.
+- Production blog/admin route rendering remains unverified by the available remote checks. External Sanity account deletion also remains unverified; repository integration removal is complete.
