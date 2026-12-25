@@ -7,7 +7,7 @@ import { Clock } from 'lucide-react';
 import type { BlogPost } from '@/types';
 
 interface BlogBrowserProps {
-  posts: SanityPost[];
+  posts: BlogPost[];
 }
 
 export default function BlogBrowser({ posts }: BlogBrowserProps) {
