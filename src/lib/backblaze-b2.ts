@@ -145,7 +145,7 @@ export async function b2Request(
   let headers: Headers;
   try {
     const now = new Date();
-    const amzDate = now.toISOString().replace(/[:-]|\.\\d{3}/g, '');
+    const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
     const dateStamp = amzDate.slice(0, 8);
     const payloadHash = body ? await sha256Hex(body) : EMPTY_SHA256;
     const contentType = mimeType.trim().toLowerCase();
