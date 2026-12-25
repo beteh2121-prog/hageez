@@ -28,7 +28,7 @@
 |---|---|---|
 | Web application | Next.js 14.2.35 (last known version) | Verify `package.json` before changing versions or assumptions. |
 | Database and authentication | Supabase | Correct project reference is listed in Section 3. |
-| Editorial CMS | Native HaGeez Blog CMS on Supabase | PR #35 is merged; main CI and Cloudflare production deployment passed. B2 media integration is being ported in draft PR #36; upload/read/reconciliation are staged, while safe deletion and end-to-end B2 verification remain pending. |
+| Editorial CMS | Native HaGeez Blog CMS on Supabase | PR #35 removes the Sanity application integration and switches public blog reads to Supabase. CI and production deployment verification are pending; B2 media upload is not yet complete. |
 | Merchandise / checkout | Fourthwall | Preserve existing webhook and order integration. |
 | Digital products | Gumroad | Preserve existing integration unless scope explicitly changes. |
 | Hosting / application deployment | Cloudflare Workers using OpenNext/Wrangler | Do not deploy the application to Vercel. |
@@ -42,7 +42,7 @@ The URL is a previously recorded deployment address. Verify it against current C
 
 ### Editorial CMS migration
 
-The user confirmed there is no content in Sanity and authorized replacing it with the native HaGeez Blog CMS. PR #35 is merged. It removes the Studio workflow/configuration, Sanity runtime packages and application integration, and switches public blog routes to Supabase `blog_posts`; the admin editor is under `/admin/blog`. Main CI run #323 passed all five jobs and Cloudflare production deployment run #97 succeeded. Page-level route rendering was not independently verified from the current tool environment. Do not delete the external Sanity provider project without account access. Draft PR #36 ports B2 signing, authenticated image upload, media delivery, reconciliation, editor image insertion, and focused tests onto the native CMS. PR #36 is not merged or deployed. Safe media deletion/version cleanup and reference-aware ledger release are still missing; no live B2 API test has been performed. Keep the CMS marked incomplete until these gaps and production acceptance checks are completed.
+The user confirmed there is no content in Sanity and authorized replacing it with the native HaGeez Blog CMS. PR #35 removes the Studio workflow/configuration, Sanity runtime packages and application integration, and switches public blog routes to Supabase `blog_posts`; the admin editor is under `/admin/blog`. The latest CI build exposed a static-generation cookie-scope issue, now fixed by using the request-independent Supabase anon client for public blog reads. CI is being rerun. Do not delete the external Sanity provider project without account access. The CMS is not fully production-ready until CI, Cloudflare deployment, publishing, and B2 media upload/read/delete behavior are verified.
 
 ---
 
@@ -488,78 +488,44 @@ Apply this decision standard in future sessions, even if conversation context is
 - Do not merge unrelated PRs #31 or #33. The external Sanity provider project has not been deleted; the user confirmed it has no content, but account-level deletion requires provider access.
 
 
-## 19. B2 media lifecycle implementation — 2026-12-26
+## 18. Native CMS and B2 media status — verified 2026-12-26 (latest)
 
-PR #36 remains open, draft, unmerged, and undeployed. Current implementation branch: `feat/native-cms-b2-media`.
+This section supersedes earlier status statements in Sections 2, 12, 15, 16, and 17 where they conflict with the verified state below.
 
-### Changes added during this continuation
-- Added `supabase/sql/blog_media_b2_deletion.sql`:
-  - Extends media states with `deleting` and `deleted`.
-  - Checks current article fields/content and retained revision snapshots before deletion.
-  - Adds row-locking triggers on post content/featured/social image references and revision snapshots. These serialize reference writes against a deletion claim.
-  - Keeps a deleted media tombstone to prevent old IDs/URLs from being reintroduced.
-  - Releases `used_bytes` only in a finalization RPC after provider-side version absence is verified.
-- Added `src/lib/backblaze-b2-versions.ts` to list exact-key object versions/delete markers with pagination, delete each exact version ID, and verify the key has no remaining versions.
-- Added authenticated `POST /api/admin/blog/media/[mediaId]/delete` endpoint. On B2 uncertainty it retains the deleting tombstone and reserved capacity so the request can be retried.
-- Changed public image delivery to check the authoritative Supabase media registry before returning a cache hit. Deleted/tombstoned media therefore cannot be served from a stale local cache entry.
-- Changed upload reconciliation: a HEAD 404 alone no longer releases capacity. It now verifies that List Object Versions returns no versions or delete markers first.
-- Added unit tests for exact-version cleanup and fail-closed provider errors.
-- Added SQL tests for article/revision references, new-reference prevention during deletion, tombstones, and exact-once ledger release. Updated the RLS test entrypoint to actually include the B2 allocation and lifecycle tests.
-- Updated B2 setup documentation with the provider-required application-key capabilities.
+### Native CMS / Sanity
+- PR #35 is merged at `f6f277e4e26baaba9a522a81e68f19a1e98b8f84`.
+- Main CI run #323 passed all five jobs and Cloudflare production deployment run #97 succeeded.
+- Public blog listing/article routes now use Supabase; Sanity Studio configuration, schemas, workflows, runtime integration and direct dependencies were removed from the repository.
+- User confirmed Sanity contained no content, so no content migration was required.
+- External Sanity account/project deletion is not verified and has not been performed; provider account access is unavailable here.
+- Production route-level rendering and the live editor workflow have not been independently acceptance-tested. A successful Worker deployment is not proof of route correctness.
 
-### Verified provider requirements
-Backblaze's current S3-compatible application-key documentation says:
-- `readFiles` is needed for GET/HEAD reads.
-- `writeFiles` is needed for uploads and is also required with `deleteFiles` for permanent deletion of a specific version.
-- `deleteFiles` is needed for permanent version deletion.
-- `listAllBucketNames` is required for List Object Versions even for a bucket-restricted application key.
+### Backblaze B2 media integration / PR #36
+- PR #36: https://github.com/beteh2121-prog/hageez/pull/36
+- Branch: `feat/native-cms-b2-media`; latest head: `1e501efd1f80b84fe87a1bf46825ad00c310e73d`.
+- At the time of this record PR #36 is open and unmerged. The user has now explicitly authorized merge and production rollout; proceed only after resolving branch conflicts and obtaining green CI on the resulting exact head.
+- CI run #356 (ID `51854193535`) completed successfully on the exact latest head. All five jobs passed: lint/TypeScript, isolated B2 diagnostic Worker build, Blog CMS RLS tests, unit tests, and production Worker build verification.
+- The PR includes multi-account B2 signing, authenticated image uploads, media delivery, interrupted-upload reconciliation, editor image insertion, reference-aware deletion, exact B2 object-version/delete-marker cleanup, 30-minute exclusive deletion leases, tombstones, exactly-once storage-ledger finalization, and fail-closed XML parsing.
+- PR description was updated after CI to record the exact-head green result and remaining production gates.
 
-Official references: https://www.backblaze.com/docs/cloud-storage-s3-compatible-app-keys, https://www.backblaze.com/apidocs/s3-list-object-versions, https://www.backblaze.com/apidocs/s3-delete-object.
-
-### Verification and outstanding risks
-- The earlier PR #36 CI run #327 passed lint/typecheck, isolated B2 diagnostic Worker build, B2-related unit tests, and the then-current blog RLS test. Its build verification job was still in progress at last inspection.
-- CI run #339 exposed a test-fixture issue: the isolated service_role lacked explicit INSERT/SELECT/DELETE grants on blog_posts and blog_revisions. The test fixture was corrected in commit 052e96b067ac29b19dd67bc4be9d6dcf029d7538. Follow-up CI run #341 is in progress; its checks must complete before considering the code ready.
-- No live B2 upload/read/delete has been run. B2 credentials and permissions are not inspectable through connected tools.
-- No production database migration was applied for this new deletion SQL file; it is included in the PR and CI harness only. Do not deploy or apply it before CI and review.
-- No Cloudflare secrets were changed and no production deployment was triggered by this work.
-- Cache behavior and route-level production acceptance remain unverified.
-- Keep PR #36 draft until all CI jobs pass and the live provider permission setup is confirmed. Do not merge or deploy without explicit user authorization.
+### Production gates still outstanding
+- No live B2 upload/read/delete or failover/reconciliation test has been performed. B2 provider-side access is not connected, so app-key capabilities and Worker secrets cannot be independently inspected.
+- Required B2 app-key capabilities documented for this workflow: `readFiles`, `writeFiles`, `deleteFiles`, and `listAllBucketNames`. Do not request or expose secret values.
+- The new deletion migration `supabase/sql/blog_media_b2_deletion.sql` is present in PR #36 and covered by isolated CI tests only; it has **not** been applied to production Supabase.
+- No production Supabase schema, Cloudflare secrets, B2 objects, or Cloudflare deployment were changed by PR #36 work.
+- A 30-minute deletion lease reduces concurrent duplicate claims, but an exceptionally slow provider cleanup exceeding the lease remains a theoretical concurrency edge case; consider claim-token/renewal hardening before relying on the deletion path for large version histories.
+- Before calling the native CMS complete, obtain explicit authorization for production steps, verify provider permissions, review/apply the deletion migration to the correct Supabase project, deploy via Cloudflare (never Vercel), and complete live upload/read/delete/reconciliation and public-route acceptance tests.
+- User authorization for PR #36 merge, production deletion migration, and Cloudflare deployment was granted on 2026-12-26. Provider-side secret/key configuration remains inaccessible; do not invent or expose secrets.
 
 
-## 20. B2 version-listing hardening and current CI checkpoint — 2026-12-26
+## 19. PR #36 rollout authorization and branch synchronization — 2026-12-26
 
-- Continued PR #36 source review after CI run #344 passed all five jobs on its then-current source.
-- Hardened `src/lib/backblaze-b2-versions.ts` so a successful HTTP response is not treated as an empty bucket listing unless the XML contains a valid `ListVersionsResult` root and an explicit `IsTruncated` value of `true` or `false`.
-- The parser now rejects malformed/unknown XML entities, invalid numeric character references, duplicate fields, incomplete version/delete-marker entries, and entries missing a key or version ID. This prevents malformed HTTP 200 responses from being misinterpreted as proof that a B2 object has no versions.
-- Added unit regressions for missing `IsTruncated` and missing version IDs in otherwise successful responses.
-- Relevant commits: parser hardening `7ac758a744e348b3ccecc725587236da9ad83599`, regex correction `98746d85bdf07c02505b82f365e0fe3db83d020d`, regression tests `5b786053e1e720b1ae20781025ebc80d78fab1df`.
-- Latest branch head at this checkpoint: `5b786053e1e720b1ae20781025ebc80d78fab1df`. Branch comparison shows 35 commits ahead of `main`, zero behind.
-- CI run #344 (`51852555329`) passed all five jobs on the earlier source revision. New parser/test commits are being checked by CI run #347 (`51853271195`); at the time of this record it was still in progress. Do not describe the latest branch head as CI-green until that run completes.
-- PR #36 remains open, draft, unmerged, and undeployed. No production Supabase migration, Cloudflare secret change, B2 API operation, or production deployment was performed.
-- Remaining production gates: confirm B2 application-key capabilities in the provider dashboard, apply/review the new deletion migration only after explicit production authorization, and perform live upload/read/version-delete/reconciliation tests. No B2 credentials are to be pasted into chat or committed.
-
-
-## 21. Latest PR #36 verification update — 2026-12-26
-
-- The handover update in commit `24819ce22e37608b10623772e4e9d9a6d16f0e49` is the current branch head at this checkpoint.
-- CI run #348 (`51853290017`) is validating that PR head. The isolated B2 diagnostic Worker build, Blog CMS RLS tests, lint, and TypeScript checks have completed successfully. The Unit tests job had started but was still in progress at the time of this update.
-- CI run #344 had previously passed the full five-job set, including unit tests and production build verification, but it predates the stricter XML parser and its new regression tests.
-- PR #36 remains draft, open, and unmerged. Do not merge or deploy until the current unit-test job completes successfully and production prerequisites are explicitly authorized.
-
-
-## 22. B2 deletion concurrency hardening — 2026-12-26
-
-- Final source review found that two authenticated deletion requests could both receive the same `deleting` media reservation and concurrently delete versions for one object. Although the storage ledger finalization was guarded, duplicate provider-side work was not serialized.
-- Updated `begin_blog_media_deletion(uuid)` to use the media row's existing reconciliation timestamp as an exclusive 30-minute lease. The row-level `FOR UPDATE` lock serializes claims: a second request during an active lease receives no reservation; an abandoned lease can be reclaimed after 30 minutes.
-- Added SQL regression coverage that verifies a second immediate claim is refused and an expired lease can be reclaimed. Existing reference-blocking and exact-once ledger tests remain.
-- Relevant commits: SQL lease claim `6e7c63a1b569d88e07f6693da604a2c489a75a6d`; exclusive/recoverable claim tests `eb03f0aad0a6434f49bff8d7ad4c3085c2bf622f`; 30-minute lease `def32a474f72a914c03849d3cbcd1aa4f54b5fe8`; aligned lease-expiry test `33ed332db961716237bd87636aea6e282b4ed59c`.
-- CI run #350 passed all five jobs on the immediately preceding source revision. Runs #351 and #352 cover earlier intermediate lease commits; the latest commits above have their own CI runs pending/queued. Do not treat the current branch head as CI-green until a run on its exact SHA passes all required jobs.
-- PR #36 remains draft, open, unmerged, and undeployed. No production SQL, Worker secret, B2 object, or Cloudflare deployment was changed.
-
-
-## 23. Deletion lease verification additions — 2026-12-26
-
-- Extended the deletion-claim lease to 30 minutes so slow multi-version cleanup is less likely to be claimed by a second request while still active.
-- Updated the SQL regression to prove an active claim cannot be duplicated and that a claim older than 30 minutes can be recovered.
-- Added a second-finalization assertion: once the media tombstone is finalized, another finalization returns false and cannot release the storage ledger again.
-- Latest added test commit: `fef1fe793d320509f0b3b3fd33ac38b2c31f3b1b`. The prior CI run #350 passed all five jobs before deletion lease changes; wait for CI on the latest branch head before calling this branch fully verified.
+- The user explicitly authorized merging PR #36 and proceeding with the production deletion migration and Cloudflare deployment.
+- Before merge, GitHub reported the PR as non-mergeable/dirty even though all five CI checks passed on the prior exact head. The base branch had received a documentation-only update after the PR branch was created, producing a conflict in `HAGEEZ_PROJECT_MASTER.md`.
+- The PR branch handover file is being synchronized with the latest `main` handover so the documentation conflict is resolved without dropping the current source-of-truth status.
+- The latest production Supabase project was independently verified through the connected Supabase account: project ref `ppyvxclxdyyvtrmeklqq`, status ACTIVE_HEALTHY, Postgres 17.6.1.121.
+- Production migration history currently includes `20261224142457_native_blog_cms_initial_schema`, `20261224153134_create_blog_media_storage_bucket`, and `20261225170526_blog_media_b2_multi_account`. The new deletion migration is not yet applied.
+- Production schema inspection confirmed the expected `blog_media.reconciliation_started_at` column and the blog_posts/blog_revisions tables required by the deletion migration.
+- Supabase changelog review found current 2026 breaking changes affecting CLI v3 defaults and API exposure defaults; neither requires a change to this direct MCP migration workflow. The new migration does not add exposed tables.
+- Backblaze credentials and Cloudflare Worker secrets remain inaccessible through current connectors. Do not claim permissions are configured or reveal/request secret values. If the app key lacks required capabilities, live upload/deletion will fail safely and must remain gated.
+- No production SQL migration, B2 API operation, secret change, or Cloudflare deployment has yet occurred in this rollout checkpoint.
