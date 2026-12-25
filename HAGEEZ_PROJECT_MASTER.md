@@ -473,3 +473,72 @@ As of 2026-12-25:
 ### Documentation and continuity
 
 Apply this decision standard in future sessions, even if conversation context is missing. Read this section before giving significant technical recommendations. Keep this master file current when a durable decision or verified status changes; do not record hypotheses as facts.
+
+
+## 19. Backblaze B2 multi-account blog-media implementation — added 2026-12-25
+
+**PR #31:** [Use Backblaze B2 for multi-account blog media storage](https://github.com/beteh2121-prog/hageez/pull/31)
+
+- PR #31 is **open, draft, unmerged**, targets `main`, and is currently reported mergeable. Its branch is `feat/backblaze-b2-multi-account-media`.
+- Latest checked PR head at this update: `02980fbe415f63409896a885f10d5e5fafeb5707`.
+- The PR is a separate B2 implementation based on current `main`; it does not reuse or merge the Google Drive provider code from PR #30.
+- PR #30 remains open/draft/unmerged. Do not merge both storage implementations. Review and verify PR #31 first; only after approval should PR #30 be closed as superseded.
+
+### Implemented in PR #31
+
+- `src/lib/backblaze-b2.ts`: small S3-compatible request signer using AWS Signature Version 4 and Web Crypto; no additional npm dependency was added.
+- `src/app/api/admin/blog/media/route.ts`: authenticated/editor-only upload route, same-origin check, 5 MB limit, MIME/signature checks, atomic storage reservation, and failover across configured B2 accounts after explicit provider rejection.
+- `src/app/api/blog-media/[mediaId]/route.ts`: stable HaGeez image URL; Cloudflare edge-cache lookup happens before Supabase metadata lookup; cache misses fetch from the exact B2 account recorded for that media row.
+- `supabase/sql/blog_media_b2_multi_account.sql`: proposed additive schema for B2 account metadata, media account mapping, upload status, atomic byte reservation, and reservation cancellation. It has **not** been applied to the live Supabase project.
+- `src/components/admin/BlogContentEditor.tsx`, `src/components/admin/BlogPostEditor.tsx`, and `src/features/blog/components/PortableTextComponents.tsx`: native blog image upload, alt/caption metadata, and rendering, while preserving Sanity image rendering.
+- `supabase/tests/blog_cms_rls.sql`: SQL checks for service-role-only account metadata, priority allocation, capacity failover, and reservation release.
+- `docs/backblaze-b2-multi-account.md`: setup, configuration, capacity, and operational notes.
+
+### Multi-account design
+
+- Each B2 account is represented by one row in `public.blog_media_storage_accounts`, with an alphanumeric alias, one private dedicated bucket, regional S3 endpoint, priority, `capacity_bytes`, and `used_bytes`.
+- Each alias maps to two Cloudflare Worker secrets:
+  - `B2_<ALIAS>_KEY_ID`
+  - `B2_<ALIAS>_APPLICATION_KEY`
+- Adding a second or later account does not require code changes: create a private bucket with a globally unique name, create a bucket-restricted application key, add the two Worker secrets, and insert one metadata row in Supabase.
+- Credentials are not stored in Supabase, source control, or browser code. The implementation uses the B2 S3-compatible API; the Backblaze master application key is not supported by that API, so use a standard scoped application key.
+- HaGeez allocates new uploads by priority. The SQL reservation update is atomic, so concurrent uploads cannot over-reserve the same configured capacity. If B2 explicitly rejects an upload, the route excludes that account and tries the next eligible account.
+- Network timeouts and provider 5xx responses are treated as ambiguous: the reservation remains held to avoid silently under-counting bytes or duplicating an object.
+- If no configured account has capacity, the upload is rejected. The application has no paid fallback, no automatic billing action, and no automatic account creation.
+
+### Important limits and verified provider facts
+
+- `capacity_bytes` is an application-side safety cap, **not** a live reading of total B2 account usage. `used_bytes` counts only uploads managed by HaGeez. Use one dedicated bucket per registered account and seed `used_bytes` if the bucket is not empty before HaGeez starts using it.
+- Backblaze's Storage Usage API documentation says it is available only to customers with access to the Enterprise Web Console. Therefore, this implementation does not depend on that API to determine account usage.
+- Backblaze S3-compatible requests use AWS Signature Version 4 and regional endpoints. Standard app keys are used; the master application key is not supported by the S3-compatible API.
+- B2 bucket names are globally unique across accounts and must follow B2/S3 naming restrictions. The code and SQL constrain bucket names and endpoint/region consistency.
+- B2 buckets are versioned by default. A simple S3 `DELETE` can create a delete marker while older versions remain stored. The first implementation therefore does not attempt automatic media deletion or decrement capacity after a simple delete. A proper deletion workflow must account for object versions before reducing `used_bytes`.
+- Edge image cache TTL is one hour. A removed image could remain in cache until expiry; deletion/cache invalidation is not implemented yet.
+- The ledger cannot account for files added outside HaGeez. Continue monitoring the B2 console and do not describe the ledger as a provider-reported quota.
+
+Official Backblaze references reviewed:
+- S3-compatible API: https://www.backblaze.com/docs/cloud-storage-s3-compatible-api
+- Getting started / scoped application keys / regional endpoint: https://www.backblaze.com/docs/cloud-storage-get-started-with-a-backblaze-integration
+- S3-compatible application keys: https://www.backblaze.com/docs/cloud-storage-s3-compatible-app-keys
+- Storage Usage API availability: https://www.backblaze.com/docs/storage-usage-api
+- Bucket naming and global uniqueness: https://www.backblaze.com/docs/cloud-storage-buckets
+- S3-compatible API behavior and versioning: https://www.backblaze.com/apidocs/introduction-to-the-s3-compatible-api
+
+### Verification and production status
+
+- No B2 account credentials have been added to Cloudflare Worker secrets.
+- No B2 bucket has been connected to HaGeez.
+- The Supabase SQL script has not been applied to the live HaGeez project.
+- No production code has been merged or deployed.
+- No end-to-end private-bucket upload, retrieval, cache-hit, or two-account failover test has been completed.
+- The first CI attempt on the initial PR head failed because the new SQL test block had an invalid dollar-quote delimiter. That test source was corrected in subsequent commits. The latest observed CI run when this section was drafted was still in progress; re-check the current head's GitHub Actions results before treating CI as passed.
+- The repository's existing Vercel GitHub App automatically posted a `Vercel Preview Comments` check and preview reference on PR #31. The assistant did not open or use that preview. The no-Vercel deployment decision in Section 13 remains unchanged. This existing GitHub App integration should be disconnected by the repository owner if automatic Vercel preview activity is not wanted; do not use Vercel as a deployment target.
+
+### Next safe actions
+
+1. Inspect the latest PR #31 diff and current CI results, including TypeScript/lint and the PostgreSQL SQL test.
+2. Fix any failing checks on the PR branch; do not merge.
+3. After CI passes, test one private B2 account and then a second account with real credentials supplied through Cloudflare Worker secrets. Keep all credentials private.
+4. Confirm actual Worker image delivery and cache behavior. Do not claim production performance until measured.
+5. Complete a version-aware media deletion/reconciliation design before enabling a media-library deletion workflow.
+6. Obtain explicit approval before applying the Supabase SQL, changing Cloudflare secrets, merging, or deploying.
