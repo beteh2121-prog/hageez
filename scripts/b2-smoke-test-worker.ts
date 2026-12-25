@@ -82,12 +82,12 @@ function xmlTag(xml: string, name: string): string | null {
  * for exact-key cleanup. Reject malformed/incomplete XML rather than guessing.
  */
 export function parseVersionListing(xml: string): VersionListing {
-  if (!/<(?:[A-Za-z0-9_-]+:)?ListVersionsResult(?:\\s[^>]*)?>/.test(xml)) {
+  if (!/<(?:[A-Za-z0-9_-]+:)?ListVersionsResult(?:\s[^>]*)?>/.test(xml)) {
     throw new Error('B2 returned an invalid version-list response.');
   }
 
   const versions: ObjectVersion[] = [];
-  const entryPattern = /<(Version|DeleteMarker)(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1>/g;
+  const entryPattern = /<(Version|DeleteMarker)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/g;
   let match: RegExpExecArray | null;
   while ((match = entryPattern.exec(xml)) !== null) {
     const key = xmlTag(match[2]!, 'Key');
@@ -234,12 +234,12 @@ export default {
       }, 201);
     }
 
-    const cleanupMatch = url.pathname.match(/^\\/cleanup\\/([0-9a-f-]+)$/i);
+    const cleanupMatch = url.pathname.match(/^\/cleanup\/([0-9a-f-]+)$/i);
     if (request.method === 'POST' && cleanupMatch && validId(cleanupMatch[1])) {
       return cleanupExactObject(env, cleanupMatch[1]);
     }
 
-    const readMatch = url.pathname.match(/^\\/read\\/([0-9a-f-]+)$/i);
+    const readMatch = url.pathname.match(/^\/read\/([0-9a-f-]+)$/i);
     if (request.method === 'GET' && readMatch && validId(readMatch[1])) {
       let upstream: Response;
       try {
