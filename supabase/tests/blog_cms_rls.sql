@@ -24,7 +24,7 @@ grant select on public.profiles to anon, authenticated;
 \i supabase/sql/blog_media_b2_multi_account.sql
 
 -- Explicitly verify that anonymous clients did not retain inherited write grants.
-do $b2_test$$
+do $
 declare
   table_name text;
 begin
