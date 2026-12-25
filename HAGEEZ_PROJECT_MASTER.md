@@ -410,3 +410,14 @@ Reviewed the PR #30 head branch source files and Cloudflare deployment configura
 
 **Change record:** This section records a source review only. No application code, configuration, database, secrets, or deployment was changed.
 
+
+
+## 17. Google Drive OAuth hostname check — 2026-12-25
+
+- Re-fetched PR #30 metadata and the current feat/blog-google-drive-media source. PR #30 remains open, draft, and unmerged; head commit remains 05340963376c679caf7745e3a9aeb955802b423b.
+- Re-verified src/lib/google-drive.ts: both GOOGLE_DRIVE_REDIRECT_URI and GOOGLE_DRIVE_CONNECT_ORIGIN use https://ethio-orthodox-store.beteh2121.workers.dev. The exact authorized redirect URI is https://ethio-orthodox-store.beteh2121.workers.dev/api/admin/google-drive/callback.
+- Re-verified wrangler.jsonc: Worker name is ethio-orthodox-store. The source hostname and configured Worker name are consistent.
+- Re-checked the PR head's GitHub Actions CI run 51769406358 (run #200): completed successfully. This is still build/test evidence only, not a live OAuth or upload test.
+- Attempted to open the Workers.dev hostname through the available web check; the check could not access the URL. This does not establish that the Worker is down; live availability remains unverified.
+- No code, secrets, Cloudflare settings, OAuth client settings, or deployment were changed.
+- Next safe setup step: In the existing Google OAuth Web application client, verify that the Authorized redirect URI exactly matches the callback URI above. Do not create another Google Cloud project or enable billing. Then, before any OAuth test, verify the Worker is deployed and the callback URL is reachable; keep any refresh token private and store it only as a Cloudflare Worker secret.
