@@ -96,7 +96,7 @@ export async function getNativeBlogPosts(): Promise<BlogPost[]> {
 }
 
 export async function getNativeBlogPostBySlug(slug: string): Promise<BlogPost | null> {
-  const supabase = await createClient();
+  const supabase = createStaticClient();
   const { data, error } = await supabase
     .from('blog_posts')
     .select(postSelection)
