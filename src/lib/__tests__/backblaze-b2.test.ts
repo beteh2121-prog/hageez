@@ -85,6 +85,16 @@ describe('Backblaze B2 request preparation', () => {
     expect(requestInit.method).toBe('PUT');
   });
 
+  it('keeps fetch/network failures distinguishable from preflight failures', async () => {
+    vi.stubGlobal('crypto', webcrypto);
+    const fetchMock = vi.fn().mockRejectedValue(new TypeError('network unavailable'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(b2Request(credentials, account, 'GET', 'blog/image.jpg'))
+      .rejects.toThrow('network unavailable');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('validates the Worker environment object', () => {
     expect(getB2Environment({ B2_PRIMARY_KEY_ID: 'present' })).toEqual({
       B2_PRIMARY_KEY_ID: 'present',
