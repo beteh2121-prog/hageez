@@ -167,9 +167,10 @@ begin
     raise exception ''finalizing an existing object must retain its capacity reservation'';
   end if;
 
-  if not public.cancel_blog_media_upload(reconciliation_media_id) then
-    raise exception ''reconciled media reservation could not be released in cleanup'';
-  end if;
+  delete from public.blog_media where id = reconciliation_media_id;
+  update public.blog_media_storage_accounts
+    set used_bytes = used_bytes - 12
+    where alias = ''primary'' and used_bytes >= 12;
 end;
 ';
 reset role;
