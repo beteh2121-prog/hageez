@@ -342,3 +342,47 @@ The user explicitly requires safer, evidence-based development after changes to 
 - The changes are schema/configuration-only for Sanity Studio. They do not modify Supabase tables, RLS, credentials, store products, checkout, admin authentication, or Cloudflare application code.
 - Editorial schema changes require the standalone Sanity Studio deployment workflow to run after merge to main. Confirm its run succeeds before claiming the new Studio interface is live.
 - Scheduled publishing automation is not implemented by this change; publishedAt remains editorial metadata and does not itself schedule publication.
+
+## 13. Deployment decision reaffirmed — 2026-12-25
+
+The user's explicit deployment decision is that **Vercel must not be used for HaGeez**. This is not an open platform choice.
+
+- Do not reintroduce Vercel configuration, deployment workflows, environment variables, preview deployments, or Vercel-specific instructions.
+- Do not ask the user to open Vercel, inspect Vercel logs, configure Vercel, or restore a Vercel integration.
+- The application deployment target remains **Cloudflare Workers with OpenNext/Wrangler**. Sanity Studio remains separately deployed as recorded above.
+- This records the project's deployment direction; it does not by itself prove that every historical Vercel account/project/integration has been deleted externally. Do not claim external deletion without evidence.
+- If repository cleanup reveals a Vercel reference, first determine whether it is an active dependency or merely historical documentation/configuration. Remove only in-scope active references using a reviewed, narrowly scoped change; do not delete unrelated resources.
+
+## 14. User's cost and continuity requirements — reaffirmed 2026-12-25
+
+- The user requires the project to remain on free services/free tiers. Do not propose paid plans by default.
+- Do not configure or recommend a service that can automatically incur charges, enable paid billing, or upgrade a quota tier without the user's explicit approval. A card requirement or a provider's billing prompt is not permission to incur charges.
+- For blog media, the user has stated that the available **15 GB Google Drive storage is sufficient** for the intended modest blog-image workload. Third-party product assets and downloads remain hosted by their respective providers where applicable.
+- Preserve this cost constraint when evaluating storage, CDN, hosting, APIs, and automation. Explain quota limits and throttling plainly; never describe a free tier as unlimited.
+- Keep instructions concise and step-by-step. Do not make the user repeat decisions already documented here.
+- Maintain this file as the durable handover and change record. At the end of every task that changes code, configuration, infrastructure, integrations, or verified project status, update this file in the same task with the date, exact changes, commit/PR/run references, checks, deployment/verification state, and remaining risks. Do not update it with unverified assumptions.
+- A documentation update itself must be reported with its commit SHA. Never claim a change was recorded unless the GitHub write succeeded.
+
+## 15. Google Drive blog-media integration — status checked 2026-12-25
+
+**PR #30:** [Use Google Drive for blog media storage](https://github.com/beteh2121-prog/hageez/pull/30)
+
+- Current PR state checked on 2026-12-25: **open, draft, not merged**, targeting `main`.
+- Head branch: `feat/blog-google-drive-media`.
+- Inspected head commit: `05340963376c679caf7745e3a9aeb955802b423b`.
+- GitHub Actions CI run `51769406358` (run #200) completed with conclusion **success**. This confirms that the reported CI workflow passed; it does not prove live OAuth or image-upload behavior.
+- PR scope: Google Drive API image storage, server-side OAuth, Supabase `blog_media` metadata/index, Cloudflare Worker image delivery/cache, and preservation of existing native/Sanity image rendering.
+- The PR description states that it does not perform a production deployment or database migration.
+
+**Outstanding verification and safeguards:**
+
+1. Google Drive OAuth has not yet been verified end to end against the deployed Cloudflare Worker.
+2. Cloudflare Worker secrets for the Google Drive OAuth client and refresh token have not yet been confirmed as configured.
+3. A real editor upload followed by public image retrieval/cache behavior has not yet been verified on the deployed Worker.
+4. A complete media-library deletion/cleanup workflow is not yet implemented; unused Drive files may remain.
+5. Do not merge PR #30 or deploy it until the OAuth and upload/read flow is tested and the remaining security/permission behavior is reviewed. Obtain the user's explicit approval before merging or deploying.
+6. Keep Google Drive on its free Standard API tier and the user's existing 15 GB storage allowance. Do not enable Cloud billing, enroll in a paid API tier, or create any paid storage/CDN dependency.
+7. Preserve existing Sanity image blocks and existing blog/editor behavior. Do not replace or migrate existing content as part of this integration without explicit authorization.
+
+**Next safe action:** Continue reviewing PR #30's actual code, Cloudflare Worker compatibility, authorization/RLS behavior, OAuth callback handling, and image-delivery route. Use Cloudflare—not Vercel—as the deployment target. Record new findings here only after they are verified.
+
