@@ -790,3 +790,32 @@ Official Backblaze references reviewed:
 - This is the expected pre-migration baseline. No SQL was written, no migration was applied, and no live schema, data, credentials, Worker secrets, deployment, merge, or billing settings were changed.
 - PR #31 latest head at this checkpoint: `af3625e05ca5ad0b40532ec6ef02dc4e9fdfca2b`; PR remains open, draft, unmerged, and mergeable. CI run [#272](https://github.com/beteh2121-prog/hageez/actions/runs/51810161777) passed all four jobs on the latest head.
 - Next: before any B2 integration request, establish whether the user has one or two existing B2 accounts/buckets and whether the Cloudflare Worker secrets are configured. Do not ask for or accept secret values in chat. Prepare a test-only B2 account/bucket and isolated configuration first; do not apply the migration to the live Supabase project merely to experiment. Do not merge or deploy without explicit approval.
+
+
+## 35. Supabase B2 migration and primary account setup — 2026-12-25 (supersedes the pre-migration baseline in Section 34)
+
+- The verified live project is `ppyvxclxdyyvtrmeklqq` (project name `My PODKDP web`, region `us-east-1`, PostgreSQL 17; previously confirmed `ACTIVE_HEALTHY`).
+- The B2 multi-account migration was explicitly approved and successfully applied. Migration history records `20261225170526 blog_media_b2_multi_account`.
+- Post-migration verification confirmed `public.blog_media_storage_accounts` exists with RLS enabled; B2 media columns and four reservation/reconciliation functions exist; client roles have no access to the account registry or B2 RPC execution.
+- Primary registry row:
+  - alias: `primary`
+  - bucket: `hageez-blog-media-primary`
+  - endpoint: `https://s3.us-east-005.backblazeb2.com`
+  - region: `us-east-005`
+  - application-side capacity: `9,000,000,000` bytes
+  - initial ledger: `0` bytes
+  - priority: `1`, enabled.
+- The user's B2 dashboard setup shows a private, encrypted bucket and a bucket-restricted Read/Write application key. Never request or store either credential in chat.
+- The user reports adding the primary credentials as Cloudflare Worker secrets: `B2_PRIMARY_KEY_ID` and `B2_PRIMARY_APPLICATION_KEY`. This is user-reported and has not been independently verified through a Cloudflare connector.
+- No real B2 PUT/GET has been performed by the deployed HaGeez Worker. The secrets do not activate the feature while PR #31 remains unmerged.
+- The B2 capacity ledger is an application-side cap, not a provider-reported account quota. No billing or paid fallback was configured.
+
+## 36. PR #31 current checkpoint after primary B2 setup — 2026-12-25
+
+- PR #31 remains open, draft, and unmerged; it targets `main`. Latest checked head: `07ca879b96c923432ade3c789311101dd294903b`.
+- GitHub Actions run [#273](https://github.com/beteh2121-prog/hageez/actions/runs/51811623495) completed successfully on this head. All four jobs passed: Blog CMS RLS/concurrency tests, Lint & TypeScript, Unit tests, and Next.js/Cloudflare Worker build verification.
+- The user confirmed that the primary B2 Worker secrets have been added in Cloudflare. Secret values must remain private; no screenshot or value is needed.
+- The live Supabase migration and primary registry row are in place, but the PR's upload and delivery routes are not active in production until code is merged and deployed.
+- No merge or deployment has been authorized or performed. No live B2 upload, retrieval, or two-account failover test has been performed.
+- Remaining release gates: safely exercise one-account private PUT/GET, design and test second-account failover before adding a second account, confirm Worker secret binding on a controlled deployment, and decide on a tested caching approach. Version-aware/reference-aware deletion remains unimplemented; do not delete media or decrement capacity on a simple delete marker.
+- Keep PR #31 draft/open. Do not merge or deploy until live verification and outstanding operational safeguards are completed and the user explicitly approves.
