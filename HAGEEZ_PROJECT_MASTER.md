@@ -545,3 +545,13 @@ Official references: https://www.backblaze.com/docs/cloud-storage-s3-compatible-
 - CI run #348 (`51853290017`) is validating that PR head. The isolated B2 diagnostic Worker build, Blog CMS RLS tests, lint, and TypeScript checks have completed successfully. The Unit tests job had started but was still in progress at the time of this update.
 - CI run #344 had previously passed the full five-job set, including unit tests and production build verification, but it predates the stricter XML parser and its new regression tests.
 - PR #36 remains draft, open, and unmerged. Do not merge or deploy until the current unit-test job completes successfully and production prerequisites are explicitly authorized.
+
+
+## 22. B2 deletion concurrency hardening — 2026-12-26
+
+- Final source review found that two authenticated deletion requests could both receive the same `deleting` media reservation and concurrently delete versions for one object. Although the storage ledger finalization was guarded, duplicate provider-side work was not serialized.
+- Updated `begin_blog_media_deletion(uuid)` to use the media row's existing reconciliation timestamp as an exclusive 30-minute lease. The row-level `FOR UPDATE` lock serializes claims: a second request during an active lease receives no reservation; an abandoned lease can be reclaimed after 30 minutes.
+- Added SQL regression coverage that verifies a second immediate claim is refused and an expired lease can be reclaimed. Existing reference-blocking and exact-once ledger tests remain.
+- Relevant commits: SQL lease claim `6e7c63a1b569d88e07f6693da604a2c489a75a6d`; exclusive/recoverable claim tests `eb03f0aad0a6434f49bff8d7ad4c3085c2bf622f`; 30-minute lease `def32a474f72a914c03849d3cbcd1aa4f54b5fe8`; aligned lease-expiry test `33ed332db961716237bd87636aea6e282b4ed59c`.
+- CI run #350 passed all five jobs on the immediately preceding source revision. Runs #351 and #352 cover earlier intermediate lease commits; the latest commits above have their own CI runs pending/queued. Do not treat the current branch head as CI-green until a run on its exact SHA passes all required jobs.
+- PR #36 remains draft, open, unmerged, and undeployed. No production SQL, Worker secret, B2 object, or Cloudflare deployment was changed.
