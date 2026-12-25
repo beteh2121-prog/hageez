@@ -14,14 +14,18 @@ export interface B2Credentials {
 const encoder = new TextEncoder();
 const EMPTY_SHA256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(copy).set(bytes);
+  return copy;
+}
+
 function bytesToHex(bytes: ArrayBuffer): string {
   return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 async function sha256Hex(bytes: Uint8Array): Promise<string> {
-  const copy = new Uint8Array(bytes.byteLength);
-  copy.set(bytes);
-  return bytesToHex(await crypto.subtle.digest('SHA-256', copy));
+  return bytesToHex(await crypto.subtle.digest('SHA-256', toArrayBuffer(bytes)));
 }
 
 async function hmacSha256(key: Uint8Array, message: string): Promise<Uint8Array> {
@@ -29,12 +33,12 @@ async function hmacSha256(key: Uint8Array, message: string): Promise<Uint8Array>
   keyCopy.set(key);
   const cryptoKey = await crypto.subtle.importKey(
     'raw',
-    keyCopy,
+    toArrayBuffer(keyCopy),
     { name: 'HMAC', hash: 'SHA-256' },
     false,
     ['sign']
   );
-  return new Uint8Array(await crypto.subtle.sign('HMAC', cryptoKey, encoder.encode(message)));
+  return new Uint8Array(await crypto.subtle.sign('HMAC', cryptoKey, toArrayBuffer(encoder.encode(message))));
 }
 
 async function deriveSigningKey(secret: string, dateStamp: string, region: string): Promise<Uint8Array> {
@@ -139,10 +143,17 @@ export async function b2Request(
     await sha256Hex(encoder.encode(canonicalRequest)),
   ].join('\n');
   const signingKey = await deriveSigningKey(credentials.applicationKey, dateStamp, account.region);
+  const signingCryptoKey = await crypto.subtle.importKey(
+    'raw',
+    toArrayBuffer(signingKey),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
   const signature = bytesToHex(await crypto.subtle.sign(
     'HMAC',
-    await crypto.subtle.importKey('raw', signingKey, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']),
-    encoder.encode(stringToSign)
+    signingCryptoKey,
+    toArrayBuffer(encoder.encode(stringToSign))
   ));
 
   const headers = new Headers({
@@ -152,11 +163,11 @@ export async function b2Request(
     Authorization: `AWS4-HMAC-SHA256 Credential=${credentials.keyId}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`,
   });
 
-  return fetch(url, {
-    method,
-    headers,
-    ...(method === 'PUT' && body ? { body } : {}),
-  });
+  const requestInit: RequestInit = { method, headers };
+  if (method === 'PUT' && body) {
+    requestInit.body = toArrayBuffer(body);
+  }
+  return fetch(url, requestInit);
 }
 
 export function getB2Environment(env: unknown): Record<string, unknown> {
