@@ -4,10 +4,9 @@ import { notFound } from 'next/navigation';
 import Image from 'next/image';
 import { ArrowLeft, Clock, Tag } from 'lucide-react';
 import { PortableText } from '@portabletext/react';
-import { getAllPosts, getPostBySlug } from '@/lib/sanity/queries';
-import { getNativeBlogPostBySlug } from '@/lib/blog/native';
+import { getNativeBlogPostBySlug, getNativeBlogPosts } from '@/lib/blog/native';
 import { createClient } from '@/lib/supabase/server';
-import { asPortableTextBlocks } from '@/lib/sanity/portableText';
+import { asPortableTextBlocks } from '@/lib/blog/portableText';
 import { createPortableTextComponents } from '@/features/blog/components/PortableTextComponents';
 import ReadingProgress from '@/features/blog/components/ReadingProgress';
 import TableOfContents from '@/features/blog/components/TableOfContents';
@@ -17,23 +16,16 @@ import type { KdpBook } from '@/types';
 export const revalidate = 600;
 
 export async function generateStaticParams() {
-  const posts = await getAllPosts();
+  const posts = await getNativeBlogPosts();
   return posts.map((post) => ({ slug: post.slug }));
 }
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   let post = null;
   try {
-    post = await getPostBySlug(params.slug);
+    post = await getNativeBlogPostBySlug(params.slug);
   } catch {
     post = null;
-  }
-  if (!post) {
-    try {
-      post = await getNativeBlogPostBySlug(params.slug);
-    } catch {
-      post = null;
-    }
   }
   if (!post) return { title: 'Post not found' };
 
