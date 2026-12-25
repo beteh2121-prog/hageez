@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   b2Request,
   getB2Environment,
+  signAwsV4CanonicalRequest,
   type B2StorageAccount,
 } from '../backblaze-b2';
 
@@ -58,6 +59,31 @@ describe('Backblaze B2 request preparation', () => {
     await expect(b2Request(credentials, account, 'GET', '../private.jpg'))
       .rejects.toMatchObject({ accountSpecific: true });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('matches the official AWS S3 Signature V4 header-authentication example', async () => {
+    vi.stubGlobal('crypto', webcrypto);
+    const canonicalRequest = [
+      'PUT',
+      '/test%24file.text',
+      '',
+      'date:Fri, 24 May 2013 00:00:00 GMT',
+      'host:examplebucket.s3.amazonaws.com',
+      'x-amz-content-sha256:44ce7dd67c959e0d3524ffac1771dfbba87d2b6b4b4e99e42034a8b803f8b072',
+      'x-amz-date:20130524T000000Z',
+      'x-amz-storage-class:REDUCED_REDUNDANCY',
+      '',
+      'date;host;x-amz-content-sha256;x-amz-date;x-amz-storage-class',
+      '44ce7dd67c959e0d3524ffac1771dfbba87d2b6b4b4e99e42034a8b803f8b072',
+    ].join('\\n');
+
+    await expect(signAwsV4CanonicalRequest(
+      'wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY',
+      '20130524',
+      'us-east-1',
+      '20130524T000000Z',
+      canonicalRequest
+    )).resolves.toBe('98ad721746da40c64f1a55b78f14c238d841ea1380cd77a1b5971af0ece108bd');
   });
 
   it('creates an AWS Signature V4 authorization header for a valid PUT', async () => {
