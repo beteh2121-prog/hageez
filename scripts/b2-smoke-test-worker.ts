@@ -35,7 +35,7 @@ function authorized(request: Request, env: Env): boolean {
   if (expectedBytes.length !== actualBytes.length) return false;
   let difference = 0;
   for (let index = 0; index < expectedBytes.length; index += 1) {
-    difference |= expectedBytes[index] ^ actualBytes[index];
+    difference |= expectedBytes[index]! ^ actualBytes[index]!;
   }
   return difference === 0;
 }
