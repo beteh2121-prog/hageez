@@ -4,36 +4,29 @@ import { notFound } from 'next/navigation';
 import Image from 'next/image';
 import { ArrowLeft, Clock, Tag } from 'lucide-react';
 import { PortableText } from '@portabletext/react';
-import { getAllPosts, getPostBySlug } from '@/lib/sanity/queries';
 import { getNativeBlogPostBySlug } from '@/lib/blog/native';
-import { createClient } from '@/lib/supabase/server';
-import { asPortableTextBlocks } from '@/lib/sanity/portableText';
+import { createStaticClient } from '@/lib/supabase/static';
+import { asPortableTextBlocks } from '@/lib/blog/portableText';
 import { createPortableTextComponents } from '@/features/blog/components/PortableTextComponents';
 import ReadingProgress from '@/features/blog/components/ReadingProgress';
 import TableOfContents from '@/features/blog/components/TableOfContents';
 import { formatDate } from '@/lib/utils/formatDate';
-import type { KdpBook } from '@/types';
+import type { BlogPost, KdpBook } from '@/types';
 
 export const revalidate = 600;
 
+// Blog content is fetched at request time so builds do not depend on live CMS credentials.
+// With dynamicParams enabled (the Next.js default), published slugs are rendered on demand.
 export async function generateStaticParams() {
-  const posts = await getAllPosts();
-  return posts.map((post) => ({ slug: post.slug }));
+  return [];
 }
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  let post = null;
+  let post: BlogPost | null = null;
   try {
-    post = await getPostBySlug(params.slug);
+    post = await getNativeBlogPostBySlug(params.slug);
   } catch {
     post = null;
-  }
-  if (!post) {
-    try {
-      post = await getNativeBlogPostBySlug(params.slug);
-    } catch {
-      post = null;
-    }
   }
   if (!post) return { title: 'Post not found' };
 
@@ -54,16 +47,9 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 export default async function BlogPostPage({ params }: { params: { slug: string } }) {
   let post = null;
   try {
-    post = await getPostBySlug(params.slug);
+    post = await getNativeBlogPostBySlug(params.slug);
   } catch {
     post = null;
-  }
-  if (!post) {
-    try {
-      post = await getNativeBlogPostBySlug(params.slug);
-    } catch {
-      post = null;
-    }
   }
   if (!post) notFound();
 
@@ -75,7 +61,7 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
   let bookMap: Record<string, KdpBook> = {};
 
   if (asins.length > 0) {
-    const supabase = await createClient();
+    const supabase = createStaticClient();
     const { data: books } = await supabase.from('kdp_books').select('*').in('asin', asins);
     bookMap = Object.fromEntries((books ?? []).map((book) => [book.asin, book as KdpBook]));
   }

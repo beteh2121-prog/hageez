@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { PortableTextBlockLike } from '@/lib/sanity/portableText';
+import type { PortableTextBlockLike } from '@/lib/blog/portableText';
 
 interface Heading {
   id: string;

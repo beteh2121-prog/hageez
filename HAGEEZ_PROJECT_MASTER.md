@@ -1,6 +1,6 @@
 # HaGeez Website — Project Master & Handover Guide
 
-**Last updated:** 2026-12-23  
+**Last updated:** 2026-12-26  
 **Repository:** https://github.com/beteh2121-prog/hageez  
 **Default branch:** `main`
 
@@ -14,7 +14,7 @@
 2. **Never change credentials or project targets based on guesswork.** Do not ask the user to change GitHub secrets when logs already prove the configured target is correct.
 3. **Verify before modifying.** Confirm the repository, branch, project ID, environment, and target resource before any write operation. If a target cannot be verified or accessed, stop and explain the exact blocker.
 4. **Do not expose secrets.** Never print, commit, or request API keys, service-role keys, passwords, tokens, or secret values in chat, logs, Markdown, or source control. Use GitHub/Supabase secret stores. Public project URLs and project references are not secrets.
-5. **Preserve the working architecture.** Do not reintroduce Vercel. Keep Sanity Studio separately deployed unless the user approves a verified alternative.
+5. **Preserve the working architecture.** Do not reintroduce Vercel. The user authorized replacing Sanity with the native Supabase Blog CMS; remove Sanity only after native public blog routing and content rendering are switched and verified.
 6. **Limit scope.** Make only the changes authorized for the current task. Do not create unrelated SQL objects, migrations, policies, settings, or deployments.
 7. **Test before declaring success.** Run relevant type checks, tests, build/CI, and verify the actual deployed behavior. A successful deployment is not proof that every external integration works.
 8. **Report evidence.** State what was changed, where, the commit/PR/run reference, what passed, what failed, and what remains unverified. Never claim a file was uploaded to Project Files unless that action was actually completed.
@@ -28,7 +28,7 @@
 |---|---|---|
 | Web application | Next.js 14.2.35 (last known version) | Verify `package.json` before changing versions or assumptions. |
 | Database and authentication | Supabase | Correct project reference is listed in Section 3. |
-| Editorial CMS | Sanity | Sanity Studio is intentionally deployed separately. |
+| Editorial CMS | Native HaGeez Blog CMS on Supabase | PR #35 removes the Sanity application integration and switches public blog reads to Supabase. CI and production deployment verification are pending; B2 media upload is not yet complete. |
 | Merchandise / checkout | Fourthwall | Preserve existing webhook and order integration. |
 | Digital products | Gumroad | Preserve existing integration unless scope explicitly changes. |
 | Hosting / application deployment | Cloudflare Workers using OpenNext/Wrangler | Do not deploy the application to Vercel. |
@@ -40,9 +40,9 @@ Known Worker URL:
 
 The URL is a previously recorded deployment address. Verify it against current Cloudflare configuration before using it as proof of the latest deployment.
 
-### Sanity Studio separation
+### Editorial CMS migration
 
-Sanity Studio is intentionally separate from the main Cloudflare Worker deployment because of platform/resource limits discussed in the project. Do not merge it into the main deployment or remove its separate deployment without first verifying a viable alternative and obtaining the user's approval.
+The user confirmed there is no content in Sanity and authorized replacing it with the native HaGeez Blog CMS. PR #35 removes the Studio workflow/configuration, Sanity runtime packages and application integration, and switches public blog routes to Supabase `blog_posts`; the admin editor is under `/admin/blog`. The latest CI build exposed a static-generation cookie-scope issue, now fixed by using the request-independent Supabase anon client for public blog reads. CI is being rerun. Do not delete the external Sanity provider project without account access. The CMS is not fully production-ready until CI, Cloudflare deployment, publishing, and B2 media upload/read/delete behavior are verified.
 
 ---
 
@@ -132,7 +132,7 @@ Known repository facts:
 - GitHub integration has previously been connected with permissions to maintain/push to the repository.
 - The user requested removal of Vercel from the deployment setup. Do not reintroduce it.
 - Cloudflare Workers is the application deployment target.
-- Sanity Studio remains separately deployed.
+- Sanity Studio was previously used as a separate deployment; PR #35 removes its repository workflow/configuration. The external provider project has not been inspected or deleted.
 
 ### GitHub Actions keep-alive workflow
 
@@ -276,7 +276,7 @@ This file is the durable project handover reference, but it does not replace ins
 At the start of every future HaGeez development session, the assistant must:
 - Read this master file before proposing or making project changes.
 - Inspect the current GitHub branch, commit, relevant files, open PRs, and recent workflow runs.
-- Check the relevant connected service or dashboard when the task depends on live Supabase, Cloudflare, Sanity, or other service state.
+- Check connected services when the task depends on live Supabase or Cloudflare state. External Sanity account state is unverified and is not part of the application deployment.
 - Separate confirmed current facts from historical incidents, assumptions, and unverified reports.
 - Trace related code/configuration and dependencies before editing.
 - Stop and ask for clarification when authoritative sources conflict or access is insufficient; never guess a project, credential, branch, or deployment target.
@@ -295,7 +295,7 @@ These values can change and must not be treated as permanently current without c
 - Current `package.json` version and scripts.
 - Whether the correct Supabase project is accessible to the connected account.
 - Whether the keep-alive RPC exists in the correct project.
-- Current Sanity Studio deployment and CORS origins.
+- External Sanity project deletion/status, if the user later requests account-level cleanup and provider access is available.
 - Current status of any previously reported TypeScript or CI errors.
 
 **Never confuse “known historical fact” with “verified current state.”**
@@ -331,9 +331,11 @@ The user explicitly requires safer, evidence-based development after changes to 
 **Current rule:** Before further production changes related to this incident, inspect the current deployed code and configuration, identify the exact failing behavior, and make only the smallest evidence-supported correction. Do not repeat the same configuration change or assume deployment success means user-facing functionality is restored.
 
 
-## 12. Blog Studio editorial workspace — added 2026-12-24
+## 12. Historical Sanity Studio editorial workspace — superseded 2026-12-26
 
-- Blog publishing remains on the existing standalone Sanity Studio; do not embed Sanity Studio in the Cloudflare Worker or move editorial content into Supabase.
+The following bullets document the former Sanity implementation and are retained only as historical context. They are not current architecture or instructions.
+
+- Historical: blog publishing previously used a standalone Sanity Studio. This was superseded by the user's authorization to use the native Supabase CMS.
 - The Sanity post editor now has grouped Content, Publishing, Organization, and SEO/Social sections; headline/subtitle, excerpt, featured image with alt/caption, rich article body, author, category references, tags, featured flag, reading time, related posts, editorial status, publication toggle/date, SEO title/description/keywords, focus keyword, canonical URL, no-index, and social image.
 - Blog categories are managed as their own Sanity documents. Authors remain managed as Sanity documents.
 - The Studio editorial navigation groups All Articles, Drafts, In Review, Approved, Published, Categories, and Authors.
@@ -349,7 +351,7 @@ The user's explicit deployment decision is that **Vercel must not be used for Ha
 
 - Do not reintroduce Vercel configuration, deployment workflows, environment variables, preview deployments, or Vercel-specific instructions.
 - Do not ask the user to open Vercel, inspect Vercel logs, configure Vercel, or restore a Vercel integration.
-- The application deployment target remains **Cloudflare Workers with OpenNext/Wrangler**. Sanity Studio remains separately deployed as recorded above.
+- The application deployment target remains **Cloudflare Workers with OpenNext/Wrangler**. The repository's Sanity integration and Studio deployment workflow are removed by PR #35; external provider account status is unknown.
 - This records the project's deployment direction; it does not by itself prove that every historical Vercel account/project/integration has been deleted externally. Do not claim external deletion without evidence.
 - If repository cleanup reveals a Vercel reference, first determine whether it is an active dependency or merely historical documentation/configuration. Remove only in-scope active references using a reviewed, narrowly scoped change; do not delete unrelated resources.
 
@@ -397,7 +399,7 @@ Reviewed the PR #30 head branch source files and Cloudflare deployment configura
 - Upload endpoint requires an authenticated admin/editor, checks same-origin, enforces a 5 MB image limit, validates MIME type and file signature, uploads to Drive, and registers metadata in `blog_media`.
 - Public media endpoint serves only Drive file IDs registered in `blog_media` and uses a server-only Supabase service client. It checks the metadata registry before serving cached or fetched media.
 - The CMS migration includes authenticated editor policies for selecting, inserting, updating, and deleting `blog_media`; the metadata update performed by the editor is permitted by the reviewed migration policy.
-- Existing Sanity image rendering remains supported alongside the new `url` field for uploaded images.
+- Historical PR #30 review note: Sanity image rendering was supported at that time. It is not a current requirement after the native CMS replacement.
 
 **Review risks / items not proven by CI:**
 1. OAuth callback displays the refresh token once in a no-store, no-referrer plain-text response for the administrator to copy into a Cloudflare Worker secret. This is a sensitive manual step: do not share the response, take screenshots of it, or commit the token. A safer secret-provisioning flow could be considered later.
@@ -473,3 +475,14 @@ As of 2026-12-25:
 ### Documentation and continuity
 
 Apply this decision standard in future sessions, even if conversation context is missing. Read this section before giving significant technical recommendations. Keep this master file current when a durable decision or verified status changes; do not record hypotheses as facts.
+
+
+## 17. Native Supabase Blog CMS replacement — status 2026-12-26
+
+- PR #35: https://github.com/beteh2121-prog/hageez/pull/35 — open draft; do not merge until CI and review pass.
+- The branch removes all Sanity-named repository paths and direct package references; Cloudflare deploy and CI workflows no longer configure Sanity environment variables.
+- Public blog listing and article reads use the Supabase anon client through `createStaticClient()`, which is safe for published rows under the public-read RLS policies and avoids calling Next.js request cookies during static generation.
+- A prior production build failed because the cookie-aware server client was called during `generateStaticParams()`. This was fixed in commits `4b8277d` and `b99c00d`; a fresh CI run is in progress.
+- Production Supabase project `ppyvxclxdyyvtrmeklqq` has the native blog schema/migrations. The isolated blog CMS RLS CI test passed on the latest run before the last docs update.
+- The native admin editor currently supports article text/Portable Text blocks, authors, categories, tags, publishing status, and SEO fields. A complete B2 featured-image upload/media lifecycle is not yet verified; do not call the CMS fully complete until this is implemented and tested.
+- Do not merge unrelated PRs #31 or #33. The external Sanity provider project has not been deleted; the user confirmed it has no content, but account-level deletion requires provider access.

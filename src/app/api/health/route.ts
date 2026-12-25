@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/service';
-import { sanityClient } from '@/lib/sanity/client';
 import { resolveCheckoutOrigin } from '@/lib/fourthwall/shop';
 
 interface CheckResult {
@@ -41,7 +40,6 @@ function checkBuildConfig(): CheckResult {
   const present: Record<string, boolean> = {
     NEXT_PUBLIC_SUPABASE_URL: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL),
     NEXT_PUBLIC_SUPABASE_ANON_KEY: Boolean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
-    NEXT_PUBLIC_SANITY_PROJECT_ID: Boolean(process.env.NEXT_PUBLIC_SANITY_PROJECT_ID),
     NEXT_PUBLIC_SITE_URL: Boolean(process.env.NEXT_PUBLIC_SITE_URL),
     NEXT_PUBLIC_FOURTHWALL_STORE_URL: Boolean(process.env.NEXT_PUBLIC_FOURTHWALL_STORE_URL),
   };
@@ -121,26 +119,12 @@ async function checkFourthwallCheckout(): Promise<CheckResult> {
   };
 }
 
-async function checkSanity(): Promise<CheckResult> {
-  try {
-    const result = await sanityClient.fetch<number>('count(*[_type == "post"])');
-    return { name: 'Sanity', ok: true, detail: `Connected. ${result} post document(s) found.` };
-  } catch (err) {
-    return {
-      name: 'Sanity',
-      ok: false,
-      detail: err instanceof Error ? err.message : 'Unknown error querying Sanity.',
-    };
-  }
-}
-
 export async function GET(): Promise<NextResponse> {
-  const [catalogCheck, sanityCheck, checkoutCheck] = await Promise.all([
+  const [catalogCheck, checkoutCheck] = await Promise.all([
     checkCatalog(),
-    checkSanity(),
     checkFourthwallCheckout(),
   ]);
-  const checks = [checkBuildConfig(), checkRuntimeSecrets(), checkoutCheck, catalogCheck, sanityCheck];
+  const checks = [checkBuildConfig(), checkRuntimeSecrets(), checkoutCheck, catalogCheck];
   const allOk = checks.every((check) => check.ok);
 
   return NextResponse.json(

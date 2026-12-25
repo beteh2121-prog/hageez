@@ -1,15 +1,16 @@
 import Image from 'next/image';
 import type { PortableTextComponents } from '@portabletext/react';
-import { urlFor } from '@/lib/sanity/image';
 import AffiliateButton from '@/features/books/components/AffiliateButton';
 import type { KdpBook } from '@/types';
 
-interface SanityImageRef {
-  asset?: { _ref: string; _type: string };
+interface BlogImageValue {
+  url?: string;
+  asset?: { url?: string };
 }
 
 interface ImageBlockValue {
-  image?: SanityImageRef;
+  image?: BlogImageValue;
+  url?: string;
   alt?: string;
   caption?: string;
   size?: 'small' | 'medium' | 'full';
@@ -165,13 +166,14 @@ export function createPortableTextComponents(bookMap: Record<string, KdpBook>): 
     },
     types: {
       imageBlock: ({ value }: { value: ImageBlockValue }) => {
-        if (!value.image?.asset) return null;
+        const imageUrl = value.url ?? value.image?.url ?? value.image?.asset?.url;
+        if (!imageUrl) return null;
         return (
           <figure
             className={`${IMAGE_SIZE_CLASSES[value.size ?? 'full']} ${IMAGE_ALIGNMENT_CLASSES[value.alignment ?? 'center']} my-6`}
           >
             <Image
-              src={urlFor(value.image).width(1200).url()}
+              src={imageUrl}
               alt={value.alt ?? ''}
               width={1200}
               height={800}

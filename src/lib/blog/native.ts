@@ -1,5 +1,5 @@
-import type { SanityPost } from '@/types';
-import { createClient } from '@/lib/supabase/server';
+import type { BlogPost } from '@/types';
+import { createStaticClient } from '@/lib/supabase/static';
 
 type NativePostRow = {
   id: string;
@@ -36,7 +36,7 @@ function readingTime(content: unknown): number {
   return Math.max(1, Math.ceil(text.trim().split(/\s+/).filter(Boolean).length / 220));
 }
 
-function mapPost(row: NativePostRow): SanityPost {
+function mapPost(row: NativePostRow): BlogPost {
   const tags = (row.post_tags ?? [])
     .map((relation) => relation.tag?.name)
     .filter((tag): tag is string => Boolean(tag));
@@ -81,8 +81,8 @@ const postSelection = `
   post_tags:blog_post_tags(tag:blog_tags(name,slug))
 `;
 
-export async function getNativeBlogPosts(): Promise<SanityPost[]> {
-  const supabase = await createClient();
+export async function getNativeBlogPosts(): Promise<BlogPost[]> {
+  const supabase = createStaticClient();
   const { data, error } = await supabase
     .from('blog_posts')
     .select(postSelection)
@@ -95,8 +95,8 @@ export async function getNativeBlogPosts(): Promise<SanityPost[]> {
   return ((data ?? []) as unknown as NativePostRow[]).map(mapPost);
 }
 
-export async function getNativeBlogPostBySlug(slug: string): Promise<SanityPost | null> {
-  const supabase = await createClient();
+export async function getNativeBlogPostBySlug(slug: string): Promise<BlogPost | null> {
+  const supabase = createStaticClient();
   const { data, error } = await supabase
     .from('blog_posts')
     .select(postSelection)
