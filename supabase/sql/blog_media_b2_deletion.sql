@@ -27,8 +27,8 @@ begin
   for v_media in
     select m.id, m.public_url, m.upload_status
     from public.blog_media as m
-    where pg_catalog.position(m.id::text in v_document) > 0
-       or (m.public_url is not null and pg_catalog.position(m.public_url in v_document) > 0)
+    where pg_catalog.strpos(v_document, m.id::text) > 0
+       or (m.public_url is not null and pg_catalog.strpos(v_document, m.public_url) > 0)
     for key share
   loop
     if v_media.upload_status in ('deleting', 'deleted') then
@@ -93,15 +93,15 @@ begin
       where (v_media.public_url is not null and (
           p.featured_image_url = v_media.public_url
           or p.social_image_url = v_media.public_url
-          or pg_catalog.position(v_media.public_url in p.content::text) > 0
+          or pg_catalog.strpos(p.content::text, v_media.public_url) > 0
         ))
-        or pg_catalog.position(v_media.id::text in p.content::text) > 0
+        or pg_catalog.strpos(p.content::text, v_media.id::text) > 0
     ) or exists (
       select 1
       from public.blog_revisions as r
       where (v_media.public_url is not null
-        and pg_catalog.position(v_media.public_url in r.snapshot::text) > 0)
-        or pg_catalog.position(v_media.id::text in r.snapshot::text) > 0
+        and pg_catalog.strpos(r.snapshot::text, v_media.public_url) > 0)
+        or pg_catalog.strpos(r.snapshot::text, v_media.id::text) > 0
     ) then
       raise exception using errcode = '23503', message = 'BLOG_MEDIA_STILL_REFERENCED';
     end if;
