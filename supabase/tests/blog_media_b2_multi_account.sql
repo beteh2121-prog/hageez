@@ -1,0 +1,90 @@
+-- Exercises the B2 account registry and atomic allocation functions.
+-- Included by blog_cms_rls.sql after the proposed B2 schema has been applied
+-- to this isolated CI database.
+
+select case
+  when has_table_privilege('anon', 'public.blog_media_storage_accounts', 'select') then 1 / 0
+  else 1
+end;
+select case
+  when has_table_privilege('authenticated', 'public.blog_media_storage_accounts', 'select') then 1 / 0
+  else 1
+end;
+
+insert into public.blog_media_storage_accounts (
+  alias, bucket_name, endpoint_url, region, capacity_bytes, priority
+) values
+  ('primary', 'hageez-primary-media', 'https://s3.us-east-005.backblazeb2.com', 'us-east-005', 100, 1),
+  ('secondary', 'hageez-secondary-media', 'https://s3.us-west-004.backblazeb2.com', 'us-west-004', 100, 2);
+
+set role service_role;
+do language plpgsql '
+declare
+  first_media_id uuid;
+  second_media_id uuid;
+  first_alias text;
+  second_alias text;
+  first_used bigint;
+  second_used bigint;
+begin
+  select r.media_id, r.storage_alias into first_media_id, first_alias
+  from public.reserve_blog_media_upload(
+    ''first.jpg'', ''image/jpeg'', 80,
+    ''00000000-0000-0000-0000-000000000002'', ''{}''::uuid[]
+  ) as r;
+
+  if first_alias <> ''primary'' then
+    raise exception ''first upload should use the highest-priority account'';
+  end if;
+
+  select r.media_id, r.storage_alias into second_media_id, second_alias
+  from public.reserve_blog_media_upload(
+    ''second.jpg'', ''image/jpeg'', 30,
+    ''00000000-0000-0000-0000-000000000002'', ''{}''::uuid[]
+  ) as r;
+
+  if second_alias <> ''secondary'' then
+    raise exception ''upload should fail over when the first account lacks capacity'';
+  end if;
+
+  select used_bytes into first_used
+  from public.blog_media_storage_accounts where alias = ''primary'';
+  select used_bytes into second_used
+  from public.blog_media_storage_accounts where alias = ''secondary'';
+
+  if first_used <> 80 or second_used <> 30 then
+    raise exception ''storage reservations were not accounted for correctly'';
+  end if;
+
+  begin
+    perform * from public.reserve_blog_media_upload(
+      ''too-large.jpg'', ''image/jpeg'', 101,
+      ''00000000-0000-0000-0000-000000000002'', ''{}''::uuid[]
+    );
+    raise exception ''expected no-capacity reservation to fail'';
+  exception when sqlstate ''P0001'' then
+    if sqlerrm <> ''NO_CONFIGURED_STORAGE_CAPACITY'' then
+      raise;
+    end if;
+  end;
+
+  if not public.cancel_blog_media_upload(first_media_id) then
+    raise exception ''first reservation could not be cancelled'';
+  end if;
+  if not public.cancel_blog_media_upload(second_media_id) then
+    raise exception ''second reservation could not be cancelled'';
+  end if;
+
+  select used_bytes into first_used
+  from public.blog_media_storage_accounts where alias = ''primary'';
+  select used_bytes into second_used
+  from public.blog_media_storage_accounts where alias = ''secondary'';
+
+  if first_used <> 0 or second_used <> 0 then
+    raise exception ''cancelled reservations did not release capacity'';
+  end if;
+end;
+';
+reset role;
+
+delete from public.blog_media_storage_accounts where alias in ('primary', 'secondary');
