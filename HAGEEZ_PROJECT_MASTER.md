@@ -518,7 +518,7 @@ Official references: https://www.backblaze.com/docs/cloud-storage-s3-compatible-
 
 ### Verification and outstanding risks
 - The earlier PR #36 CI run #327 passed lint/typecheck, isolated B2 diagnostic Worker build, B2-related unit tests, and the then-current blog RLS test. Its build verification job was still in progress at last inspection.
-- The newer CI run #339 was queued after the deletion lifecycle changes. Its checks must complete before considering the code ready.
+- CI run #339 exposed a test-fixture issue: the isolated service_role lacked explicit INSERT/SELECT/DELETE grants on blog_posts and blog_revisions. The test fixture was corrected in commit 052e96b067ac29b19dd67bc4be9d6dcf029d7538. Follow-up CI run #341 is in progress; its checks must complete before considering the code ready.
 - No live B2 upload/read/delete has been run. B2 credentials and permissions are not inspectable through connected tools.
 - No production database migration was applied for this new deletion SQL file; it is included in the PR and CI harness only. Do not deploy or apply it before CI and review.
 - No Cloudflare secrets were changed and no production deployment was triggered by this work.
