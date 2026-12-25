@@ -79,8 +79,10 @@ describe('Backblaze B2 request preparation', () => {
     expect(headers.get('X-Amz-Date')).toBe('20261225T102030Z');
     expect(headers.get('X-Amz-Content-Sha256'))
       .toBe('2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824');
-    expect(headers.get('Authorization')).toMatch(
-      /^AWS4-HMAC-SHA256 Credential=test-key-id\/20261225\/us-east-005\/s3\/aws4_request, SignedHeaders=content-type;host;x-amz-content-sha256;x-amz-date, Signature=[a-f0-9]{64}$/
+    expect(headers.get('Authorization')).toBe(
+      'AWS4-HMAC-SHA256 Credential=test-key-id/20261225/us-east-005/s3/aws4_request, ' +
+      'SignedHeaders=content-type;host;x-amz-content-sha256;x-amz-date, ' +
+      'Signature=b153791b5a9292de2734d1fe320f068a235b8e355d9f24d2b80f592875ee983e'
     );
     expect(requestInit.method).toBe('PUT');
   });
