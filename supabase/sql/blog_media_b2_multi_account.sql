@@ -20,7 +20,7 @@ create table if not exists public.blog_media_storage_accounts (
   enabled boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  unique (endpoint_url, bucket_name)
+  unique (bucket_name)
 );
 
 create index if not exists blog_media_storage_accounts_allocation_idx
