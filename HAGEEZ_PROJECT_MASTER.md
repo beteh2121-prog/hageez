@@ -542,3 +542,12 @@ Official Backblaze references reviewed:
 4. Confirm actual Worker image delivery and cache behavior. Do not claim production performance until measured.
 5. Complete a version-aware media deletion/reconciliation design before enabling a media-library deletion workflow.
 6. Obtain explicit approval before applying the Supabase SQL, changing Cloudflare secrets, merging, or deploying.
+
+
+### Verification update — 2026-12-25 13:04
+
+- Read-only inspection of the verified live Supabase project `ppyvxclxdyyvtrmeklqq` confirms that `public.blog_media` already exists and currently contains **0 rows**. Its existing columns include `object_key`, nullable `public_url`, `file_name`, `mime_type`, `size_bytes`, `alt_text`, `caption`, and `uploaded_by`. The B2 SQL is an additive extension of this existing table. No live SQL was executed.
+- The live `blog_media` ACL shows anon cannot SELECT, authenticated has the existing editorial SELECT grant, and service_role has its service access. The live database also has default privileges that can grant broad rights on newly created public tables. Therefore PR #31 explicitly revokes table privileges from PUBLIC, anon, and authenticated on the new account-registry table, then grants service_role access only.
+- The SQL test now checks account-table access while running as anon/authenticated and tests capacity allocation while running as service_role. The earlier CI failure on the previous head showed that the new table was still readable by anon; the latest migration revision adds an explicit `REVOKE ALL PRIVILEGES ON TABLE ...`. This fix is not yet confirmed by a completed CI run.
+- The latest checked PR head before this addendum was `36d7ad25bc353a0918a8d71f6430ee5ea264c6b7`; PR #31 was reported mergeable and still draft/open. Latest CI run observed for that head: run `51789300640`, queued/in progress at the time of this update.
+- A previous CI run on head `5d032223ad2e85731368d70e441340f40812eb09` passed lint and TypeScript after the Web Crypto/Fetch ArrayBuffer typing fix, but its SQL test failed on an earlier malformed migration version. Do not treat the PR as green until the latest head completes all CI jobs.
