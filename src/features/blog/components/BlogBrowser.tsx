@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Clock } from 'lucide-react';
-import type { SanityPost } from '@/types';
+import type { BlogPost } from '@/types';
 
 interface BlogBrowserProps {
   posts: SanityPost[];
