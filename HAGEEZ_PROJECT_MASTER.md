@@ -623,3 +623,11 @@ Official Backblaze references reviewed:
 - Added an exact deterministic signature assertion for a fixed timestamp, payload, B2-style region/host, and object key containing reserved punctuation. The expected signature was independently calculated from the SigV4 HMAC-SHA256 steps; this is a reproducible known-answer fixture for this exact request shape, not Backblaze's live acceptance test.
 - AWS documents the canonical request format, URI-encoding rules, and a published signature test suite. Backblaze confirms its S3-compatible API requires SigV4 and uses regional endpoints. References: https://docs.aws.amazon.com/AmazonS3/latest/developerguide/sig-v4-header-based-auth.html and https://www.backblaze.com/apidocs/introduction-to-the-s3-compatible-api
 - This change remains PR-branch-only. Re-check all CI jobs on the new head. It still does not prove a live B2 PUT/GET or account failover.
+
+
+## 23. PR #31 reservation cancellation and ledger integrity review — 2026-12-25
+
+- Tightened `cancelReservation` in the upload API: it now requires the Supabase RPC to return boolean `true`. A successful HTTP/RPC call returning `false` is no longer mistaken for a confirmed capacity release.
+- Tightened `cancel_blog_media_upload`: it now subtracts the reservation only when the account ledger has at least the reserved byte count. If the ledger would underflow, the function raises `BLOG_MEDIA_STORAGE_LEDGER_UNDERFLOW`; PostgreSQL rolls back the preceding media-row deletion, preserving evidence for review instead of silently resetting usage to zero.
+- Extended the isolated SQL test to verify that a second cancellation returns false and that a simulated ledger-underflow failure rolls back the media-row deletion.
+- These changes are on PR #31 only. CI must be checked on the newest head. No live Supabase migration or production database change was performed.
