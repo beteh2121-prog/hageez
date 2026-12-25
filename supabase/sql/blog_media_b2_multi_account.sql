@@ -146,7 +146,7 @@ begin
   end if;
 
   update public.blog_media_storage_accounts
-    set used_bytes = pg_catalog.greatest(0, used_bytes - v_size_bytes),
+    set used_bytes = case when used_bytes >= v_size_bytes then used_bytes - v_size_bytes else 0 end,
         updated_at = pg_catalog.now()
     where id = v_account_id;
 
