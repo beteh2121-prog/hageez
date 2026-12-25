@@ -2,7 +2,7 @@ import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
-import { b2Request, getB2Environment, type B2StorageAccount } from '@/lib/backblaze-b2';
+import { B2RequestPreparationError, b2Request, getB2Environment, type B2StorageAccount } from '@/lib/backblaze-b2';
 
 export const dynamic = 'force-dynamic';
 
@@ -164,15 +164,17 @@ export async function POST(request: NextRequest) {
     try {
       const context = getCloudflareContext();
       env = getB2Environment(context.env);
-      const bindingAlias = account.alias.toUpperCase().replace(/[^A-Z0-9]/g, '_');
-      if (typeof env[`B2_${bindingAlias}_KEY_ID`] !== 'string' ||
-          typeof env[`B2_${bindingAlias}_APPLICATION_KEY`] !== 'string') {
-        throw new Error('B2 account credentials are not configured.');
-      }
     } catch {
-      try { await cancelReservation(reservation.media_id); } catch { /* retain the reservation if cleanup fails */ }
+      try {
+        await cancelReservation(reservation.media_id);
+      } catch {
+        return NextResponse.json(
+          { error: 'Cloudflare storage configuration failed and the reservation could not be released. Please review the storage ledger.' },
+          { status: 503 }
+        );
+      }
       return NextResponse.json(
-        { error: `B2 credentials are not configured for storage account "${account.alias}".` },
+        { error: 'Cloudflare storage configuration is unavailable.' },
         { status: 503 }
       );
     }
@@ -180,8 +182,31 @@ export async function POST(request: NextRequest) {
     let uploadResponse: Response;
     try {
       uploadResponse = await b2Request(env, account, 'PUT', reservation.object_key, bytes, file.type);
-    } catch {
-      // A network timeout is ambiguous: B2 may have accepted the object.
+    } catch (error) {
+      if (error instanceof B2RequestPreparationError) {
+        // Validation/signing failed before fetch(), so B2 cannot have stored
+        // this object. Release the reservation rather than strand capacity.
+        try {
+          await cancelReservation(reservation.media_id);
+        } catch {
+          return NextResponse.json(
+            { error: 'B2 request preparation failed, but HaGeez could not release its reservation. Please review the storage ledger.' },
+            { status: 503 }
+          );
+        }
+
+        if (error.accountSpecific) {
+          excludedAccountIds.push(reservation.storage_account_id);
+          continue;
+        }
+
+        return NextResponse.json(
+          { error: 'The Worker could not prepare a secure B2 request. The reservation was released; check the Worker runtime configuration.' },
+          { status: 503 }
+        );
+      }
+
+      // A fetch/network failure is ambiguous: B2 may have accepted the object.
       // Keep the reservation rather than risk under-counting storage.
       return NextResponse.json(
         { error: 'B2 could not confirm the upload. The reserved capacity is held safely; check storage before retrying.' },
