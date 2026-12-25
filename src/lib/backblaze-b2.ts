@@ -71,7 +71,11 @@ function buildObjectUrl(account: B2StorageAccount, objectKey: string): URL {
   ) {
     throw new Error('The configured B2 endpoint does not match its Backblaze region.');
   }
-  if (!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(account.bucket_name)) {
+  if (!/^[a-z0-9][a-z0-9.-]{4,61}[a-z0-9]$/.test(account.bucket_name) ||
+      account.bucket_name.includes('..') ||
+      /^(b2-|xn--|sthree-|amzn-s3-demo-)/.test(account.bucket_name) ||
+      /(-s3alias|--ol-s3|\\.mrap|--x-s3|--table-s3)$/.test(account.bucket_name) ||
+      /^\\d{1,3}(\\.\\d{1,3}){3}$/.test(account.bucket_name)) {
     throw new Error('The configured B2 bucket name is invalid.');
   }
   if (!objectKey || objectKey.startsWith('/') || objectKey.split('/').some((part) => !part || part === '.' || part === '..')) {
@@ -90,7 +94,7 @@ function buildObjectUrl(account: B2StorageAccount, objectKey: string): URL {
 export async function b2Request(
   env: Record<string, unknown>,
   account: B2StorageAccount,
-  method: 'GET' | 'PUT' | 'DELETE',
+  method: 'GET' | 'PUT',
   objectKey: string,
   body?: Uint8Array,
   mimeType = 'application/octet-stream'
