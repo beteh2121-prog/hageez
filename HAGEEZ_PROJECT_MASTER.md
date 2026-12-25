@@ -661,3 +661,15 @@ Official Backblaze references reviewed:
 - This correction is test-only; it does not change the production signer implementation.
 - The new commit has been pushed to the PR branch. GitHub Actions for this exact head had not yet appeared at the time of this update; verify a fresh CI run and all jobs before treating the current PR head as green.
 - PR #31 remains open, draft, and unmerged. No production code, Supabase database, Cloudflare secrets, B2 accounts, or deployment were changed.
+
+
+## 27. PR #31 latest CI checkpoint — 2026-12-25 17:46 Addis Ababa time
+
+- Re-fetched PR #31 after the branch advanced. It remains open, draft, unmerged, and targets `main`.
+- Current head: `fdd2a5a96703fef3c2bf488d7120f873fc027e0c`.
+- Latest GitHub Actions run for this exact head: [#253](https://github.com/beteh2121-prog/hageez/actions/runs/51801935978).
+- At this checkpoint, Lint & TypeScript is in progress at Node setup; Blog CMS RLS tests are in progress initializing containers. Unit tests and Build verification have not yet reported results.
+- The prior run #251 was for an older head (`7480e2ac62fa6cf116cd5ef32f224bd24f2d662f`) and cannot be used to certify the new head.
+- The branch's latest Section 26 records a test-only correction to the AWS published SigV4 fixture (literal escaped newline corrected to actual newlines; secret key corrected to the AWS-documented value). The expected signature is the AWS-published value. Verify the test actually passes in the current CI run.
+- No code changes, merge, deployment, live Supabase migration, Cloudflare secret changes, or live B2 operations were performed in this checkpoint.
+- Next: poll run #253 until every job completes. If any job fails, inspect its logs and fix only on the PR branch. Do not merge or deploy. Live B2 verification and a version-aware deletion/reconciliation design remain outstanding.
