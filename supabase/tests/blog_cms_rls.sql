@@ -147,7 +147,7 @@ insert into public.blog_media_storage_accounts (
   ('secondary', 'hageez-secondary-media', 'https://s3.us-west-004.backblazeb2.com', 'us-west-004', 100, 2);
 
 set role service_role;
-do $
+do language plpgsql '
 declare
   first_media_id uuid;
   second_media_id uuid;
@@ -158,62 +158,62 @@ declare
 begin
   select r.media_id, r.storage_alias into first_media_id, first_alias
   from public.reserve_blog_media_upload(
-    'first.jpg', 'image/jpeg', 80,
-    '00000000-0000-0000-0000-000000000002', '{}'::uuid[]
+    ''first.jpg'', ''image/jpeg'', 80,
+    ''00000000-0000-0000-0000-000000000002'', ''{}''::uuid[]
   ) as r;
 
-  if first_alias <> 'primary' then
-    raise exception 'first upload should use the highest-priority account';
+  if first_alias <> ''primary'' then
+    raise exception ''first upload should use the highest-priority account'';
   end if;
 
   select r.media_id, r.storage_alias into second_media_id, second_alias
   from public.reserve_blog_media_upload(
-    'second.jpg', 'image/jpeg', 30,
-    '00000000-0000-0000-0000-000000000002', '{}'::uuid[]
+    ''second.jpg'', ''image/jpeg'', 30,
+    ''00000000-0000-0000-0000-000000000002'', ''{}''::uuid[]
   ) as r;
 
-  if second_alias <> 'secondary' then
-    raise exception 'upload should fail over when the first account lacks capacity';
+  if second_alias <> ''secondary'' then
+    raise exception ''upload should fail over when the first account lacks capacity'';
   end if;
 
   select used_bytes into first_used
-  from public.blog_media_storage_accounts where alias = 'primary';
+  from public.blog_media_storage_accounts where alias = ''primary'';
   select used_bytes into second_used
-  from public.blog_media_storage_accounts where alias = 'secondary';
+  from public.blog_media_storage_accounts where alias = ''secondary'';
 
   if first_used <> 80 or second_used <> 30 then
-    raise exception 'storage reservations were not accounted for correctly';
+    raise exception ''storage reservations were not accounted for correctly'';
   end if;
 
   begin
     perform * from public.reserve_blog_media_upload(
-      'too-large.jpg', 'image/jpeg', 101,
-      '00000000-0000-0000-0000-000000000002', '{}'::uuid[]
+      ''too-large.jpg'', ''image/jpeg'', 101,
+      ''00000000-0000-0000-0000-000000000002'', ''{}''::uuid[]
     );
-    raise exception 'expected no-capacity reservation to fail';
-  exception when sqlstate 'P0001' then
-    if sqlerrm <> 'NO_CONFIGURED_STORAGE_CAPACITY' then
+    raise exception ''expected no-capacity reservation to fail'';
+  exception when sqlstate ''P0001'' then
+    if sqlerrm <> ''NO_CONFIGURED_STORAGE_CAPACITY'' then
       raise;
     end if;
   end;
 
   if not public.cancel_blog_media_upload(first_media_id) then
-    raise exception 'first reservation could not be cancelled';
+    raise exception ''first reservation could not be cancelled'';
   end if;
   if not public.cancel_blog_media_upload(second_media_id) then
-    raise exception 'second reservation could not be cancelled';
+    raise exception ''second reservation could not be cancelled'';
   end if;
 
   select used_bytes into first_used
-  from public.blog_media_storage_accounts where alias = 'primary';
+  from public.blog_media_storage_accounts where alias = ''primary'';
   select used_bytes into second_used
-  from public.blog_media_storage_accounts where alias = 'secondary';
+  from public.blog_media_storage_accounts where alias = ''secondary'';
 
   if first_used <> 0 or second_used <> 0 then
-    raise exception 'cancelled reservations did not release capacity';
+    raise exception ''cancelled reservations did not release capacity'';
   end if;
 end;
-$b2_test$;
+';
 reset role;
 
 delete from public.blog_media_storage_accounts where alias in ('primary', 'secondary');
