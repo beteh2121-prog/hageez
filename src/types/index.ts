@@ -206,7 +206,7 @@ export interface BlogPost {
   tags: string[];
   featured: boolean;
   categories: { _id: string; title: string; slug: string }[];
-  author: SanityAuthor | null;
+  author: BlogAuthor | null;
   readingTime: number;
   seoTitle: string | null;
   seoDescription: string | null;
