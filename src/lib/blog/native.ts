@@ -1,5 +1,5 @@
 import type { BlogPost } from '@/types';
-import { createClient } from '@/lib/supabase/server';
+import { createStaticClient } from '@/lib/supabase/static';
 
 type NativePostRow = {
   id: string;
@@ -82,7 +82,7 @@ const postSelection = `
 `;
 
 export async function getNativeBlogPosts(): Promise<BlogPost[]> {
-  const supabase = await createClient();
+  const supabase = createStaticClient();
   const { data, error } = await supabase
     .from('blog_posts')
     .select(postSelection)
