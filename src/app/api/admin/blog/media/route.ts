@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
   // Require a trustworthy declared size before parsing multipart data. This prevents
   // chunked/unknown-length requests from bypassing the request-body limit.
   const contentLengthHeader = request.headers.get('content-length');
-  if (!contentLengthHeader || !/^\\d+$/.test(contentLengthHeader)) {
+  if (!contentLengthHeader || !/^\d+$/.test(contentLengthHeader)) {
     return NextResponse.json({ error: 'A valid Content-Length header is required for image uploads.' }, { status: 411 });
   }
   const contentLength = Number(contentLengthHeader);
