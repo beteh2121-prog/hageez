@@ -107,9 +107,21 @@ begin
       raise exception using errcode = '23503', message = 'BLOG_MEDIA_STILL_REFERENCED';
     end if;
 
+    -- The row lock above makes this transition an exclusive deletion claim.
     update public.blog_media
       set upload_status = 'deleting',
           reconciliation_started_at = pg_catalog.now()
+      where id = p_media_id
+      returning * into v_media;
+  elsif v_media.reconciliation_started_at is not null
+     and v_media.reconciliation_started_at > pg_catalog.now() - interval '5 minutes' then
+    -- Another request owns the active deletion lease. Do not let concurrent
+    -- requests delete the same object versions or race ledger finalization.
+    return;
+  else
+    -- Resume a stale/abandoned deletion claim after the lease expires.
+    update public.blog_media
+      set reconciliation_started_at = pg_catalog.now()
       where id = p_media_id
       returning * into v_media;
   end if;
