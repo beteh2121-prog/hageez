@@ -45,7 +45,7 @@ async function deriveSigningKey(secret: string, dateStamp: string, region: strin
 }
 
 function getAccountCredentials(env: Record<string, unknown>, alias: string): B2Credentials {
-  if (!/^[a-z][a-z0-9_-]{0,29}$/.test(alias)) {
+  if (alias.length < 1 || alias.length > 30 || !/^[a-z]/.test(alias) || /[^a-z0-9]/.test(alias)) {
     throw new Error('The configured B2 storage account alias is invalid.');
   }
   const bindingAlias = alias.toUpperCase().replace(/[^A-Z0-9]/g, '_');
@@ -71,11 +71,20 @@ function buildObjectUrl(account: B2StorageAccount, objectKey: string): URL {
   ) {
     throw new Error('The configured B2 endpoint does not match its Backblaze region.');
   }
-  if (!/^[a-z0-9][a-z0-9.-]{4,61}[a-z0-9]$/.test(account.bucket_name) ||
-      account.bucket_name.includes('..') ||
-      /^(b2-|xn--|sthree-|amzn-s3-demo-)/.test(account.bucket_name) ||
-      /(-s3alias|--ol-s3|\\.mrap|--x-s3|--table-s3)$/.test(account.bucket_name) ||
-      /^\\d{1,3}(\\.\\d{1,3}){3}$/.test(account.bucket_name)) {
+  const bucketName = account.bucket_name;
+  const alphaNumeric = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  const reservedPrefixes = ['b2-', 'xn--', 'sthree-', 'amzn-s3-demo-'];
+  const reservedSuffixes = ['-s3alias', '--ol-s3', '.mrap', '--x-s3', '--table-s3'];
+  if (
+    bucketName.length < 6 ||
+    bucketName.length > 63 ||
+    !alphaNumeric.includes(bucketName.charAt(0)) ||
+    !alphaNumeric.includes(bucketName.charAt(bucketName.length - 1)) ||
+    /[^a-z0-9.-]/.test(bucketName) ||
+    bucketName.includes('..') ||
+    reservedPrefixes.some((prefix) => bucketName.startsWith(prefix)) ||
+    reservedSuffixes.some((suffix) => bucketName.endsWith(suffix))
+  ) {
     throw new Error('The configured B2 bucket name is invalid.');
   }
   if (!objectKey || objectKey.startsWith('/') || objectKey.split('/').some((part) => !part || part === '.' || part === '..')) {
