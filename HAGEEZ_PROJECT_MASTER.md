@@ -28,7 +28,7 @@
 |---|---|---|
 | Web application | Next.js 14.2.35 (last known version) | Verify `package.json` before changing versions or assumptions. |
 | Database and authentication | Supabase | Correct project reference is listed in Section 3. |
-| Editorial CMS | Native HaGeez Blog CMS on Supabase | PR #35 removes the Sanity application integration and switches public blog reads to Supabase. CI and production deployment verification are pending; B2 media upload is not yet complete. |
+| Editorial CMS | Native HaGeez Blog CMS on Supabase | PR #35 is merged; main CI and Cloudflare production deployment passed. B2 media integration is being ported in draft PR #36; upload/read/reconciliation are staged, while safe deletion and end-to-end B2 verification remain pending. |
 | Merchandise / checkout | Fourthwall | Preserve existing webhook and order integration. |
 | Digital products | Gumroad | Preserve existing integration unless scope explicitly changes. |
 | Hosting / application deployment | Cloudflare Workers using OpenNext/Wrangler | Do not deploy the application to Vercel. |
@@ -42,7 +42,7 @@ The URL is a previously recorded deployment address. Verify it against current C
 
 ### Editorial CMS migration
 
-The user confirmed there is no content in Sanity and authorized replacing it with the native HaGeez Blog CMS. PR #35 removes the Studio workflow/configuration, Sanity runtime packages and application integration, and switches public blog routes to Supabase `blog_posts`; the admin editor is under `/admin/blog`. The latest CI build exposed a static-generation cookie-scope issue, now fixed by using the request-independent Supabase anon client for public blog reads. CI is being rerun. Do not delete the external Sanity provider project without account access. The CMS is not fully production-ready until CI, Cloudflare deployment, publishing, and B2 media upload/read/delete behavior are verified.
+The user confirmed there is no content in Sanity and authorized replacing it with the native HaGeez Blog CMS. PR #35 is merged. It removes the Studio workflow/configuration, Sanity runtime packages and application integration, and switches public blog routes to Supabase `blog_posts`; the admin editor is under `/admin/blog`. Main CI run #323 passed all five jobs and Cloudflare production deployment run #97 succeeded. Page-level route rendering was not independently verified from the current tool environment. Do not delete the external Sanity provider project without account access. Draft PR #36 ports B2 signing, authenticated image upload, media delivery, reconciliation, editor image insertion, and focused tests onto the native CMS. PR #36 is not merged or deployed. Safe media deletion/version cleanup and reference-aware ledger release are still missing; no live B2 API test has been performed. Keep the CMS marked incomplete until these gaps and production acceptance checks are completed.
 
 ---
 
