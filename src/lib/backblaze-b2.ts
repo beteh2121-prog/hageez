@@ -145,16 +145,16 @@ export async function b2Request(
   let headers: Headers;
   try {
     const now = new Date();
-    const amzDate = now.toISOString().replace(/[:-]|\\.\\d{3}/g, '');
+    const amzDate = now.toISOString().replace(/[:-]|\.\\d{3}/g, '');
     const dateStamp = amzDate.slice(0, 8);
     const payloadHash = body ? await sha256Hex(body) : EMPTY_SHA256;
     const contentType = mimeType.trim().toLowerCase();
 
     const canonicalHeaders =
-      `content-type:${contentType}\\n` +
-      `host:${url.host}\\n` +
-      `x-amz-content-sha256:${payloadHash}\\n` +
-      `x-amz-date:${amzDate}\\n`;
+      `content-type:${contentType}\n` +
+      `host:${url.host}\n` +
+      `x-amz-content-sha256:${payloadHash}\n` +
+      `x-amz-date:${amzDate}\n`;
     const signedHeaders = 'content-type;host;x-amz-content-sha256;x-amz-date';
     const canonicalRequest = [
       method,
@@ -163,7 +163,7 @@ export async function b2Request(
       canonicalHeaders,
       signedHeaders,
       payloadHash,
-    ].join('\\n');
+    ].join('\n');
 
     const scope = `${dateStamp}/${account.region}/s3/aws4_request`;
     const stringToSign = [
@@ -171,7 +171,7 @@ export async function b2Request(
       amzDate,
       scope,
       await sha256Hex(encoder.encode(canonicalRequest)),
-    ].join('\\n');
+    ].join('\n');
     const signingKey = await deriveSigningKey(credentials.applicationKey, dateStamp, account.region);
     const signingCryptoKey = await crypto.subtle.importKey(
       'raw',
