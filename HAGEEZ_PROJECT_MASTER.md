@@ -757,3 +757,15 @@ Official Backblaze references reviewed:
 - The concurrent reservation test passed in run [#266](https://github.com/beteh2121-prog/hageez/actions/runs/51807757865): 40 parallel database sessions yielded exactly 10 accepted reservations, 30 capacity rejections, and a 100-byte ledger.
 - The permission-hardening changes triggered run [#268](https://github.com/beteh2121-prog/hageez/actions/runs/51807967772). At this documentation update, its RLS/permission test job was still in progress; verify the complete run before considering the new SQL permission assertions verified.
 - PR #31 remains open, draft, and unmerged. No live Supabase migration, B2 credentials, Worker secrets, merge, or deployment was performed.
+
+
+## 32. Latest CI and editor-reference review — 2026-12-25
+
+- Rechecked PR #31 at head `3416430be9ead6dcc768a81904031160e0cde028`. PR remains open, draft, unmerged, and mergeable.
+- Latest CI run [#270](https://github.com/beteh2121-prog/hageez/actions/runs/51808038009) passed all four jobs on this head: Blog CMS RLS + multi-session concurrency test, Lint & TypeScript, Unit tests, and Build verification (Next.js + Cloudflare Worker build).
+- The permission-hardening run [#268](https://github.com/beteh2121-prog/hageez/actions/runs/51807967772) also passed all four jobs, including the new media-table permission assertions. The latest #270 run repeated the same SQL/concurrency checks.
+- Updated PR #31 description to remove the inaccurate implication that effective cache-first edge delivery is already established on `workers.dev`. It now explicitly says the route has best-effort Cache API integration and that live caching remains unverified.
+- Reviewed `BlogContentEditor.tsx`: removing an image block only removes it from the in-memory article content; it does not delete the B2 object or metadata. Saving revisions snapshots the prior article content, so a safe future deletion flow must search both current post content and retained revision snapshots before considering an image unused. The current behavior intentionally leaves orphaned media stored rather than deleting potentially referenced versions.
+- Reviewed `BlogPostEditor.tsx`: editor writes only `alt_text` and `caption` to `blog_media`, consistent with the new column-level grants. These are the only client-side media-table update fields in the current editor.
+- No further code change was required for this reference/deletion review. No B2 live request, production migration, Worker secret, merge, or deployment was performed.
+- Remaining blockers: live one-account B2 upload/retrieval, second-account failover/rejection, verified Worker secret configuration, effective cache behavior on the real hostname, and reference-aware/version-aware deletion.
