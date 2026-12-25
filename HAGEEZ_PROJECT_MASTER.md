@@ -732,3 +732,28 @@ Official Backblaze references reviewed:
 - Code/workflow commit: `a6127037bdb8f5f8505df36491975619de43f67f`. CI run [#266](https://github.com/beteh2121-prog/hageez/actions/runs/51807757865) was still in progress at this documentation update. The new concurrency test is not yet verified; check its step result and the other CI jobs before relying on it.
 - No live Supabase project, production database, B2 bucket, Worker secret, merge, or deployment was touched. PR #31 remains draft/open/unmerged.
 - Next: confirm run #266; if it fails, inspect the exact failure and correct only the PR branch. Then continue the deletion/versioning and cache-invalidation review. Never decrement the B2 ledger merely because a delete marker was created; account for retained object versions first.
+
+
+## 31. PR #31 media permission hardening and deletion/cache review — 2026-12-25
+
+### Confirmed permission flaw and correction
+- Reviewed the original CMS schema and the B2 migration together. The initial schema granted authenticated editors broad INSERT, UPDATE, and DELETE privileges on `public.blog_media`. Without hardening, a client could bypass the B2 reservation/cancellation RPCs by inserting, changing storage fields, or deleting media metadata directly.
+- Updated `supabase/sql/blog_media_b2_multi_account.sql` to revoke client INSERT/DELETE and broad UPDATE on `blog_media`. Authenticated editors retain column-level UPDATE only for `alt_text` and `caption`, which `BlogPostEditor.tsx` currently updates. The service role retains full table access for the upload/reconciliation flows. Removed the now-unneeded editor INSERT and DELETE policies.
+- Added SQL checks in `supabase/tests/blog_media_b2_multi_account.sql` to verify anonymous roles have no write access, authenticated roles cannot insert/delete or update storage-accounting fields, and editors retain descriptive-field updates.
+- Commits: migration `bfd309e43254f4bd553aa2d4c40897105aed0a4b`; SQL permission tests `bfa793a5c1962711ba06c7816fe5aabfeb81a4dd`.
+
+### B2 deletion research and decision
+- Verified against Backblaze's official documentation that an S3 `DELETE` without `versionId` creates a delete marker; it does not reclaim the prior object version. Deleting a specific `versionId` permanently removes that version. Backblaze buckets are versioned by default. References are recorded in `docs/backblaze-b2-multi-account.md`.
+- A safe deletion flow must check current post content and retained revision snapshots, atomically claim the media row, list all versions for the exact object key (including markers and pagination), delete each by version ID, re-list to verify absence, and only then decrement `used_bytes` and finalize metadata deletion. Any ambiguous provider outcome keeps the ledger reservation held.
+- Do not enable automatic B2 lifecycle expiry for these buckets until there is a reconciliation mechanism for provider-side deletions; otherwise the application ledger can drift.
+- The editor's current remove-block action only removes a block from the unsaved content state. There is no complete media-library deletion workflow in this PR. Preserve media until a safe reference-aware deletion design is implemented.
+
+### Cache review
+- Current media response headers are `max-age=300, s-maxage=3600`; the shared-cache TTL is one hour.
+- Cloudflare documents that Cache API storage is data-center-local and does not replicate globally. The current `workers.dev` hostname does not provide functional `caches.default` operations. The newer Workers Cache is separate and is not enabled in `wrangler.jsonc`.
+- Therefore, do not claim current edge-cache hits or global cache invalidation. A future deletion workflow must use a tested global invalidation design or explicitly accept and document stale-cache TTL behavior. No cache settings or production deployment were changed.
+
+### CI checkpoint
+- The concurrent reservation test passed in run [#266](https://github.com/beteh2121-prog/hageez/actions/runs/51807757865): 40 parallel database sessions yielded exactly 10 accepted reservations, 30 capacity rejections, and a 100-byte ledger.
+- The permission-hardening changes triggered run [#268](https://github.com/beteh2121-prog/hageez/actions/runs/51807967772). At this documentation update, its RLS/permission test job was still in progress; verify the complete run before considering the new SQL permission assertions verified.
+- PR #31 remains open, draft, and unmerged. No live Supabase migration, B2 credentials, Worker secrets, merge, or deployment was performed.
