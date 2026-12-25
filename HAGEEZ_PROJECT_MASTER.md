@@ -539,3 +539,16 @@ This section supersedes earlier status statements in Sections 2, 12, 15, 16, and
 - Remaining operational gate: verify the primary B2 application key has `readFiles`, `writeFiles`, `deleteFiles`, and `listAllBucketNames` for the intended bucket, and verify the matching Cloudflare Worker secrets are configured. Do not share secret values in chat.
 - After credentials/capabilities are confirmed, perform controlled acceptance tests using a disposable test image/object only; verify upload, public delivery, exact-version cleanup, and ledger reconciliation without touching real blog media. Multi-account failover remains unverified until a second account and its Worker secrets are configured.
 - Production blog/admin route rendering remains unverified by the available remote checks. External Sanity account deletion also remains unverified; repository integration removal is complete.
+
+
+## 21. Final deployment and credential confirmation — 2026-12-26
+
+- Latest main commit checked: `74a681d7228b091eeb6f80cef5ff32a39b6fc98d`.
+- Latest Cloudflare deployment workflow run #102 (ID `51857646112`) completed successfully. Its deployment log confirms OpenNext built the Worker, Wrangler uploaded the assets, and Cloudflare reported `Deployed ethio-orthodox-store`; deployed Worker version ID: `51cffb79-a155-487e-a569-5e6758dc27c2`.
+- Latest main CI run #363 (ID `51857646126`) completed successfully; all five jobs passed: Blog CMS RLS tests, lint/TypeScript, isolated B2 diagnostic Worker build, unit tests, and production Worker build verification.
+- `wrangler.jsonc` on main has `keep_vars: true`, preserving dashboard-managed Worker variables across deployments.
+- User confirmed that the primary B2 application key has `readFiles`, `writeFiles`, `deleteFiles`, and `listAllBucketNames`, and that both Worker secrets `B2_PRIMARY_KEY_ID` and `B2_PRIMARY_APPLICATION_KEY` are present. These are user-reported confirmations, not independently inspected provider/account state. Secret values must never be shared in chat.
+- The production deletion migration is applied to Supabase project `ppyvxclxdyyvtrmeklqq` as recorded in Section 19; the earlier outstanding-migration bullet in Section 18 is historical and superseded.
+- Live runtime acceptance is still outstanding: no verified B2 upload, image delivery, exact-version deletion, or ledger reconciliation has been completed. Available remote checks cannot load the production home, blog, or admin routes; this is inconclusive and is not evidence that the Worker is down.
+- Do not mark B2 or the CMS as fully production-accepted until a controlled disposable-image upload/read/delete/reconciliation test and route-level admin/public acceptance test succeed.
+- External Sanity account/project deletion remains unverified; only the repository integration removal is confirmed.
