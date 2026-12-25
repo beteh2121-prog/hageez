@@ -114,8 +114,8 @@ begin
       where id = p_media_id
       returning * into v_media;
   elsif v_media.reconciliation_started_at is not null
-     and v_media.reconciliation_started_at > pg_catalog.now() - interval '5 minutes' then
-    -- Another request owns the active deletion lease. Do not let concurrent
+     and v_media.reconciliation_started_at > pg_catalog.now() - interval '30 minutes' then
+    -- Another request owns the active deletion lease (30-minute safety window). Do not let concurrent
     -- requests delete the same object versions or race ledger finalization.
     return;
   else
