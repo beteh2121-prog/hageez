@@ -3,6 +3,10 @@ name: Deploy to Cloudflare
 on:
   push:
     branches: [main]
+    # Workflow-only changes must not deploy the production Worker.
+    # This allows deployment automation to be reviewed and merged safely.
+    paths-ignore:
+      - '.github/workflows/**'
   workflow_dispatch:
 
 jobs:
