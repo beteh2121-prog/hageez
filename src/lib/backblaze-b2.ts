@@ -152,7 +152,7 @@ function buildObjectUrl(account: B2StorageAccount, objectKey: string): URL {
 export async function b2Request(
   env: Record<string, unknown>,
   account: B2StorageAccount,
-  method: 'GET' | 'PUT',
+  method: 'GET' | 'HEAD' | 'PUT',
   objectKey: string,
   body?: Uint8Array,
   mimeType = 'application/octet-stream'
