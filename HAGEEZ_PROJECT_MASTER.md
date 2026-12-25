@@ -386,3 +386,27 @@ The user's explicit deployment decision is that **Vercel must not be used for Ha
 
 **Next safe action:** Continue reviewing PR #30's actual code, Cloudflare Worker compatibility, authorization/RLS behavior, OAuth callback handling, and image-delivery route. Use Cloudflare—not Vercel—as the deployment target. Record new findings here only after they are verified.
 
+## 16. PR #30 code review checkpoint — 2026-12-25
+
+Reviewed the PR #30 head branch source files and Cloudflare deployment configuration at commit `05340963376c679caf7745e3a9aeb955802b423b`. No application code was changed during this review.
+
+**Confirmed from source:**
+- `wrangler.jsonc` names the Cloudflare Worker `ethio-orthodox-store`, uses OpenNext's `.open-next/worker.js`, and enables `nodejs_compat`.
+- `.github/workflows/deploy-cloudflare.yml` is a Cloudflare Workers deployment workflow triggered by pushes to `main` or manual dispatch. It builds with `npm run cf:build` and deploys with Wrangler. This PR's deployment path does not depend on Vercel.
+- Google Drive OAuth connect and callback endpoints require an authenticated HaGeez admin; the callback checks the OAuth state cookie and exact configured origin.
+- Upload endpoint requires an authenticated admin/editor, checks same-origin, enforces a 5 MB image limit, validates MIME type and file signature, uploads to Drive, and registers metadata in `blog_media`.
+- Public media endpoint serves only Drive file IDs registered in `blog_media` and uses a server-only Supabase service client. It checks the metadata registry before serving cached or fetched media.
+- The CMS migration includes authenticated editor policies for selecting, inserting, updating, and deleting `blog_media`; the metadata update performed by the editor is permitted by the reviewed migration policy.
+- Existing Sanity image rendering remains supported alongside the new `url` field for uploaded images.
+
+**Review risks / items not proven by CI:**
+1. OAuth callback displays the refresh token once in a no-store, no-referrer plain-text response for the administrator to copy into a Cloudflare Worker secret. This is a sensitive manual step: do not share the response, take screenshots of it, or commit the token. A safer secret-provisioning flow could be considered later.
+2. The public media route queries Supabase before checking the Cloudflare cache. This preserves the registered-media gate but means every image request still depends on a database lookup; it is a performance consideration, not a confirmed correctness defect.
+3. The reviewed CI run validates build/type/lint/unit/RLS checks, but does not prove real Google OAuth, Drive upload, public image delivery, or edge-cache behavior on the deployed Worker.
+4. The complete media deletion/cleanup workflow remains absent.
+5. Confirm the exact deployed Worker hostname and Google OAuth authorized redirect URI match the constants in `src/lib/google-drive.ts` before OAuth testing.
+
+**Review decision:** No confirmed code defect in the inspected paths requires an immediate patch based on source inspection alone. PR #30 remains **draft and unmerged**. Do not merge or deploy yet. The next verification must be an end-to-end OAuth + editor upload + public image read test on Cloudflare after the secrets are configured, with the user approving the actions. No Vercel work is required.
+
+**Change record:** This section records a source review only. No application code, configuration, database, secrets, or deployment was changed.
+
