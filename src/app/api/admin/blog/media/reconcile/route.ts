@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
     }
 
     const storedLength = Number(head.headers.get('content-length'));
-    const storedType = head.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase();
+    const storedType = head.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase();
     if (
       !Number.isSafeInteger(storedLength) ||
       storedLength !== Number(candidate.size_bytes) ||
