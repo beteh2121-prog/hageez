@@ -595,3 +595,22 @@ Official Backblaze references reviewed:
 - PR #31 remains **draft, open, and unmerged**. Do not merge until the cache behavior is accurately understood, signer tests and operational reconciliation are reviewed, and live B2 testing is completed.
 - PR #30 remains a separate draft Google Drive implementation. Do not merge both competing media-storage implementations.
 - The current work has changed documentation on the PR branch only. No production database, Cloudflare settings/secrets, or deployed application was changed.
+
+
+## 21. PR #31 B2 request preparation safety review — 2026-12-25
+
+### Changes committed to the PR branch
+
+- The B2 adapter now distinguishes failures detected before `fetch()` from failures after the network request begins.
+- `B2RequestPreparationError` represents failures that occur before a request can reach Backblaze. Account-specific configuration failures (missing alias secrets, invalid endpoint/bucket/object-key configuration) are marked separately from Worker signing/runtime failures.
+- The upload route now releases a reservation after a confirmed pre-network preparation failure. If the failure is account-specific, it excludes that account and continues to the next configured account. If request signing/runtime preparation fails globally, it releases the reservation and returns an error.
+- Network/fetch failures remain ambiguous and keep the reservation. Provider 5xx responses and failed media-record finalization also continue to retain capacity for reconciliation.
+- Added `src/lib/__tests__/backblaze-b2.test.ts` for missing secrets, invalid endpoint and object-key validation, Worker environment validation, and a successful mocked PUT's AWS Signature V4 header structure and payload hash.
+- No new dependency was added.
+
+### Verification qualification
+
+- These are code changes on the PR branch only. They have not been merged or deployed.
+- The new unit tests check request construction and signature-header structure; they are **not** an official AWS Signature Version 4 known-answer test vector and do not prove that Backblaze accepts the signature. A known-vector test and live B2 test remain required.
+- Re-check the latest PR head's GitHub Actions after these commits. Do not infer CI success from the previous head's successful run.
+- No B2 credentials, buckets, Cloudflare secrets, Supabase SQL, production database, or deployment were changed.
