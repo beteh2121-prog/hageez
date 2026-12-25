@@ -524,3 +524,16 @@ Official references: https://www.backblaze.com/docs/cloud-storage-s3-compatible-
 - No Cloudflare secrets were changed and no production deployment was triggered by this work.
 - Cache behavior and route-level production acceptance remain unverified.
 - Keep PR #36 draft until all CI jobs pass and the live provider permission setup is confirmed. Do not merge or deploy without explicit user authorization.
+
+
+## 20. B2 version-listing hardening and current CI checkpoint — 2026-12-26
+
+- Continued PR #36 source review after CI run #344 passed all five jobs on its then-current source.
+- Hardened `src/lib/backblaze-b2-versions.ts` so a successful HTTP response is not treated as an empty bucket listing unless the XML contains a valid `ListVersionsResult` root and an explicit `IsTruncated` value of `true` or `false`.
+- The parser now rejects malformed/unknown XML entities, invalid numeric character references, duplicate fields, incomplete version/delete-marker entries, and entries missing a key or version ID. This prevents malformed HTTP 200 responses from being misinterpreted as proof that a B2 object has no versions.
+- Added unit regressions for missing `IsTruncated` and missing version IDs in otherwise successful responses.
+- Relevant commits: parser hardening `7ac758a744e348b3ccecc725587236da9ad83599`, regex correction `98746d85bdf07c02505b82f365e0fe3db83d020d`, regression tests `5b786053e1e720b1ae20781025ebc80d78fab1df`.
+- Latest branch head at this checkpoint: `5b786053e1e720b1ae20781025ebc80d78fab1df`. Branch comparison shows 35 commits ahead of `main`, zero behind.
+- CI run #344 (`51852555329`) passed all five jobs on the earlier source revision. New parser/test commits are being checked by CI run #347 (`51853271195`); at the time of this record it was still in progress. Do not describe the latest branch head as CI-green until that run completes.
+- PR #36 remains open, draft, unmerged, and undeployed. No production Supabase migration, Cloudflare secret change, B2 API operation, or production deployment was performed.
+- Remaining production gates: confirm B2 application-key capabilities in the provider dashboard, apply/review the new deletion migration only after explicit production authorization, and perform live upload/read/version-delete/reconciliation tests. No B2 credentials are to be pasted into chat or committed.
