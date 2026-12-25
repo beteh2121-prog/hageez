@@ -566,3 +566,15 @@ This section supersedes earlier status statements in Sections 2, 12, 15, 16, and
 - These CI/deployment results verify the code build and deployment action, not authenticated visual acceptance of the admin workflow. Public route rendering and editor interaction remain unverified by an authenticated browser session.
 - B2 live upload, public image delivery, exact-version deletion, and ledger reconciliation remain untested. User-reported primary key permissions and Worker secret presence are recorded in Section 21; do not ask for or expose secret values.
 - External Sanity provider account/project deletion remains unverified. Repository integration removal is complete; account-level deletion requires provider access.
+
+
+## 23. Superseded media PR cleanup and latest-main verification — 2026-12-26
+
+- Closed, without merging, obsolete PRs #28 (Supabase Storage uploads), #29 (Cloudflare R2 media), #30 (Google Drive media), and #31 (earlier B2 implementation). Their competing media approaches are superseded by the merged native CMS + B2 implementation in PRs #35 and #36.
+- Closed, without merging, PR #33 because its historical deployment notes are superseded by this master record and the verified merge/deployment history.
+- These closures changed PR state only; no source code, production data, secrets, storage configuration, or deployment settings were changed by the closures.
+- Remaining open PRs #8 (admin/webhook security) and #12 (Cloudflare next/font build fix) are unrelated to this blog-media cleanup and were left open for separate review.
+- The master-record update in commit `9f3022bd772604652129ee06257641a9f86c1468` triggered main CI run #370 (ID `51863434729`) and Cloudflare deployment #106 (ID `51863434775`).
+- Main CI #370 completed successfully on the exact commit: all five jobs passed (lint/TypeScript, isolated B2 diagnostic Worker build, Blog CMS RLS tests, unit tests, and production Worker build verification).
+- Cloudflare deployment #106 completed successfully. This verifies the Cloudflare deployment workflow action for that commit; it does not independently verify authenticated admin UI behavior or live B2 object operations.
+- Live acceptance gates remain: authenticated admin/editor/public-route testing, controlled B2 disposable-object upload and public delivery, exact-version deletion and ledger reconciliation, and external Sanity account/project deletion if desired. The latter requires provider account access not available through the connected tools.
