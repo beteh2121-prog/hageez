@@ -39,6 +39,8 @@ declare
   second_alias text;
   first_used bigint;
   second_used bigint;
+  reconciliation_media_id uuid;
+  reconciliation_alias text;
 begin
   select r.media_id, r.storage_alias into first_media_id, first_alias
   from public.reserve_blog_media_upload(
@@ -125,6 +127,49 @@ begin
     raise exception ''ledger underflow must roll back the media-row deletion'';
   end if;
   delete from public.blog_media where object_key = ''blog/ledger-underflow-test.jpg'';
+
+  -- A stale ambiguous upload with an existing B2 object is finalized without
+  -- releasing its reserved capacity.
+  select r.media_id into reconciliation_media_id
+  from public.reserve_blog_media_upload(
+    ''reconcile-present.jpg'', ''image/jpeg'', 12,
+    ''00000000-0000-0000-0000-000000000002'', ''{}''::uuid[]
+  ) as r;
+
+  update public.blog_media
+    set created_at = now() - interval ''1 hour''
+    where id = reconciliation_media_id;
+
+  select c.storage_alias into reconciliation_alias
+  from public.claim_blog_media_upload_reconciliation(900, 25) as c
+  where c.media_id = reconciliation_media_id;
+
+  if reconciliation_alias <> ''primary'' then
+    raise exception ''stale upload was not claimed for reconciliation'';
+  end if;
+
+  if not public.finalize_blog_media_reconciliation(reconciliation_media_id) then
+    raise exception ''confirmed existing object could not be finalized'';
+  end if;
+
+  if not exists (
+    select 1 from public.blog_media
+    where id = reconciliation_media_id
+      and upload_status = ''ready''
+      and public_url = ''/api/blog-media/'' || reconciliation_media_id::text
+  ) then
+    raise exception ''reconciliation did not mark the media record ready'';
+  end if;
+
+  select used_bytes into first_used
+  from public.blog_media_storage_accounts where alias = ''primary'';
+  if first_used <> 12 then
+    raise exception ''finalizing an existing object must retain its capacity reservation'';
+  end if;
+
+  if not public.cancel_blog_media_upload(reconciliation_media_id) then
+    raise exception ''reconciled media reservation could not be released in cleanup'';
+  end if;
 end;
 ';
 reset role;
