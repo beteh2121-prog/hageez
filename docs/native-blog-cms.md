@@ -1,9 +1,10 @@
 # Native HaGeez Blog CMS — database foundation
 
 ## Scope
-This additive schema is the first foundation for a WordPress-style editorial
-system inside the existing HaGeez admin dashboard. It does not replace Sanity,
-change public blog routing, or migrate existing articles.
+This schema is the foundation for the WordPress-style editorial system inside
+the HaGeez admin dashboard. The user confirmed Sanity contains no content and
+authorized replacing it. The public blog now reads from the native Supabase CMS;
+Sanity Studio and its application integration are removed in this change.
 
 ## Tables
 - `blog_posts`: article data, publication state, SEO fields, and
@@ -32,9 +33,10 @@ expose profile rows or alter existing profile policies.
 - Proposed SQL only; it has not been run against the live Supabase project.
 - Creates new tables/functions/triggers/policies only. It does not drop, rename,
   or alter existing tables, policies, views, functions, or storage.
-- Keep the Sanity-backed public blog active until the native editor, content
-  migration, public rendering, preview, and production publishing are built
-  and verified.
+- There is no Sanity content to migrate, per the user's confirmation.
+- Public blog listing and article routes now read from the native Supabase CMS.
+- The native CMS still requires production verification, B2 media upload support,
+  and end-to-end publishing acceptance before it can be called complete.
 - Before live application, run policy tests against a local PostgreSQL test
   instance or another genuinely free isolated environment. Do not create a
   paid Supabase branch for this project. Verify anon cannot read drafts and
