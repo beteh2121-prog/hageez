@@ -213,7 +213,7 @@ begin
     raise exception 'cancelled reservations did not release capacity';
   end if;
 end;
-$;
+$b2_test$;
 reset role;
 
 delete from public.blog_media_storage_accounts where alias in ('primary', 'secondary');
