@@ -631,3 +631,11 @@ Official Backblaze references reviewed:
 - Tightened `cancel_blog_media_upload`: it now subtracts the reservation only when the account ledger has at least the reserved byte count. If the ledger would underflow, the function raises `BLOG_MEDIA_STORAGE_LEDGER_UNDERFLOW`; PostgreSQL rolls back the preceding media-row deletion, preserving evidence for review instead of silently resetting usage to zero.
 - Extended the isolated SQL test to verify that a second cancellation returns false and that a simulated ledger-underflow failure rolls back the media-row deletion.
 - These changes are on PR #31 only. CI must be checked on the newest head. No live Supabase migration or production database change was performed.
+
+
+## 24. PR #31 URL builder CI failure and correction — 2026-12-25
+
+- The first CI run after the reserved-character test failed because the URL builder's inserted code contained literal backslash-n sequences in a line comment. That commented out the path-building statements; the function consequently returned the endpoint root. The failure was isolated to the new URL path builder and was not a live upload issue because no B2 credentials or production deployment exist.
+- Corrected the source to use real line breaks and explicitly construct the URL from the validated endpoint origin plus the encoded bucket/object path. This retains the bucket and key path and applies RFC 3986 escaping to reserved punctuation.
+- Replaced the loose Authorization-header format assertion with an exact deterministic signature fixture. Expected signature: `b153791b5a9292de2734d1fe320f068a235b8e355d9f24d2b80f592875ee983e` for the fixed test request. It is independently reproduced from the canonical request and HMAC-SHA256 derivation, not a live B2 acceptance test or an AWS published fixture.
+- The preceding CI run failed one B2 unit test (URL pathname was `/`); SQL RLS tests, lint, and TypeScript passed. The new head must pass the full CI workflow before proceeding.
