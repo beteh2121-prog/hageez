@@ -1,6 +1,6 @@
 import { webcrypto } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { deleteAllB2ObjectVersions } from '../backblaze-b2-versions';
+import { deleteAllB2ObjectVersions, hasAnyB2ObjectVersions } from '../backblaze-b2-versions';
 import type { B2StorageAccount } from '../backblaze-b2';
 
 const account: B2StorageAccount = {
@@ -14,6 +14,34 @@ const account: B2StorageAccount = {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
+  it('fails closed when a successful HTTP response is not a complete version-listing document', async () => {
+    vi.stubGlobal('crypto', webcrypto);
+    const fetchMock = vi.fn().mockResolvedValueOnce(new Response(
+      '<ListVersionsResult><Version><Key>blog/image.jpg</Key><VersionId>version-1</VersionId></Version></ListVersionsResult>',
+      { status: 200 }
+    ));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(hasAnyB2ObjectVersions({
+      B2_PRIMARY_KEY_ID: 'test-key-id',
+      B2_PRIMARY_APPLICATION_KEY: 'test-application-key',
+    }, account, 'blog/image.jpg')).rejects.toThrow('IsTruncated');
+  });
+
+  it('fails closed when a version entry is missing its version ID', async () => {
+    vi.stubGlobal('crypto', webcrypto);
+    const fetchMock = vi.fn().mockResolvedValueOnce(new Response(
+      '<ListVersionsResult><IsTruncated>false</IsTruncated>' +
+      '<Version><Key>blog/image.jpg</Key></Version></ListVersionsResult>',
+      { status: 200 }
+    ));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(hasAnyB2ObjectVersions({
+      B2_PRIMARY_KEY_ID: 'test-key-id',
+      B2_PRIMARY_APPLICATION_KEY: 'test-application-key',
+    }, account, 'blog/image.jpg')).rejects.toThrow('without a key or version ID');
+  });
 });
 
 describe('B2 version-aware deletion', () => {
