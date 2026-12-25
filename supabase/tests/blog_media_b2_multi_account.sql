@@ -173,7 +173,7 @@ begin
     where alias = ''primary'' and used_bytes >= 12;
 
   -- A confirmed-absent object may be released after its row is leased as
-  -- reconciling; this exercises the 404 recovery branch's SQL transition.
+  -- reconciling; this exercises the SQL transition used by the 404 recovery branch.
   select r.media_id into reconciliation_media_id
   from public.reserve_blog_media_upload(
     ''reconcile-absent.jpg'', ''image/jpeg'', 7,
