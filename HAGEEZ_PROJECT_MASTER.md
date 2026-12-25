@@ -562,3 +562,36 @@ Official Backblaze references reviewed:
   - TypeScript `tsc --noEmit`.
 - At the time of this update, Unit tests were still running through dependency installation; build verification had not yet started. Do not call the entire CI pipeline green until every job completes successfully on the latest PR head.
 - After that run began, the B2 setup guide was clarified: Backblaze's free storage allowance is account-level, not per bucket. To make HaGeez's per-bucket ledger a safe approximation, dedicate each B2 account to HaGeez and use one registered bucket in that account; do not add untracked files/buckets to the same account. This documentation-only change is commit `e01b8de9a11448faeed5e13252a0af306f6a2ef8`; verify CI for this newer head too.
+
+## 20. PR #31 CI and Cloudflare cache review — 2026-12-25
+
+### Latest CI verification
+
+- PR #31 head before this documentation update was `4e2a1a41f5bd61194ffa5cef9bc6177070f692d7`.
+- GitHub Actions CI run `51791338428` completed with **success** on that exact head.
+- All four jobs passed: Blog CMS RLS tests; lint and TypeScript; unit tests; and build verification, including the Cloudflare Worker build check.
+- This confirms the repository's automated checks on that commit. It does **not** prove a real B2 Signature V4 request, private-bucket upload/read, edge-cache hit, or two-account failover against live B2 accounts.
+- A documentation correction was then committed to `docs/backblaze-b2-multi-account.md` as `8998fc686014bda7883d78871809db938cfe1475`. This creates a newer PR head and triggers another CI run; re-check CI for the new head before treating the PR's current head as green.
+
+### Cache behavior — important qualification
+
+- The reviewed media route attempts `caches.default.match/put` before Supabase metadata lookup. It catches cache errors, so an unavailable cache does not prevent image delivery.
+- The reviewed `wrangler.jsonc` does not enable the newer Workers Cache feature. The recorded Worker URL is `https://ethio-orthodox-store.beteh2121.workers.dev`.
+- Cloudflare's Cache API documentation says functional Cache API operations are available on custom domains. Therefore, do not claim that the current `workers.dev` deployment receives the intended Cache API benefit. The code can still deliver images, but repeated requests may still invoke the Worker and Supabase/B2 origin.
+- Cloudflare's newer Workers Cache is designed to work on `workers.dev` and can return cached responses before Worker execution. However, Cloudflare states that every inbound request is charged at the normal Workers request rate even when served from cache. Workers Free currently includes 100,000 requests/day; exceeding the daily limit returns Error 1027. The connected account's actual plan and usage are not verified.
+- **Cost guardrail:** Do not enable Workers Cache, change the Worker compatibility date, or upgrade Wrangler solely to activate caching until the account's actual plan and billing behavior are checked. No billing setting or deployment was changed during this review.
+- The B2 setup guide was corrected in commit `8998fc686014bda7883d78871809db938cfe1475` so it no longer promises active edge caching on the current hostname.
+
+### Remaining code-review and operational gaps
+
+1. No deterministic unit tests currently prove the custom AWS Signature Version 4 signer against a known test vector or live B2 endpoint.
+2. No live test proves private-bucket PUT/GET, actual MIME/content delivery, or a two-account rejection/capacity failover.
+3. Ambiguous uploads and failed finalization intentionally retain reservations. There is no automated expiry/reconciliation workflow; manual reconciliation is required and can strand capacity until reviewed.
+4. No complete media deletion/version cleanup/cache invalidation workflow exists. Do not manually delete B2 objects while referenced by HaGeez.
+5. No live B2 account credentials, Cloudflare secrets, SQL migration, production merge, or deployment have been performed.
+
+### Current decision
+
+- PR #31 remains **draft, open, and unmerged**. Do not merge until the cache behavior is accurately understood, signer tests and operational reconciliation are reviewed, and live B2 testing is completed.
+- PR #30 remains a separate draft Google Drive implementation. Do not merge both competing media-storage implementations.
+- The current work has changed documentation on the PR branch only. No production database, Cloudflare settings/secrets, or deployed application was changed.
