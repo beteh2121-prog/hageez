@@ -819,3 +819,14 @@ Official Backblaze references reviewed:
 - No merge or deployment has been authorized or performed. No live B2 upload, retrieval, or two-account failover test has been performed.
 - Remaining release gates: safely exercise one-account private PUT/GET, design and test second-account failover before adding a second account, confirm Worker secret binding on a controlled deployment, and decide on a tested caching approach. Version-aware/reference-aware deletion remains unimplemented; do not delete media or decrement capacity on a simple delete marker.
 - Keep PR #31 draft/open. Do not merge or deploy until live verification and outstanding operational safeguards are completed and the user explicitly approves.
+
+
+## 37. Isolated B2 diagnostic Worker prepared — 2026-12-25
+
+- Added `scripts/b2-smoke-test-worker.ts`, configured separately by `wrangler.b2-smoke-test.jsonc`; its Worker name is `hageez-b2-smoke-test`, not the production `ethio-orthodox-store`.
+- The diagnostic endpoint uses the existing `b2Request` SigV4 helper and targets only the primary private bucket `hageez-blog-media-primary` in `us-east-005`.
+- It exposes only token-protected `POST /write` (fixed small plain-text payload, random object key under `hageez-smoke-tests/`) and `GET /read/<uuid>` (exact payload verification). It has no arbitrary upload, list, delete, bucket-management, Supabase, or blog-media operation.
+- Added `docs/b2-smoke-test.md` with setup and manual verification steps. The separate diagnostic Worker requires its own three secret bindings: `B2_PRIMARY_KEY_ID`, `B2_PRIMARY_APPLICATION_KEY`, and a distinct high-entropy `B2_SMOKE_TEST_TOKEN`. Do not reuse or copy the test token into source control.
+- Added CI job `b2-smoke-worker-build` to run Wrangler's `--dry-run` build against the separate config. This is a build-only check; it must not deploy.
+- No diagnostic Worker has been deployed, no diagnostic secrets have been configured, and no live B2 PUT/GET has been performed. The test objects are not automatically deleted; the docs require removing every object version by exact identity after testing.
+- PR #31 remains draft/open/unmerged. No production Worker change, merge, deployment, billing change, or resource creation was performed by this preparation.
