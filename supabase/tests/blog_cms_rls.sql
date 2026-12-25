@@ -4,6 +4,7 @@
 
 create role anon nologin;
 create role authenticated nologin;
+create role service_role nologin bypassrls;
 create schema auth;
 create function auth.uid() returns uuid
 language sql stable
@@ -20,6 +21,8 @@ create table public.profiles (
 grant select on public.profiles to anon, authenticated;
 
 \i supabase/sql/blog_cms_initial_schema.sql
+\i supabase/sql/blog_media_b2_multi_account.sql
+
 
 -- Explicitly verify that anonymous clients did not retain inherited write grants.
 do $$
