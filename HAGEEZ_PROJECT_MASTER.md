@@ -830,3 +830,16 @@ Official Backblaze references reviewed:
 - Added CI job `b2-smoke-worker-build` to run Wrangler's `--dry-run` build against the separate config. This is a build-only check; it must not deploy.
 - No diagnostic Worker has been deployed, no diagnostic secrets have been configured, and no live B2 PUT/GET has been performed. The test objects are not automatically deleted; the docs require removing every object version by exact identity after testing.
 - PR #31 remains draft/open/unmerged. No production Worker change, merge, deployment, billing change, or resource creation was performed by this preparation.
+
+
+## 38. Isolated diagnostic deployment workflow prepared — 2026-12-25
+
+- Added `.github/workflows/deploy-b2-smoke-test.yml`. It is manual-only and requires the exact dispatch confirmation `DEPLOY hageez-b2-smoke-test`; its default is `NO`.
+- The workflow explicitly deploys `wrangler.b2-smoke-test.jsonc`, checks that its configured Worker name is `hageez-b2-smoke-test`, and never invokes the production `wrangler.jsonc` deployment.
+- The workflow requires separate GitHub Actions secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `B2_PRIMARY_KEY_ID`, `B2_PRIMARY_APPLICATION_KEY`, and a distinct `B2_SMOKE_TEST_TOKEN`. It does not read or change production Worker secrets.
+- Updated the diagnostic Worker with a fail-closed `B2_SMOKE_TEST_ENABLED === 'true'` guard. The deployment workflow deliberately does not set this flag, so a deployed diagnostic Worker remains inert and returns HTTP 503 until separately enabled after cleanup safeguards are verified.
+- Updated `docs/b2-smoke-test.md` with the workflow, secret names, disable-by-default behavior, and live-test gates.
+- The diagnostic currently has no version-aware cleanup endpoint. B2 version deletion permissions and lifecycle cleanup for `hageez-smoke-tests/` are not yet verified. Do not enable the Worker or issue a test PUT until exact-version cleanup and an automatic lifecycle backstop are tested.
+- Pushed these additive commits onto the existing PR #31 feature branch. PR #31 remains open, draft, and unmerged. The updated head is `eee94e6c0f2966342008531740907bb2a8719cfd`.
+- No workflow was dispatched, no Cloudflare deployment or secret mutation was performed, no live B2 request was made, and no production configuration was changed. CI status for the new head must be checked before treating the changes as verified.
+- The user's local stash was not accessed or modified.
