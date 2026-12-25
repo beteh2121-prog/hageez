@@ -29,7 +29,8 @@ begin
     from public.blog_media as m
     where pg_catalog.strpos(v_document, m.id::text) > 0
        or (m.public_url is not null and pg_catalog.strpos(v_document, m.public_url) > 0)
-    for key share
+    order by m.id
+    for share
   loop
     if v_media.upload_status in ('deleting', 'deleted') then
       raise exception using errcode = '23514',
