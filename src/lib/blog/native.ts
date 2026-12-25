@@ -1,4 +1,4 @@
-import type { SanityPost } from '@/types';
+import type { BlogPost } from '@/types';
 import { createClient } from '@/lib/supabase/server';
 
 type NativePostRow = {
