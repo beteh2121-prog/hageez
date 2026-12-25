@@ -486,3 +486,41 @@ Apply this decision standard in future sessions, even if conversation context is
 - Production Supabase project `ppyvxclxdyyvtrmeklqq` has the native blog schema/migrations. The isolated blog CMS RLS CI test passed on the latest run before the last docs update.
 - The native admin editor currently supports article text/Portable Text blocks, authors, categories, tags, publishing status, and SEO fields. A complete B2 featured-image upload/media lifecycle is not yet verified; do not call the CMS fully complete until this is implemented and tested.
 - Do not merge unrelated PRs #31 or #33. The external Sanity provider project has not been deleted; the user confirmed it has no content, but account-level deletion requires provider access.
+
+
+## 19. B2 media lifecycle implementation — 2026-12-26
+
+PR #36 remains open, draft, unmerged, and undeployed. Current implementation branch: `feat/native-cms-b2-media`.
+
+### Changes added during this continuation
+- Added `supabase/sql/blog_media_b2_deletion.sql`:
+  - Extends media states with `deleting` and `deleted`.
+  - Checks current article fields/content and retained revision snapshots before deletion.
+  - Adds row-locking triggers on post content/featured/social image references and revision snapshots. These serialize reference writes against a deletion claim.
+  - Keeps a deleted media tombstone to prevent old IDs/URLs from being reintroduced.
+  - Releases `used_bytes` only in a finalization RPC after provider-side version absence is verified.
+- Added `src/lib/backblaze-b2-versions.ts` to list exact-key object versions/delete markers with pagination, delete each exact version ID, and verify the key has no remaining versions.
+- Added authenticated `POST /api/admin/blog/media/[mediaId]/delete` endpoint. On B2 uncertainty it retains the deleting tombstone and reserved capacity so the request can be retried.
+- Changed public image delivery to check the authoritative Supabase media registry before returning a cache hit. Deleted/tombstoned media therefore cannot be served from a stale local cache entry.
+- Changed upload reconciliation: a HEAD 404 alone no longer releases capacity. It now verifies that List Object Versions returns no versions or delete markers first.
+- Added unit tests for exact-version cleanup and fail-closed provider errors.
+- Added SQL tests for article/revision references, new-reference prevention during deletion, tombstones, and exact-once ledger release. Updated the RLS test entrypoint to actually include the B2 allocation and lifecycle tests.
+- Updated B2 setup documentation with the provider-required application-key capabilities.
+
+### Verified provider requirements
+Backblaze's current S3-compatible application-key documentation says:
+- `readFiles` is needed for GET/HEAD reads.
+- `writeFiles` is needed for uploads and is also required with `deleteFiles` for permanent deletion of a specific version.
+- `deleteFiles` is needed for permanent version deletion.
+- `listAllBucketNames` is required for List Object Versions even for a bucket-restricted application key.
+
+Official references: https://www.backblaze.com/docs/cloud-storage-s3-compatible-app-keys, https://www.backblaze.com/apidocs/s3-list-object-versions, https://www.backblaze.com/apidocs/s3-delete-object.
+
+### Verification and outstanding risks
+- The earlier PR #36 CI run #327 passed lint/typecheck, isolated B2 diagnostic Worker build, B2-related unit tests, and the then-current blog RLS test. Its build verification job was still in progress at last inspection.
+- The newer CI run #339 was queued after the deletion lifecycle changes. Its checks must complete before considering the code ready.
+- No live B2 upload/read/delete has been run. B2 credentials and permissions are not inspectable through connected tools.
+- No production database migration was applied for this new deletion SQL file; it is included in the PR and CI harness only. Do not deploy or apply it before CI and review.
+- No Cloudflare secrets were changed and no production deployment was triggered by this work.
+- Cache behavior and route-level production acceptance remain unverified.
+- Keep PR #36 draft until all CI jobs pass and the live provider permission setup is confirmed. Do not merge or deploy without explicit user authorization.
