@@ -651,3 +651,13 @@ Official Backblaze references reviewed:
 - The AWS documentation example is a test fixture only. It does not prove that Backblaze accepts a real request or that live B2 upload/download works.
 - No B2 credentials, Cloudflare Worker secrets, live Supabase SQL, production deployment, merge, or production code change has been performed. PR #31 remains draft/open/unmerged.
 - Remaining production gates: finish CI on the newest head; complete real private-bucket PUT/GET and second-account failover tests after the user configures credentials securely; decide a version-aware deletion/reconciliation workflow; verify deployed Worker caching. Do not merge or deploy until these gates and user approval are complete.
+
+
+## 26. PR #31 AWS SigV4 published-fixture correction — 2026-12-25
+
+- Re-checked the latest PR #31 branch and found two mistakes in the new AWS published PUT-object signature test fixture: the canonical request was joined with the literal two-character sequence `\\n` instead of actual newline characters, and the published example secret key had a plus sign where AWS documents a slash.
+- Corrected both fixture values in commit `d9d3eb1cbd1797c13226160f3d09327288394333` on `feat/backblaze-b2-multi-account-media`.
+- Independently recomputed the corrected AWS example using the documented canonical-request hash and HMAC-SHA256 key derivation; the resulting signature matches AWS's published expected signature `98ad721746da40c64f1a55b78f14c238d841ea1380cd77a1b5971af0ece108bd`.
+- This correction is test-only; it does not change the production signer implementation.
+- The new commit has been pushed to the PR branch. GitHub Actions for this exact head had not yet appeared at the time of this update; verify a fresh CI run and all jobs before treating the current PR head as green.
+- PR #31 remains open, draft, and unmerged. No production code, Supabase database, Cloudflare secrets, B2 accounts, or deployment were changed.
