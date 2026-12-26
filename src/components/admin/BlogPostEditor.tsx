@@ -52,7 +52,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
   const [seoDescription, setSeoDescription] = useState('');
   const [status, setStatus] = useState('draft');
   const [authors, setAuthors] = useState<{ id: string; display_name: string; avatar_url: string | null; bio: string | null }[]>([]);
-  const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
+  const [categories, setCategories] = useState<{ id: string; name: string; slug: string }[]>([]);
   const [tags, setTags] = useState<{ id: string; name: string }[]>([]);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [authorId, setAuthorId] = useState('');
@@ -72,7 +72,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
       const supabase = createClient();
       void Promise.all([
         supabase.from('blog_authors').select('id,display_name,avatar_url,bio').order('display_name'),
-        supabase.from('blog_categories').select('id,name').order('name'),
+        supabase.from('blog_categories').select('id,name,slug').order('name'),
         supabase.from('blog_tags').select('id,name').order('name'),
       ]).then(([a, c, t]) => { setAuthors(a.data ?? []); setCategories(c.data ?? []); setTags(t.data ?? []); });
       return;
@@ -82,7 +82,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
       const supabase = createClient();
       const [authorResult, categoryResult, tagResult] = await Promise.all([
         supabase.from('blog_authors').select('id,display_name,avatar_url,bio').order('display_name'),
-        supabase.from('blog_categories').select('id,name').order('name'),
+        supabase.from('blog_categories').select('id,name,slug').order('name'),
         supabase.from('blog_tags').select('id,name').order('name'),
       ]);
       if (active) { setAuthors(authorResult.data ?? []); setCategories(categoryResult.data ?? []); setTags(tagResult.data ?? []); }
@@ -347,7 +347,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
         author={(() => { const selected = authors.find((author) => author.id === authorId); return selected ? { name: selected.display_name, image: selected.avatar_url, bio: selected.bio } : null; })()}
         publishedAt={publishedAt}
         isPublished={status === 'published'}
-        category={categories.find((category) => category.id === categoryId)?.name ?? ''}
+        category={(() => { const selected = categories.find((item) => item.id === categoryId); return selected ? { name: selected.name, slug: selected.slug } : null; })()}
         tags={tags.filter((tag) => selectedTagIds.includes(tag.id)).map((tag) => tag.name)}
         onBack={() => setPreviewing(false)}
         onPublish={() => void handleSubmit({ preventDefault: () => undefined } as FormEvent<HTMLFormElement>, true)}

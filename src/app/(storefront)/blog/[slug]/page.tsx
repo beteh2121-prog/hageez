@@ -107,8 +107,8 @@ export default async function BlogPostPage({ params, searchParams }: { params: {
         </Link>
 
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,760px)_260px] lg:justify-center xl:gap-12">
-          <BlogArticleSidebar posts={latestPosts.map((item) => ({ slug: item.slug, title: item.title, excerpt: item.excerpt, publishedAt: item.publishedAt, tags: item.tags }))} initialQuery={searchParams?.q ?? ""} />
           <BlogArticleContent post={post} blocks={blocks} components={components} />
+          <BlogArticleSidebar posts={latestPosts.map((item) => ({ slug: item.slug, title: item.title, excerpt: item.excerpt, publishedAt: item.publishedAt, tags: item.tags }))} initialQuery={searchParams?.q ?? ""} />
 
         </div>
       </article>
