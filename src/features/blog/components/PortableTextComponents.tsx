@@ -80,7 +80,7 @@ function safeTextStyle(value: TextStyleMarkValue | undefined): React.CSSProperti
 }
 function safeAlign(value: unknown): React.CSSProperties { return typeof value === 'string' && ['left','center','right','justify'].includes(value) ? { textAlign: value as React.CSSProperties['textAlign'] } : {}; }
 function safeBlockLayout(value: { width?: string; alignment?: string }): React.CSSProperties {
-  const width = value.width && /^(?:[1-9]|[1-9]\\d|100)(?:\\.\\d+)?%$/.test(value.width) ? value.width : '100%';
+  const width = value.width && /^(?:[1-9]|[1-9]\d|100)(?:\.\d+)?%$/.test(value.width) ? value.width : '100%';
   const alignment = ['left','right','center'].includes(value.alignment ?? '') ? value.alignment : 'center';
   return { width, maxWidth: '100%', float: alignment === 'left' ? 'left' : alignment === 'right' ? 'right' : 'none', margin: alignment === 'left' ? '1rem 1rem 1rem 0' : alignment === 'right' ? '1rem 0 1rem 1rem' : '1.25rem auto' };
 }
