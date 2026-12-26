@@ -282,13 +282,14 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
     finally { setUploading(false); }
   }
 
-  async function loadMediaLibrary(reset = false) {
+  async function loadMediaLibrary(reset = false, searchOverride?: string) {
     setMediaLoading(true);
     setMediaError('');
     const offset = reset ? 0 : mediaOffset;
     try {
       const params = new URLSearchParams({ offset: String(offset) });
-      if (mediaSearch.trim()) params.set('search', mediaSearch.trim());
+      const activeSearch = searchOverride ?? mediaSearch;
+      if (activeSearch.trim()) params.set('search', activeSearch.trim());
       const response = await fetch('/api/admin/blog/media?' + params.toString(), { credentials: 'same-origin', cache: 'no-store' });
       const result = await response.json() as { items?: typeof mediaItems; total?: number; error?: string };
       if (!response.ok || !Array.isArray(result.items)) throw new Error(result.error || 'Could not load the media library.');
@@ -308,7 +309,7 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
     setMediaSearch('');
     setMediaItems([]);
     setMediaOffset(0);
-    void loadMediaLibrary(true);
+    void loadMediaLibrary(true, '');
   }
 
   function insertLibraryImage(item: (typeof mediaItems)[number]) {
@@ -428,7 +429,7 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
         <form className="flex gap-2 border-b border-gold/10 p-4" onSubmit={(event)=>{event.preventDefault();setMediaItems([]);setMediaOffset(0);void loadMediaLibrary(true);}}>
           <input value={mediaSearch} onChange={event=>setMediaSearch(event.target.value)} placeholder="Search file names…" className="min-w-0 flex-1 rounded border border-gold/20 px-3 py-2 text-sm"/>
           <button type="submit" className="btn-secondary inline-flex items-center gap-2"><Search size={15}/> Search</button>
-          <button type="button" onClick={()=>{setMediaSearch('');setMediaItems([]);setMediaOffset(0);void loadMediaLibrary(true);}} className="rounded border px-3 text-sm">Clear</button>
+          <button type="button" onClick={()=>{setMediaSearch('');setMediaItems([]);setMediaOffset(0);void loadMediaLibrary(true, '');}} className="rounded border px-3 text-sm">Clear</button>
         </form>
         {mediaError && <p role="alert" className="mx-4 mt-3 rounded bg-red-50 p-3 text-sm text-red-700">{mediaError}</p>}
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
