@@ -16,6 +16,7 @@ type Author = { name: string; image?: string | null; bio?: string | null };
 
 type Props = {
   title: string;
+  excerpt: string;
   slug: string;
   featuredImageUrl: string;
   featuredImageAlt: string;
@@ -40,12 +41,12 @@ function estimateReadingTime(blocks: ReturnType<typeof asPortableTextBlocks>): n
   const words = blocks.flatMap((block) => {
     const children = (block as { children?: { text?: string }[] }).children;
     return Array.isArray(children) ? children.map((child) => child.text ?? '') : [];
-  }).join(' ').trim().split(/\\s+/).filter(Boolean).length;
+  }).join(' ').trim().split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.ceil(words / 220));
 }
 
 export default function BlogPostPreview({
-  title, slug, featuredImageUrl, featuredImageAlt, featuredImageCaption, content, author, category, tags, publishedAt, isPublished, onBack, onPublish, publishing,
+  title, excerpt, slug, featuredImageUrl, featuredImageAlt, featuredImageCaption, content, author, category, tags, publishedAt, isPublished, onBack, onPublish, publishing,
 }: Props) {
   const blocks = useMemo(() => {
     const allBlocks = asPortableTextBlocks(content);
@@ -153,6 +154,7 @@ export default function BlogPostPreview({
           <div className="order-1 min-w-0 lg:order-2">
             {tags[0] && <span className="mb-4 inline-block rounded-full bg-gold px-3 py-1 text-xs text-cream">{tags[0]}</span>}
             <h1 className="font-serif text-3xl font-bold leading-tight text-brown md:text-5xl">{title || 'Untitled article'}</h1>
+            {excerpt.trim() && <p className="mt-3 max-w-3xl text-lg leading-relaxed text-charcoal/70">{excerpt}</p>}
             {category && (
               <div className="mt-4 flex flex-wrap gap-2">
                 <span className="rounded-full border border-gold/30 px-3 py-1 text-xs text-brown">{category}</span>
