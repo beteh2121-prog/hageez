@@ -15,11 +15,49 @@ type Props = {
   preview?: boolean;
 };
 
+function normalizeImageUrl(value: string): string {
+  try {
+    const url = new URL(value);
+    url.search = '';
+    url.hash = '';
+    let normalized = `${url.origin}${url.pathname}`;
+    while (normalized.endsWith('/')) normalized = normalized.slice(0, -1);
+    return normalized.toLowerCase();
+  } catch {
+    let normalized = (value.split(/[?#]/, 1)[0] ?? '').trim();
+    while (normalized.endsWith('/')) normalized = normalized.slice(0, -1);
+    return normalized.toLowerCase();
+  }
+}
+
+function getImageBlockUrl(block: PortableTextBlockLike): string | null {
+  const value = block as Record<string, unknown>;
+  const image = value.image as { url?: string; asset?: { url?: string } } | string | undefined;
+  const asset = value.asset as { url?: string } | undefined;
+  const media = value.media as { url?: string } | undefined;
+  if (typeof value.url === 'string') return value.url;
+  if (typeof value.src === 'string') return value.src;
+  if (typeof image === 'string') return image;
+  const imageObject = typeof image === 'object' && image !== null ? image : undefined;
+  return imageObject?.url ?? imageObject?.asset?.url ?? asset?.url ?? media?.url ?? null;
+}
+
+function withoutFeaturedImage(blocks: PortableTextBlockLike[], coverImage: string | null): PortableTextBlockLike[] {
+  if (!coverImage) return blocks;
+  const featuredUrl = normalizeImageUrl(coverImage);
+  return blocks.filter((block) => {
+    if (!['imageBlock', 'image', 'image-block'].includes(block._type)) return true;
+    const bodyImage = getImageBlockUrl(block);
+    return !bodyImage || normalizeImageUrl(bodyImage) !== featuredUrl;
+  });
+}
+
 export default function BlogArticleContent({ post, blocks, components, preview = false }: Props) {
-  const headingBlocks = blocks.filter((block) => block._type === 'block');
+  const articleBlocks = withoutFeaturedImage(blocks, post.coverImage);
+  const headingBlocks = articleBlocks.filter((block) => block._type === 'block');
 
   return (
-    <div className="order-1 min-w-0 lg:order-2">
+    <div className="order-1 min-w-0 lg:order-1">
       {post.tags?.[0] && (
         <span className="mb-4 inline-block rounded-full bg-gold px-3 py-1 text-xs text-cream">
           {post.tags[0]}
@@ -65,7 +103,7 @@ export default function BlogArticleContent({ post, blocks, components, preview =
       )}
 
       <div className="prose mt-10 max-w-none after:clear-both after:block after:content-['']">
-        {blocks.length ? <PortableText value={blocks} components={components} /> : (
+        {articleBlocks.length ? <PortableText value={articleBlocks} components={components} /> : (
           <p className="text-charcoal/50">{preview ? 'No article content yet.' : ' '}</p>
         )}
       </div>

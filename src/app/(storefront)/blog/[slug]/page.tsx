@@ -79,9 +79,21 @@ export default async function BlogPostPage({ params, searchParams }: { params: {
   let bookMap: Record<string, KdpBook> = {};
 
   if (asins.length > 0) {
-    const supabase = createStaticClient();
-    const { data: books } = await supabase.from('kdp_books').select('*').in('asin', asins);
-    bookMap = Object.fromEntries((books ?? []).map((book) => [book.asin, book as KdpBook]));
+    try {
+      const supabase = createStaticClient();
+      const { data: books, error } = await supabase.from('kdp_books').select('*').in('asin', asins);
+      if (error) {
+        // Book promotion data is optional; a failed lookup must not take down
+        // the entire public article page.
+        console.error('[blog] KDP embed lookup failed:', error.message);
+      } else {
+        bookMap = Object.fromEntries((books ?? []).map((book) => [book.asin, book as KdpBook]));
+      }
+    } catch (error) {
+      // Keep the article readable even if the optional book lookup fails at runtime.
+      console.error('[blog] KDP embed lookup threw:', error instanceof Error ? error.message : 'Unknown error');
+      bookMap = {};
+    }
   }
 
   const components = createPortableTextComponents(bookMap);
@@ -98,8 +110,8 @@ export default async function BlogPostPage({ params, searchParams }: { params: {
           <ArrowLeft className="h-4 w-4" /> Back to Blog
         </Link>
 
-        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[260px_minmax(0,760px)] lg:justify-center xl:gap-12">
-          <aside className="order-2 space-y-6 lg:order-1 lg:sticky lg:top-8">
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,760px)_260px] lg:justify-center xl:gap-12">
+          <aside className="order-2 space-y-6 lg:order-2 lg:sticky lg:top-8">
             <section className="rounded-brand-md border border-gold/20 bg-white/70 p-4">
               <h2 className="font-serif text-lg font-semibold text-brown">Advertisement</h2>
               <div className="mt-3 flex min-h-[250px] items-center justify-center rounded border border-dashed border-gold/30 bg-cream-dark/40 px-4 text-center text-xs text-charcoal/45">
