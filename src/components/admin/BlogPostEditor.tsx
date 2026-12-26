@@ -105,6 +105,16 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
     if (!slugTouched) setSlug(slugify(title));
   }, [title, slugTouched]);
 
+  useEffect(() => {
+    if (!contentDirty) return;
+    const warnBeforeLeaving = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warnBeforeLeaving);
+    return () => window.removeEventListener('beforeunload', warnBeforeLeaving);
+  }, [contentDirty]);
+
   function handleContentChange(next: unknown[]) {
     // Keep a synchronous copy so Save always serializes the latest editor DOM,
     // even when the submit event follows an editor blur in the same interaction.
@@ -351,9 +361,14 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
           </section>
 
           <section className="rounded-brand-md border border-gold/10 bg-white p-5 shadow-gold-sm">
-            <div className="mb-3">
-              <h2 className="font-serif text-lg text-brown">Article content</h2>
-              <p className="mt-1 text-xs text-charcoal/45">Build the article from Portable Text blocks. Existing unsupported media blocks remain preserved.</p>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-serif text-lg text-brown">Article content</h2>
+                <p className="mt-1 text-xs text-charcoal/45">Build the article from Portable Text blocks. Save your draft before refreshing or leaving this page.</p>
+              </div>
+              <button type="submit" disabled={saving} className="btn-secondary inline-flex items-center gap-2 disabled:opacity-50">
+                <Save className="h-4 w-4" /> {saving ? 'Saving…' : status === 'published' ? 'Preview changes' : 'Save draft'}
+              </button>
             </div>
             <BlogContentEditor value={content} onChange={handleContentChange} />
           </section>
