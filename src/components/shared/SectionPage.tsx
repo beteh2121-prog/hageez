@@ -1,5 +1,6 @@
 import SectionHeader from '@/components/shared/SectionHeader';
 import SectionBrowser from '@/components/shared/SectionBrowser';
+import ProductSidebar from '@/components/shared/ProductSidebar';
 import { findBySlug, publicCategories } from '@/lib/categories';
 import { sectionItems, type CatalogItem } from '@/lib/catalog';
 import type { CatalogData } from '@/lib/supabase/catalog';
@@ -26,13 +27,18 @@ export default function SectionPage({ data, rootSlug, fallback, label, title, su
   return (
     <div className="mx-auto max-w-7xl px-6 py-16">
       <SectionHeader label={label} title={title} subtitle={subtitle} className="mb-10" />
-      <SectionBrowser
-        items={items}
-        categories={visible}
-        rootId={root?.id ?? null}
-        searchPlaceholder={searchPlaceholder}
-        emptyMessage={emptyMessage}
-      />
+      <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
+        <ProductSidebar categories={visible} />
+        <div className="min-w-0 flex-1">
+          <SectionBrowser
+            items={items}
+            categories={visible}
+            rootId={root?.id ?? null}
+            searchPlaceholder={searchPlaceholder}
+            emptyMessage={emptyMessage}
+          />
+        </div>
+      </div>
     </div>
   );
 }
