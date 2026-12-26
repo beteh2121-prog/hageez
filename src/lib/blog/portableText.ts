@@ -26,5 +26,5 @@ export function getPortableTextReadingTime(content: unknown): number {
     }
     return typeof block.body === 'string' ? block.body : '';
   }).join(' ');
-  return Math.max(1, Math.ceil(text.trim().split(/\\s+/).filter(Boolean).length / 220));
+  return Math.max(1, Math.ceil(text.trim().split(/\s+/).filter(Boolean).length / 220));
 }
