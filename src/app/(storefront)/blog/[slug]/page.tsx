@@ -115,31 +115,42 @@ export default async function BlogPostPage({
     );
   }
 
+  let productCategories: import('@/types').Category[] = [];
+  try {
+    const { getAllCategories } = await import('@/lib/supabase/catalog');
+    productCategories = await getAllCategories();
+  } catch (error) {
+    console.error('[blog] promotional category lookup failed', error);
+  }
+
   const [
     { default: Link },
     { ArrowLeft },
     { default: ReadingProgress },
     { default: BlogArticleContent },
     { default: BlogArticleSidebar },
+    { default: BlogProductAds },
   ] = await Promise.all([
     import('next/link'),
     import('lucide-react'),
     import('@/features/blog/components/ReadingProgress'),
     import('@/features/blog/components/BlogArticleContent'),
     import('@/features/blog/components/BlogArticleSidebar'),
+    import('@/features/blog/components/BlogProductAds'),
   ]);
 
   return (
     <>
       <ReadingProgress />
-      <article className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
+      <article className="mx-auto w-full max-w-[1440px] px-4 py-8 sm:px-6 lg:py-12">
         <Link
           href="/blog"
           className="mb-8 inline-flex items-center gap-1 text-sm text-charcoal/50 transition-colors hover:text-brown"
         >
           <ArrowLeft className="h-4 w-4" /> Back to Blog
         </Link>
-        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,760px)_260px] lg:justify-center xl:gap-12">
+        <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[220px_minmax(0,760px)_260px] xl:justify-center xl:gap-8 2xl:gap-10">
+          <BlogProductAds categories={productCategories} />
           <BlogArticleContent post={post} blocks={blocks} components={components} />
           <BlogArticleSidebar posts={sidebarPosts} initialQuery={searchParams?.q ?? ''} />
         </div>
