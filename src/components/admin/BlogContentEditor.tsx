@@ -24,10 +24,10 @@ function youtubeVideoId(value: string): string | null {
 }
 function blockLayoutStyle(block: PortableBlock) {
   const alignment = ['left','right','center'].includes(String(block.alignment)) ? String(block.alignment) : 'center';
-  const hasSavedWidth = /^(?:[1-9]|[1-9]\\d|100)(?:\\.\\d+)?%$/.test(String(block.width));
+  const hasSavedWidth = /^(?:[1-9]|[1-9]\d|100)(?:\.\d+)?%$/.test(String(block.width));
   const defaultWidth = block._type === 'tableBlock' ? 'fit-content' : alignment === 'center' ? '100%' : '50%';
   const width = hasSavedWidth ? String(block.width) : defaultWidth;
-  const height = /^(?:[6-9]\\d|[1-9]\\d{2}|1[01]\\d{2}|1200)px$/.test(String(block.height)) ? String(block.height) : '';
+  const height = /^(?:[6-9]\d|[1-9]\d{2}|1[01]\d{2}|1200)px$/.test(String(block.height)) ? String(block.height) : '';
   const float = alignment === 'left' ? 'left' : alignment === 'right' ? 'right' : 'none';
   const margin = alignment === 'left' ? '1rem 1rem 1rem 0' : alignment === 'right' ? '1rem 0 1rem 1rem' : '1.25rem auto';
   return 'width:' + width + ';' + (height ? 'height:' + height + ';' : '') + 'float:' + float + ';margin:' + margin + ';max-width:100%;box-sizing:border-box;';
@@ -570,7 +570,7 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
       .blog-rich-editor :global(.editor-table-frame) { position:relative; display:table; width:fit-content; max-width:100%; box-sizing:border-box; }
       .blog-rich-editor :global(.editor-table-frame .editor-table) { width:100%; max-width:100%; }
       .blog-rich-editor :global(.editor-table-frame .editor-resize-handle) { background:#9b7130; }
-      .blog-rich-editor :global(.editor-table-frame .editor-table) { width:100%; height:100%; }
+      .blog-rich-editor :global(.editor-table-frame .editor-table) { width:100%; height:auto; }
       .blog-rich-editor :global(.editor-resize-handle) { position:absolute; width:12px; height:12px; border:2px solid white; border-radius:3px; background:#9b7130; box-shadow:0 0 0 1px #9b7130; opacity:0; z-index:5; touch-action:none; }
       .blog-rich-editor :global(.editor-image:hover .editor-resize-handle), .blog-rich-editor :global(.editor-image.editor-item-selected .editor-resize-handle), .blog-rich-editor :global(.editor-embed.editor-item-selected .editor-resize-handle), .blog-rich-editor :global(.editor-table-frame.editor-item-selected .editor-resize-handle) { opacity:1; }
       .blog-rich-editor :global(.editor-resize-n) { top:-6px; left:calc(50% - 6px); cursor:ns-resize; }
