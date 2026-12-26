@@ -578,3 +578,16 @@ This section supersedes earlier status statements in Sections 2, 12, 15, 16, and
 - Main CI #370 completed successfully on the exact commit: all five jobs passed (lint/TypeScript, isolated B2 diagnostic Worker build, Blog CMS RLS tests, unit tests, and production Worker build verification).
 - Cloudflare deployment #106 completed successfully. This verifies the Cloudflare deployment workflow action for that commit; it does not independently verify authenticated admin UI behavior or live B2 object operations.
 - Live acceptance gates remain: authenticated admin/editor/public-route testing, controlled B2 disposable-object upload and public delivery, exact-version deletion and ledger reconciliation, and external Sanity account/project deletion if desired. The latter requires provider account access not available through the connected tools.
+
+
+
+## 24. Unified blog editor improvements — PR #49 — 2026-12-26
+
+- PR #49: https://github.com/beteh2121-prog/hageez/pull/49 — merged into `main`.
+- PR head: `bcd2ce27bfe37e50f8f33eeab36c404fb8df88ba`; merge commit: `08f135b75b563371b06e136128dba6e0d96fe031`.
+- Production Cloudflare deployment run #118 (ID `51952594138`) completed successfully against the merge commit.
+- Main CI run #422 (ID `51952594095`) completed successfully on the same merge commit. All five jobs passed: lint/TypeScript, isolated B2 diagnostic Worker build, Blog CMS RLS tests, unit tests, and production Worker build verification.
+- PR #49 adds a visible Save Draft action and unsaved-change warning; unifies preset/custom font-size selection; adds reset/default controls for text colour and highlighting; improves embedded YouTube, callout, book, and audio previews; preserves custom image widths in public rendering; adds an authenticated image Media Library with search, pagination, and reuse; and updates preview to use the latest editor content and public article renderer.
+- The Media Library currently covers supported image media already stored through the B2 image workflow; it is not a general audio/video asset manager.
+- No database migration was required for PR #49.
+- Automated CI and the production deployment workflow are verified. Authenticated visual acceptance of saving, media selection, editing, and preview remains unverified because no authenticated browser session is available. Do not equate successful deployment with proof that every editor interaction works in production.
