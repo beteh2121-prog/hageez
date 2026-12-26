@@ -275,14 +275,11 @@ export function createPortableTextComponents(bookMap: Record<string, KdpBook>): 
                   key={rowIndex}
                   className={row.isHeader ? 'bg-brown text-cream' : rowIndex % 2 === 0 ? 'bg-gray-50' : ''}
                 >
-                  {row.cells.map((cell, cellIndex) => {
-                    const Cell = row.isHeader ? 'th' : 'td';
-                    return (
-                      <Cell key={cellIndex} scope={row.isHeader ? 'col' : undefined} className={`border border-gray-200 px-3 py-2 ${row.isHeader ? 'font-bold' : ''}`}>
-                        {cell}
-                      </Cell>
-                    );
-                  })}
+                  {row.cells.map((cell, cellIndex) => row.isHeader ? (
+                    <th key={cellIndex} scope="col" className="border border-gray-200 px-3 py-2 font-bold">{cell}</th>
+                  ) : (
+                    <td key={cellIndex} className="border border-gray-200 px-3 py-2">{cell}</td>
+                  ))}
                 </tr>
               ))}
             </tbody>
