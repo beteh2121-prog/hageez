@@ -64,7 +64,7 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
 
-      - name: Verify published article and capture Worker exceptions
+      - name: Diagnose published article render and verify production
         shell: bash
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -83,19 +83,26 @@ jobs:
           }
           trap cleanup EXIT
 
-          # Attach a short-lived error-only tail before making the real request.
-          timeout 40s npx wrangler tail ethio-orthodox-store --format json --ip self --method GET >"$tail_log" 2>&1 &
+          timeout 45s npx wrangler tail ethio-orthodox-store --format json --ip self --method GET >"$tail_log" 2>&1 &
           tail_pid=$!
           sleep 6
 
-          # Probe isolated render subtrees first. These temporary query modes are
-          # removed after the production Server Component failure is identified.
+          url='https://ethio-orthodox-store.beteh2121.workers.dev/blog/ghjjjlh-fhfj'
+          # Test the route without the root providers or storefront shell.
+          status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' --connect-timeout 10 --max-time 25 --header 'x-root-render-diagnostic: bare' --header 'x-storefront-render-diagnostic: bare' "$url")" || status="000"
+          echo "Render diagnostic (root and storefront bare): HTTP $status"
+
+          for mode in bare data navbar footer; do
+            probe_status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' --connect-timeout 10 --max-time 25 --header "x-storefront-render-diagnostic: $mode" "$url")" || probe_status="000"
+            echo "Storefront layout diagnostic ($mode): HTTP $probe_status"
+          done
+
           for mode in plain article sidebar; do
-            probe_status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' --connect-timeout 10 --max-time 25 "https://ethio-orthodox-store.beteh2121.workers.dev/blog/ghjjjlh-fhfj?__render=$mode")" || probe_status="000"
+            probe_status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' --connect-timeout 10 --max-time 25 "$url?__render=$mode")" || probe_status="000"
             echo "Blog render diagnostic ($mode): HTTP $probe_status"
           done
 
-          status="$(curl --silent --show-error --location --output "$response_file" --write-out '%{http_code}' --connect-timeout 10 --max-time 25 --retry 2 --retry-all-errors --retry-delay 2 'https://ethio-orthodox-store.beteh2121.workers.dev/blog/ghjjjlh-fhfj')" || status="000"
+          status="$(curl --silent --show-error --location --output "$response_file" --write-out '%{http_code}' --connect-timeout 10 --max-time 25 --retry 2 --retry-all-errors --retry-delay 2 "$url")" || status="000"
           sleep 3
 
           echo "Published article smoke-test HTTP status: $status"
