@@ -55,6 +55,7 @@ export default function BlogPostPreview({
   }, [content, featuredImageUrl]);
   const [bookMap, setBookMap] = useState<Record<string, KdpBook>>({});
   const [latestPosts, setLatestPosts] = useState<BlogSidebarPost[]>([]);
+  const [productImages, setProductImages] = useState<{ merch?: string | null; books?: string | null; downloads?: string | null; ebooks?: string | null }>({});
   const [siteShell, setSiteShell] = useState<{
     site: SiteSettings;
     footer: FooterSettings;
@@ -87,6 +88,29 @@ export default function BlogPostPreview({
       });
     }).catch(() => {
       // Keep the public defaults if optional navigation/settings data is unavailable.
+    });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const supabase = createClient();
+    void Promise.all([
+      supabase.from('merch').select('images').eq('status', 'active').limit(1),
+      supabase.from('kdp_books').select('cover_image_url').eq('is_published', true).order('sort_order', { ascending: true }).limit(1),
+      supabase.from('downloads').select('preview_url,cover_path,kind').order('created_at', { ascending: false }).limit(30),
+    ]).then(([merchResult, booksResult, downloadsResult]) => {
+      if (!active) return;
+      const merchImage = (merchResult.data?.[0]?.images as { url?: string }[] | null)?.[0]?.url ?? null;
+      const downloads = downloadsResult.data ?? [];
+      const download = downloads.find((item) => item.kind !== 'ebook' && (item.preview_url || item.cover_path));
+      const ebook = downloads.find((item) => item.kind === 'ebook' && (item.preview_url || item.cover_path));
+      setProductImages({
+        merch: merchImage,
+        books: booksResult.data?.[0]?.cover_image_url ?? null,
+        downloads: download?.preview_url || download?.cover_path || null,
+        ebooks: ebook?.preview_url || ebook?.cover_path || null,
+      });
     });
     return () => { active = false; };
   }, []);
@@ -166,7 +190,7 @@ export default function BlogPostPreview({
           </Link>
 
           <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[220px_minmax(0,760px)_260px] xl:justify-center xl:gap-8 2xl:gap-10">
-            <BlogProductAds categories={siteShell.categories} />
+            <BlogProductAds categories={siteShell.categories} images={productImages} />
             <BlogArticleContent post={previewPost} blocks={blocks} components={components} preview />
             <BlogArticleSidebar posts={latestPosts} preview />
           </div>
