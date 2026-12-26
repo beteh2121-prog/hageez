@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { BlogPost, KdpBook } from '@/types';
+import { descendantIds } from '@/lib/categories';
 
 export const revalidate = 600;
 
@@ -127,14 +128,41 @@ export default async function BlogPostPage({
       createStaticClient().from('kdp_books').select('cover_image_url').eq('is_published', true).order('sort_order', { ascending: true }).limit(1),
     ]);
     productCategories = catalog.categories;
-    const merch = catalog.items.find((item) => item.kind === 'merch' && item.merch.images?.[0]?.url);
-    const download = catalog.items.find((item) => item.kind === 'download' && item.download.kind !== 'ebook' && (item.download.preview_url || item.download.cover_path));
-    const ebook = catalog.items.find((item) => item.kind === 'download' && item.download.kind === 'ebook' && (item.download.preview_url || item.download.cover_path));
+    const merchRoot = catalog.categories.find((category) => category.slug === 'merch');
+    const ebookRoot = catalog.categories.find((category) => category.slug === 'ebooks');
+    const downloadRoot = catalog.categories.find((category) => category.slug === 'downloads');
+    const merchIds = merchRoot ? descendantIds(catalog.categories, merchRoot.id) : new Set<string>();
+    const ebookIds = ebookRoot ? descendantIds(catalog.categories, ebookRoot.id) : new Set<string>();
+    const downloadIds = downloadRoot ? descendantIds(catalog.categories, downloadRoot.id) : new Set<string>();
+
+    // Storefront sections are category-driven; a row in the merch table is not
+    // necessarily a Merch product (some Fourthwall products belong to eBooks).
+    const merch = catalog.items.find((item) =>
+      item.kind === 'merch' && Boolean(item.category_id && merchIds.has(item.category_id)) &&
+      Boolean(item.merch.images?.[0]?.url),
+    );
+    const ebookItems = catalog.items.filter((item) => Boolean(item.category_id && ebookIds.has(item.category_id)));
+    // Prefer a reading-oriented title over office/workbook products accidentally
+    // assigned to eBooks, while retaining a category-based fallback.
+    const ebook = ebookItems.find((item) =>
+      !/construction|spreadsheet|tracker|template|budget|calculator/i.test(item.title) &&
+      (item.kind === 'merch' ? Boolean(item.merch.images?.[0]?.url) : Boolean(item.download.preview_url || item.download.cover_path)),
+    ) ?? ebookItems.find((item) =>
+      item.kind === 'merch' ? Boolean(item.merch.images?.[0]?.url) : Boolean(item.download.preview_url || item.download.cover_path),
+    );
+    const download = catalog.items.find((item) =>
+      item.kind === 'download' && Boolean(item.category_id && downloadIds.has(item.category_id)) &&
+      item.download.kind !== 'ebook' && Boolean(item.download.preview_url || item.download.cover_path),
+    );
     productImages = {
       merch: merch?.kind === 'merch' ? merch.merch.images[0]?.url ?? null : null,
       books: books?.[0]?.cover_image_url ?? null,
       downloads: download?.kind === 'download' ? download.download.preview_url || download.download.cover_path : null,
-      ebooks: ebook?.kind === 'download' ? ebook.download.preview_url || ebook.download.cover_path : null,
+      ebooks: ebook?.kind === 'merch'
+        ? ebook.merch.images?.[0]?.url ?? null
+        : ebook?.kind === 'download'
+          ? ebook.download.preview_url || ebook.download.cover_path
+          : null,
     };
   } catch (error) {
     console.error('[blog] promotional category lookup failed', error);
