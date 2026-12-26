@@ -254,6 +254,31 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
   function tool(label: string, icon: React.ReactNode, action: () => void) {
     return <button key={label} type="button" title={label} aria-label={label} onMouseDown={(e) => e.preventDefault()} onClick={action} className="inline-flex h-9 w-9 items-center justify-center rounded text-charcoal/70 hover:bg-white hover:text-brown">{icon}</button>;
   }
+  function placeCaretAtPoint(event: React.MouseEvent<HTMLDivElement>, preferredBlock?: HTMLElement | null) {
+    const root = editor.current;
+    if (!root) return;
+    const doc = document as Document & { caretRangeFromPoint?: (x:number,y:number)=>Range|null; caretPositionFromPoint?: (x:number,y:number)=>{offsetNode:Node;offset:number}|null };
+    let range = doc.caretRangeFromPoint?.(event.clientX,event.clientY) ?? null;
+    if (!range && doc.caretPositionFromPoint) { const pos=doc.caretPositionFromPoint(event.clientX,event.clientY); if(pos){range=document.createRange();range.setStart(pos.offsetNode,pos.offset);range.collapse(true);} }
+    const rangeElement = range?.startContainer instanceof HTMLElement ? range.startContainer : range?.startContainer.parentElement;
+    if (range && root.contains(range.startContainer) && !rangeElement?.closest('[contenteditable="false"]')) {
+      const selection=window.getSelection(); selection?.removeAllRanges(); selection?.addRange(range); savedRange.current=range.cloneRange(); root.focus(); return;
+    }
+    // Blank editor padding and non-editable media need a real paragraph target.
+    const target=preferredBlock ?? (event.target as HTMLElement).closest('[data-editor-block]') as HTMLElement|null;
+    const paragraph=document.createElement('p'); paragraph.innerHTML='<br>';
+    let reference:Element|null=null; let insertBefore=true;
+    if(target && target!==root && root.contains(target) && target.tagName.toLowerCase()!=='table') {
+      const rect=target.getBoundingClientRect(); reference=target; insertBefore=event.clientY<rect.top+rect.height/2;
+    } else {
+      const children=Array.from(root.children);
+      reference=children.find(child=>event.clientY<child.getBoundingClientRect().top+child.getBoundingClientRect().height/2)??null;
+    }
+    if(reference?.parentNode) reference.parentNode.insertBefore(paragraph,insertBefore?reference:reference.nextSibling); else root.appendChild(paragraph);
+    const caret=document.createRange(); caret.selectNodeContents(paragraph); caret.collapse(true);
+    const selection=window.getSelection(); selection?.removeAllRanges(); selection?.addRange(caret);
+    savedRange.current=caret.cloneRange(); root.focus(); sync();
+  }
   return <div onMouseDownCapture={rememberSelection} className="overflow-hidden rounded-brand border border-gold/20 bg-white">
     <div role="toolbar" aria-label="Article formatting" className="flex flex-wrap items-center gap-1 border-b border-gold/15 bg-cream-dark/60 p-2">
       <select aria-label="Text style" defaultValue="P" onChange={(e) => command('formatBlock', e.target.value)} className="h-9 rounded border border-gold/20 bg-white px-2 text-sm"><option value="P">Paragraph</option><option value="H2">Heading 2</option><option value="H3">Heading 3</option><option value="H4">Heading 4</option><option value="BLOCKQUOTE">Quote</option></select>
@@ -279,7 +304,7 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
     {(selectedItem || tableSelected) && <div className="flex flex-wrap items-center gap-2 border-b border-amber-200 bg-amber-50 px-3 py-2 text-xs"><GripVertical size={15}/><strong>{tableSelected ? 'Table selected' : selectedItem?.classList.contains('editor-image') ? 'Image selected' : 'Content item selected'}</strong>{selectedItem?.classList.contains('editor-image') && <><span className="text-charcoal/60">Image width</span>{(['25%','33%','50%','66%','75%','100%'] as const).map(width=><button key={width} type="button" onClick={()=>resizeSelectedImage(width)} className="rounded border bg-white px-2 py-1">{width}</button>)}<span className="text-charcoal/60">Align</span>{(['left','center','right'] as const).map(align=><button key={align} type="button" onClick={()=>alignSelectedImage(align)} className="rounded border bg-white px-2 py-1 capitalize">{align}</button>)}</>}{tableSelected && <><button type="button" onClick={()=>editTable('row')} className="rounded border bg-white px-2 py-1"><Plus size={12} className="inline"/> Row</button><button type="button" onClick={()=>editTable('column')} className="rounded border bg-white px-2 py-1"><Plus size={12} className="inline"/> Column</button><button type="button" onClick={()=>editTable('remove-row')} className="rounded border bg-white px-2 py-1">Remove last row</button><button type="button" onClick={()=>editTable('remove-column')} className="rounded border bg-white px-2 py-1">Remove last column</button></>}<button type="button" onClick={()=>moveSelected(-1)} className="rounded border bg-white px-2 py-1"><ArrowUp size={12} className="inline"/> Move up</button><button type="button" onClick={()=>moveSelected(1)} className="rounded border bg-white px-2 py-1"><ArrowDown size={12} className="inline"/> Move down</button><button type="button" onClick={deleteSelected} className="rounded border border-red-200 bg-white px-2 py-1 text-red-700"><Trash2 size={12} className="inline"/> Delete selected</button><button type="button" onClick={()=>selectItem(null)} className="ml-auto rounded border bg-white px-2 py-1">Deselect</button></div>}
     {uploadError && <p role="alert" className="border-b border-red-100 bg-red-50 p-3 text-xs text-red-700">{uploadError}</p>}
     <div ref={editor} contentEditable suppressContentEditableWarning role="textbox" aria-label="Article body" aria-multiline="true" onInput={sync} onMouseUp={rememberSelection} onKeyUp={rememberSelection}
-      onClick={(event)=>{const item=(event.target as HTMLElement).closest('[data-editor-block]') as HTMLElement | null; selectItem(item);}}
+      onClick={(event)=>{const target=event.target as HTMLElement;const item=target.closest('[data-editor-block]') as HTMLElement|null;selectItem(item);if(target===editor.current||(item&&item.tagName.toLowerCase()!=='table'&&target.closest('[contenteditable="false"]'))){placeCaretAtPoint(event,item);return;}rememberSelection();}}
       onPointerDown={beginImageResize} onPointerMove={moveImageResize} onPointerUp={endImageResize} onPointerCancel={endImageResize}
       onDragStart={(event)=>{const item=(event.target as HTMLElement).closest('[data-editor-block]') as HTMLElement | null;if(item){dragged.current=item;event.dataTransfer.setData('text/plain','hageez-item');event.dataTransfer.effectAllowed='move';}}}
       onDragOver={(event)=>{if(dragged.current){event.preventDefault();event.dataTransfer.dropEffect='move';}}}
