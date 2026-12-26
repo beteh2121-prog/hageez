@@ -32,7 +32,8 @@ function htmlFor(blocks: PortableBlock[]) {
       const style = String(block.style ?? 'normal');
       const tag = style === 'h2' || style === 'h3' || style === 'h4' || style === 'blockquote' ? style : 'p';
       if (block.listItem === 'bullet' || block.listItem === 'number') return '<' + (block.listItem === 'bullet' ? 'ul' : 'ol') + '><li>' + children + '</li></' + (block.listItem === 'bullet' ? 'ul' : 'ol') + '>';
-      return '<' + tag + '>' + (children || '<br>') + '</' + tag + '>';
+      const align = ['left','center','right','justify'].includes(String(block.align)) ? String(block.align) : '';
+      return '<' + tag + (align ? ' style="text-align:' + align + '"' : '') + '>' + (children || '<br>') + '</' + tag + '>';
     }
     const raw = esc(JSON.stringify(block));
     if (block._type === 'tableBlock') { const rows = Array.isArray(block.rows) ? block.rows as { cells?: string[]; isHeader?: boolean }[] : []; return '<table data-editor-block=\"' + raw + '\" data-editor-table=\"true\" class=\"editor-table\"><tbody>' + rows.map((row) => '<tr>' + (Array.isArray(row.cells) ? row.cells : []).map((cell) => row.isHeader ? '<th contenteditable=\"true\">' + esc(String(cell)) + '</th>' : '<td contenteditable=\"true\">' + esc(String(cell)) + '</td>').join('') + '</tr>').join('') + '</tbody></table><p><br></p>'; }
@@ -69,7 +70,7 @@ function portableFrom(root: HTMLElement): PortableBlock[] {
     if (['p', 'h2', 'h3', 'h4', 'blockquote'].includes(tag)) {
       const markDefs: Record<string, unknown>[] = [];
       const children = spans(node, [], markDefs);
-      if (children.length || tag !== 'p') result.push({ _type: 'block', _key: key('block'), style: tag === 'p' ? 'normal' : tag, markDefs, children: children.length ? children : [{ _type: 'span', _key: key('span'), text: '', marks: [] }] });
+      if (children.length || tag !== 'p') { const align = ['left','center','right','justify'].includes(node.style.textAlign) ? node.style.textAlign : undefined; result.push({ _type: 'block', _key: key('block'), style: tag === 'p' ? 'normal' : tag, ...(align ? { align } : {}), markDefs, children: children.length ? children : [{ _type: 'span', _key: key('span'), text: '', marks: [] }] }); }
       return;
     }
     Array.from(node.childNodes).forEach(visit);
