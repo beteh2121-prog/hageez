@@ -83,8 +83,6 @@ jobs:
           }
           trap cleanup EXIT
 
-          # Capture every request from this smoke test, not only requests matched
-          # by the runner's assumed public IP.
           timeout 60s npx wrangler tail ethio-orthodox-store --format json >"$tail_log" 2>&1 &
           tail_pid=$!
           sleep 6
@@ -92,22 +90,21 @@ jobs:
           origin='https://ethio-orthodox-store.beteh2121.workers.dev'
           url="$origin/blog/ghjjjlh-fhfj"
 
-          # Separate the App Router route-handler pipeline from React Server Component rendering.
-          api_status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --connect-timeout 10 --max-time 20 --header 'x-middleware-render-diagnostic: bypass' "$origin/api/__render-health")" || api_status="000"
+          # Separate App Router route handlers from React Server Component rendering.
+          api_status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --connect-timeout 10 --max-time 20 --header 'x-middleware-render-diagnostic: bypass' "$origin/api/render-health")" || api_status="000"
           echo "Minimal App Router route handler: HTTP $api_status"
 
-          # This page has no blog imports and sits outside the storefront route group.
-          page_status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' --connect-timeout 10 --max-time 20 \\
-            --header 'x-middleware-render-diagnostic: bypass' \\
-            --header 'x-root-render-diagnostic: bare' \\
-            "$origin/__render-health")" || page_status="000"
+          # The diagnostic page is outside the storefront route group. The root-layout
+          # bypass leaves only Next.js' minimal document and this Server Component.
+          page_status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' --connect-timeout 10 --max-time 20 \
+            --header 'x-middleware-render-diagnostic: bypass' \
+            --header 'x-root-render-diagnostic: bare' \
+            "$origin/render-health")" || page_status="000"
           echo "Minimal root-layout-bypassed Server Component page: HTTP $page_status"
 
           health_status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --connect-timeout 10 --max-time 20 --header 'x-worker-health-check: hageez' "$origin/__worker-health")" || health_status="000"
           echo "Worker/middleware direct health: HTTP $health_status"
 
-          # This is the first request that bypasses middleware, both layouts,
-          # and article data/metadata at the same time.
           isolated_status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' --connect-timeout 10 --max-time 25 \
             --header 'x-middleware-render-diagnostic: bypass' \
             --header 'x-root-render-diagnostic: bare' \
@@ -115,7 +112,6 @@ jobs:
             "$url?__render=static")" || isolated_status="000"
           echo "Fully isolated static route (middleware + layouts + data bypass): HTTP $isolated_status"
 
-          # Retain individual probes so their results remain comparable with prior runs.
           middleware_status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' --connect-timeout 10 --max-time 25 --header 'x-middleware-render-diagnostic: bypass' "$url")" || middleware_status="000"
           echo "Middleware bypass diagnostic: HTTP $middleware_status"
 
