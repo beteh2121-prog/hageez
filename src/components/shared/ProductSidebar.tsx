@@ -46,7 +46,7 @@ export default function ProductSidebar({ categories }: ProductSidebarProps) {
                   style={{ paddingLeft: `${12 + category.depth * 12}px` }}
                 >
                   {category.depth > 0 && <ChevronRight className="h-3 w-3 shrink-0 opacity-50" />}
-                  <span>{category.label.split(' › ').at(-1)}</span>
+                  <span>{category.label.split(' › ').pop()}</span>
                 </Link>
               ))}
             </nav>
