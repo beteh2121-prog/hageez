@@ -116,7 +116,7 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
       const uploaded = await response.json() as { id?: string; url?: string; error?: string };
       if (!response.ok || !uploaded.id || !uploaded.url) { setUploadError(uploaded.error ?? 'Image upload failed.'); return; }
       const block: PortableBlock = { _type: 'imageBlock', _key: key('image'), mediaId: uploaded.id, url: uploaded.url, alt: alt.trim(), caption: caption.trim(), size: 'full', alignment: 'center' };
-      insert('<figure data-editor-block="' + esc(JSON.stringify(block)) + '" contenteditable="false" class="editor-image"><img src="' + esc(uploaded.url) + '" alt="' + esc(alt.trim()) + '"><figcaption>' + esc(caption.trim()) + '</figcaption></figure><p><br></p>');
+      insert('<figure data-editor-block="' + esc(JSON.stringify(block)) + '" contenteditable="false" draggable="true" class="editor-image"><img src="' + esc(uploaded.url) + '" alt="' + esc(alt.trim()) + '"><figcaption>' + esc(caption.trim()) + '</figcaption></figure><p><br></p>');
     } catch { setUploadError('Image upload failed because the server could not be reached.'); }
     finally { setUploading(false); }
   }
@@ -127,7 +127,13 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
     else if (type === 'kdpBookEmbed') { const asin = window.prompt('Enter the 10-character book ASIN'); if (!asin) return; block = { _type: type, _key: key('book'), bookAsin: asin.trim().toUpperCase().slice(0, 10) }; }
     else if (type === 'tableBlock') block = { _type: type, _key: key('table'), caption: '', rows: [{ cells: ['Heading 1', 'Heading 2'], isHeader: true }, { cells: ['Cell 1', 'Cell 2'], isHeader: false }] };
     else block = { _type: 'divider', _key: key('divider'), style: 'gold' };
-    insert('<div data-editor-block="' + esc(JSON.stringify(block)) + '" contenteditable="false" class="editor-embed">▧ ' + esc(type) + ' · embedded content</div><p><br></p>');
+    if (block._type === 'tableBlock') {
+      const rows = block.rows as { cells: string[]; isHeader: boolean }[];
+      const tableHtml = '<table data-editor-block="' + esc(JSON.stringify(block)) + '" data-editor-table="true" draggable="true" class="editor-table"><tbody>' + rows.map((row) => '<tr>' + row.cells.map((cell) => row.isHeader ? '<th contenteditable="true">' + esc(cell) + '</th>' : '<td contenteditable="true">' + esc(cell) + '</td>').join('') + '</tr>').join('') + '</tbody></table><p><br></p>';
+      insert(tableHtml);
+      return;
+    }
+    insert('<div data-editor-block="' + esc(JSON.stringify(block)) + '" contenteditable="false" draggable="true" class="editor-embed">▧ ' + esc(type) + ' · embedded content</div><p><br></p>');
   }
   function link() { const url = window.prompt('Enter link URL'); if (url) command('createLink', url); }
   function tool(label: string, icon: React.ReactNode, action: () => void) {
