@@ -216,7 +216,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
       social_image_url: featuredImageUrl.trim() || null,
       content: latestContent,
       status: publish ? 'published' : status === 'published' ? 'published' : 'draft',
-      published_at: publish ? now : status === 'published' ? publishedAt : null,
+      published_at: publish ? (status === 'published' && publishedAt ? publishedAt : now) : status === 'published' ? publishedAt : null,
       seo_title: seoTitle.trim() || null,
       seo_description: seoDescription.trim() || null,
       updated_by: userData.user.id,
@@ -324,7 +324,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
     setContentDirty(false);
     const nextStatus = publish ? 'published' : status === 'published' ? 'published' : 'draft';
     setStatus(nextStatus);
-    if (publish) setPublishedAt(now);
+    if (publish && (status !== 'published' || !publishedAt)) setPublishedAt(now);
     if (publish) setPreviewing(false);
     setNotice(publish ? 'Article published.' : nextStatus === 'published' ? 'Published article updated.' : 'Draft saved.');
     if (!postId && savedId) {
@@ -345,6 +345,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
         content={content}
         author={(() => { const selected = authors.find((author) => author.id === authorId); return selected ? { name: selected.display_name, image: selected.avatar_url, bio: selected.bio } : null; })()}
         publishedAt={publishedAt}
+        isPublished={status === 'published'}
         category={categories.find((category) => category.id === categoryId)?.name ?? ''}
         tags={tags.filter((tag) => selectedTagIds.includes(tag.id)).map((tag) => tag.name)}
         onBack={() => setPreviewing(false)}
