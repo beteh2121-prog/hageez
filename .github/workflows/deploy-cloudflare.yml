@@ -83,23 +83,30 @@ jobs:
           }
           trap cleanup EXIT
 
-          timeout 45s npx wrangler tail ethio-orthodox-store --format json --ip self --method GET >"$tail_log" 2>&1 &
+          # Capture every request from this smoke test, not only requests matched
+          # by the runner's assumed public IP.
+          timeout 60s npx wrangler tail ethio-orthodox-store --format json >"$tail_log" 2>&1 &
           tail_pid=$!
           sleep 6
 
-          url='https://ethio-orthodox-store.beteh2121.workers.dev/blog/ghjjjlh-fhfj'
-          # First isolate middleware: bypass its Supabase session work and redirects for this request only.
+          origin='https://ethio-orthodox-store.beteh2121.workers.dev'
+          url="$origin/blog/ghjjjlh-fhfj"
+
+          health_status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --connect-timeout 10 --max-time 20 --header 'x-worker-health-check: hageez' "$origin/__worker-health")" || health_status="000"
+          echo "Worker/middleware direct health: HTTP $health_status"
+
+          # This is the first request that bypasses middleware, both layouts,
+          # and article data/metadata at the same time.
+          isolated_status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' --connect-timeout 10 --max-time 25 \
+            --header 'x-middleware-render-diagnostic: bypass' \
+            --header 'x-root-render-diagnostic: bare' \
+            --header 'x-storefront-render-diagnostic: bare' \
+            "$url?__render=static")" || isolated_status="000"
+          echo "Fully isolated static route (middleware + layouts + data bypass): HTTP $isolated_status"
+
+          # Retain individual probes so their results remain comparable with prior runs.
           middleware_status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' --connect-timeout 10 --max-time 25 --header 'x-middleware-render-diagnostic: bypass' "$url")" || middleware_status="000"
           echo "Middleware bypass diagnostic: HTTP $middleware_status"
-
-          # Test the route without the root providers or storefront shell.
-          status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' --connect-timeout 10 --max-time 25 --header 'x-root-render-diagnostic: bare' --header 'x-storefront-render-diagnostic: bare' "$url")" || status="000"
-          echo "Render diagnostic (root and storefront bare): HTTP $status"
-
-          for mode in bare data navbar footer; do
-            probe_status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' --connect-timeout 10 --max-time 25 --header "x-storefront-render-diagnostic: $mode" "$url")" || probe_status="000"
-            echo "Storefront layout diagnostic ($mode): HTTP $probe_status"
-          done
 
           for mode in static plain article sidebar; do
             probe_status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' --connect-timeout 10 --max-time 25 "$url?__render=$mode")" || probe_status="000"
@@ -111,7 +118,7 @@ jobs:
 
           echo "Published article smoke-test HTTP status: $status"
           if [[ -s "$tail_log" ]]; then
-            echo "Cloudflare Worker error-only tail:"
+            echo "Cloudflare Worker tail output:"
             cat "$tail_log"
           fi
           if [[ "$status" != "200" ]]; then

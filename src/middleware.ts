@@ -6,6 +6,18 @@ import { DEFAULT_CURRENCY, isKnownCurrency, isStoreCurrency } from '@/lib/fourth
 const PRODUCT_URL = /^\/([A-Za-z]{3})\/product\/([^/]+)\/?$/;
 
 export async function middleware(request: NextRequest) {
+  // Temporary diagnostic endpoint: proves the Worker and middleware execute
+  // without entering the OpenNext request renderer.
+  if (
+    request.nextUrl.pathname === '/__worker-health' &&
+    request.headers.get('x-worker-health-check') === 'hageez'
+  ) {
+    return NextResponse.json(
+      { ok: true, layer: 'middleware' },
+      { headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
+
   // Temporary production probe: bypass all middleware work only for an explicit diagnostic request.
   if (request.headers.get('x-middleware-render-diagnostic') === 'bypass') {
     return NextResponse.next({ request });
