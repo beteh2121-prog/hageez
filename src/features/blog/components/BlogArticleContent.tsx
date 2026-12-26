@@ -20,9 +20,13 @@ function normalizeImageUrl(value: string): string {
     const url = new URL(value);
     url.search = '';
     url.hash = '';
-    return `${url.origin}${url.pathname}`.replace(/\\/+$/, '').toLowerCase();
+    let normalized = `${url.origin}${url.pathname}`;
+    while (normalized.endsWith('/')) normalized = normalized.slice(0, -1);
+    return normalized.toLowerCase();
   } catch {
-    return value.split(/[?#]/, 1)[0].replace(/\\/+$/, '').trim().toLowerCase();
+    let normalized = value.split(/[?#]/, 1)[0].trim();
+    while (normalized.endsWith('/')) normalized = normalized.slice(0, -1);
+    return normalized.toLowerCase();
   }
 }
 
