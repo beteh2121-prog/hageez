@@ -115,6 +115,13 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
     return () => window.removeEventListener('beforeunload', warnBeforeLeaving);
   }, [contentDirty]);
 
+  function openPreview() {
+    // The editor reports changes on input/blur; copy the latest synchronous
+    // content snapshot before switching away from contentEditable.
+    setContent(contentRef.current);
+    setPreviewing(true);
+  }
+
   function handleContentChange(next: unknown[]) {
     // Keep a synchronous copy so Save always serializes the latest editor DOM,
     // even when the submit event follows an editor blur in the same interaction.
@@ -313,7 +320,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
       <form onSubmit={(event) => {
         if (status === 'published') {
           event.preventDefault();
-          setPreviewing(true);
+          openPreview();
           return;
         }
         void handleSubmit(event, false);
@@ -384,7 +391,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
             </button>
             <button type="button" disabled={saving} onClick={(event) => {
               const form = event.currentTarget.form;
-              if (form?.reportValidity()) setPreviewing(true);
+              if (form?.reportValidity()) openPreview();
             }} className="btn-primary mt-2 inline-flex w-full items-center justify-center gap-2 disabled:opacity-50">
               <Eye className="h-4 w-4" /> Review before publishing
             </button>
