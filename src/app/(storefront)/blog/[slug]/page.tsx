@@ -126,7 +126,7 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
               </div>
             )}
 
-            <div className="prose mt-10 max-w-none">
+            <div className="prose mt-10 max-w-none after:clear-both after:block after:content-['']">
               <PortableText value={blocks} components={components} />
             </div>
 

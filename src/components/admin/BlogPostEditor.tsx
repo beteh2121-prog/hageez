@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { ArrowLeft, Save, AlertCircle, Eye } from 'lucide-react';
 import Breadcrumb from '@/components/admin/Breadcrumb';
 import { createClient } from '@/lib/supabase/client';
@@ -21,6 +22,10 @@ type ExistingPost = {
   published_at: string | null;
   seo_title: string | null;
   seo_description: string | null;
+  featured_image_url: string | null;
+  featured_image_alt: string | null;
+  featured_image_caption: string | null;
+  social_image_url: string | null;
 };
 
 function slugify(value: string) {
@@ -31,6 +36,15 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
   const [excerpt, setExcerpt] = useState('');
+  const [featuredImageUrl, setFeaturedImageUrl] = useState('');
+  const [featuredImageAlt, setFeaturedImageAlt] = useState('');
+  const [featuredImageCaption, setFeaturedImageCaption] = useState('');
+  const [featuredUploading, setFeaturedUploading] = useState(false);
+  const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
+  const [mediaSearch, setMediaSearch] = useState('');
+  const [mediaResults, setMediaResults] = useState<{id:string;url:string;file_name:string;alt_text:string|null;caption:string|null}[]>([]);
+  const [mediaLoading, setMediaLoading] = useState(false);
+  const [mediaError, setMediaError] = useState('');
   const [content, setContent] = useState<unknown[]>([]);
   const contentRef = useRef<unknown[]>([]);
   const [contentDirty, setContentDirty] = useState(false);
@@ -81,6 +95,9 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
         setTitle(post.title);
         setSlug(post.slug);
         setExcerpt(post.excerpt ?? '');
+        setFeaturedImageUrl(post.featured_image_url ?? post.social_image_url ?? '');
+        setFeaturedImageAlt(post.featured_image_alt ?? post.title);
+        setFeaturedImageCaption(post.featured_image_caption ?? '');
         const loadedContent = Array.isArray(post.content) ? post.content : [];
         contentRef.current = loadedContent;
         setContent(loadedContent);
@@ -130,6 +147,32 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
     setContentDirty(true);
   }
 
+  async function uploadFeaturedImage(file?: File) {
+    if (!file) return;
+    if (!['image/jpeg','image/png','image/webp','image/gif','image/avif'].includes(file.type) || file.size > 5 * 1024 * 1024) { setError('Choose a JPEG, PNG, WebP, GIF, or AVIF image up to 5 MB.'); return; }
+    setFeaturedUploading(true); setError('');
+    try {
+      const form = new FormData(); form.append('file', file);
+      const response = await fetch('/api/admin/blog/media', { method:'POST', body:form, credentials:'same-origin' });
+      const result = await response.json() as {id?:string;url?:string;error?:string};
+      if (!response.ok || !result.url) throw new Error(result.error || 'Featured image upload failed.');
+      setFeaturedImageUrl(result.url); setFeaturedImageAlt((current) => current || title); setMediaPickerOpen(false);
+    } catch (uploadError) { setError(uploadError instanceof Error ? uploadError.message : 'Featured image upload failed.'); }
+    finally { setFeaturedUploading(false); }
+  }
+
+  async function searchFeaturedMedia(search = mediaSearch) {
+    setMediaLoading(true); setMediaError('');
+    try {
+      const params = new URLSearchParams({offset:'0'}); if (search.trim()) params.set('search', search.trim());
+      const response = await fetch('/api/admin/blog/media?' + params.toString(), {credentials:'same-origin',cache:'no-store'});
+      const result = await response.json() as {items?:typeof mediaResults;error?:string};
+      if (!response.ok || !Array.isArray(result.items)) throw new Error(result.error || 'Could not load media.');
+      setMediaResults(result.items);
+    } catch (mediaError) { setMediaError(mediaError instanceof Error ? mediaError.message : 'Could not load media.'); }
+    finally { setMediaLoading(false); }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>, publish: boolean) {
     event.preventDefault();
     setSaving(true);
@@ -141,6 +184,12 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
     const { data: userData, error: userError } = await supabase.auth.getUser();
     if (userError || !userData.user) {
       setError('Your admin session could not be verified. Please sign in again.');
+      setSaving(false);
+      return;
+    }
+
+    if (featuredImageUrl.trim() && !featuredImageAlt.trim()) {
+      setError('Please add alternative text for the featured image before saving.');
       setSaving(false);
       return;
     }
@@ -161,6 +210,10 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
       title: title.trim(),
       slug: slugify(slug),
       excerpt: excerpt.trim() || null,
+      featured_image_url: featuredImageUrl.trim() || null,
+      featured_image_alt: featuredImageUrl.trim() ? featuredImageAlt.trim() : null,
+      featured_image_caption: featuredImageUrl.trim() ? featuredImageCaption.trim() || null : null,
+      social_image_url: featuredImageUrl.trim() || null,
       content: latestContent,
       status: publish ? 'published' : status === 'published' ? 'published' : 'draft',
       published_at: publish ? now : status === 'published' ? publishedAt : null,
@@ -286,6 +339,9 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
       <BlogPostPreview
         title={title}
         excerpt={excerpt}
+        featuredImageUrl={featuredImageUrl}
+        featuredImageAlt={featuredImageAlt}
+        featuredImageCaption={featuredImageCaption}
         content={content}
         author={authors.find((author) => author.id === authorId)?.display_name ?? ''}
         category={categories.find((category) => category.id === categoryId)?.name ?? ''}
@@ -365,6 +421,14 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
             </fieldset>
             <label className="mt-4 block text-sm font-medium text-charcoal/70" htmlFor="post-excerpt">Excerpt</label>
             <textarea id="post-excerpt" value={excerpt} onChange={(event) => setExcerpt(event.target.value)} rows={3} className={inputClass} placeholder="A short summary for article cards and search results." />
+          </section>
+
+          <section className="rounded-brand-md border border-gold/10 bg-white p-5 shadow-gold-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-serif text-lg text-brown">Featured image</h2><p className="mt-1 text-xs text-charcoal/50">Shown at the top of the article and used for blog cards and social sharing.</p></div><div className="flex flex-wrap gap-2"><label className="btn-secondary cursor-pointer">{featuredUploading ? 'Uploading…' : 'Upload image'}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" className="sr-only" disabled={featuredUploading} onChange={(event)=>{void uploadFeaturedImage(event.target.files?.[0]);event.currentTarget.value='';}} /></label><button type="button" className="btn-secondary" onClick={()=>{setMediaPickerOpen((open)=>!open);if(!mediaPickerOpen)void searchFeaturedMedia('');}}>Choose from Media Library</button>{featuredImageUrl && <button type="button" className="btn-secondary" onClick={()=>{setFeaturedImageUrl('');setFeaturedImageAlt('');setFeaturedImageCaption('');}}>Remove</button>}</div></div>
+            {featuredImageUrl && <div className="mt-4 overflow-hidden rounded-brand-md border border-gold/15"><Image src={featuredImageUrl} alt={featuredImageAlt || title} width={1200} height={675} className="max-h-72 w-full object-cover" /><p className="p-2 text-xs text-charcoal/50">Current featured image</p></div>}
+            <label className="mt-4 block text-sm font-medium text-charcoal/70" htmlFor="featured-image-alt">Alternative text</label><input id="featured-image-alt" value={featuredImageAlt} onChange={(event)=>setFeaturedImageAlt(event.target.value)} className={inputClass} placeholder="Describe the featured image" />
+            <label className="mt-3 block text-sm font-medium text-charcoal/70" htmlFor="featured-image-caption">Caption (optional)</label><input id="featured-image-caption" value={featuredImageCaption} onChange={(event)=>setFeaturedImageCaption(event.target.value)} className={inputClass} placeholder="Image caption" />
+            {mediaPickerOpen && <div className="mt-4 rounded-brand border border-gold/20 p-3"><div className="flex gap-2"><input value={mediaSearch} onChange={(event)=>setMediaSearch(event.target.value)} className={inputClass} placeholder="Search images…" /><button type="button" className="btn-secondary" onClick={()=>void searchFeaturedMedia()}>Search</button></div>{mediaError && <p role="alert" className="mt-2 text-sm text-red-700">{mediaError}</p>}{mediaLoading ? <p className="py-4 text-sm text-charcoal/50">Loading media…</p> : <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">{mediaResults.map((item)=><button type="button" key={item.id} onClick={()=>{setFeaturedImageUrl(item.url);setFeaturedImageAlt(item.alt_text || title);setFeaturedImageCaption(item.caption || '');setMediaPickerOpen(false);}} className="overflow-hidden rounded border border-gold/20 text-left hover:border-gold"><Image src={item.url} alt={item.alt_text || item.file_name} width={480} height={270} className="aspect-video w-full object-cover"/><span className="block truncate p-2 text-xs">{item.file_name}</span></button>)}</div>}</div>}
           </section>
 
           <section className="rounded-brand-md border border-gold/10 bg-white p-5 shadow-gold-sm">
