@@ -7,7 +7,8 @@ import { createStaticClient } from '@/lib/supabase/static';
 import { asPortableTextBlocks } from '@/lib/blog/portableText';
 import { createPortableTextComponents } from '@/features/blog/components/PortableTextComponents';
 import ReadingProgress from '@/features/blog/components/ReadingProgress';
-import BlogArticleContent from '@/features/blog/components/BlogArticleContent';\nimport BlogArticleSidebar from '@/features/blog/components/BlogArticleSidebar';
+import BlogArticleContent from '@/features/blog/components/BlogArticleContent';
+import BlogArticleSidebar from '@/features/blog/components/BlogArticleSidebar';
 import { formatDate } from '@/lib/utils/formatDate';
 import type { BlogPost, KdpBook } from '@/types';
 
@@ -68,7 +69,6 @@ export default async function BlogPostPage({ params, searchParams }: { params: {
   } catch {
     latestPosts = [];
   }
-  const query = (searchParams?.q ?? '').trim().toLocaleLowerCase();
   const asins = blocks
     .filter((block) => block._type === 'kdpBookEmbed' && typeof block.bookAsin === 'string')
     .map((block) => block.bookAsin as string);
@@ -108,7 +108,8 @@ export default async function BlogPostPage({ params, searchParams }: { params: {
         </Link>
 
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,760px)_260px] lg:justify-center xl:gap-12">
-          <BlogArticleSidebar posts={latestPosts.map((item) => ({ slug: item.slug, title: item.title, excerpt: item.excerpt, publishedAt: item.publishedAt, tags: item.tags }))} initialQuery={searchParams?.q ?? ""} />\n          <BlogArticleContent post={post} blocks={blocks} components={components} />
+          <BlogArticleSidebar posts={latestPosts.map((item) => ({ slug: item.slug, title: item.title, excerpt: item.excerpt, publishedAt: item.publishedAt, tags: item.tags }))} initialQuery={searchParams?.q ?? ""} />
+          <BlogArticleContent post={post} blocks={blocks} components={components} />
 
         </div>
       </article>
