@@ -151,4 +151,23 @@ jobs:
             fi
             exit 1
           fi
-          echo "Published article route returned HTTP 200."
+
+          # A 200 can still be a diagnostic/empty shell. Assert that the real
+          # published record and shared article-body renderer reached the HTML.
+          if ! grep -Fq 'GHJJJLH FHFJ' "$response_file"; then
+            echo "::error::The published response is HTTP 200 but does not contain the expected article title."
+            head -c 3000 "$response_file"
+            echo
+            exit 1
+          fi
+          if ! grep -Fq 'blog-article-body' "$response_file"; then
+            echo "::error::The published response is missing the shared article body renderer."
+            head -c 3000 "$response_file"
+            echo
+            exit 1
+          fi
+          if grep -Fq 'Blog route diagnostic' "$response_file"; then
+            echo "::error::The published response contains the temporary diagnostic placeholder."
+            exit 1
+          fi
+          echo "Published article content verified: expected title and article body are present."
