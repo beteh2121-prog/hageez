@@ -112,8 +112,8 @@ export default function BlogPostPreview({
   };
 
   return (
-    <div>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-brand-md border border-amber-300 bg-amber-50 p-4">
+    <div className="fixed inset-0 z-[100] overflow-y-auto bg-cream">
+      <div className="sticky top-0 z-20 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-amber-300 bg-amber-50 px-4 py-2 shadow-sm">
         <div className="flex items-start gap-3">
           <Eye className="mt-0.5 h-5 w-5 shrink-0 text-amber-800" />
           <div>
