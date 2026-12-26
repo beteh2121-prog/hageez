@@ -101,7 +101,7 @@ jobs:
             echo "Storefront layout diagnostic ($mode): HTTP $probe_status"
           done
 
-          for mode in plain article sidebar; do
+          for mode in static plain article sidebar; do
             probe_status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' --connect-timeout 10 --max-time 25 "$url?__render=$mode")" || probe_status="000"
             echo "Blog render diagnostic ($mode): HTTP $probe_status"
           done

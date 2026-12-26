@@ -19,7 +19,10 @@ export async function generateStaticParams() {
   return [];
 }
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: { params: { slug: string }; searchParams?: { __render?: string } }): Promise<Metadata> {
+  // A fully isolated production probe: no Supabase access and no article metadata lookup.
+  if (searchParams?.__render === 'static') return { title: 'Blog route diagnostic' };
+
   let post: BlogPost | null = null;
   try {
     post = await getNativeBlogPostBySlug(params.slug);
@@ -54,6 +57,12 @@ export default async function BlogPostPage({
   params: { slug: string };
   searchParams?: { q?: string; __render?: string };
 }) {
+  // This branch intentionally runs before any article/database access. If it still
+  // returns 500, the failure is outside this page's data and content rendering.
+  if (searchParams?.__render === 'static') {
+    return <main><h1>Blog route diagnostic</h1><p>Static route render succeeded.</p></main>;
+  }
+
   let post = null;
   try {
     post = await getNativeBlogPostBySlug(params.slug);
