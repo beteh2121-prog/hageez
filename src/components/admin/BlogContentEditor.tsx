@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { Trash2, ArrowUp, ArrowDown, Plus, GripVertical, Palette } from 'lucide-react';
 import { AlignCenter, AlignLeft, AlignRight, Bold, ImagePlus, Italic, Link2, List, ListOrdered, Redo2, Strikethrough, Underline, Undo2, Video, Minus, Info, BookOpen, Table2, Type } from 'lucide-react';
 
 type PortableBlock = Record<string, unknown> & { _type: string; _key?: string };
@@ -22,18 +23,22 @@ function htmlFor(blocks: PortableBlock[]) {
         if (marks.includes('highlight')) text = '<mark>' + text + '</mark>';
         for (const mark of marks) {
           const definition = markDefs.find((item) => item._key === mark && item._type === 'link');
-          if (definition && typeof definition.url === 'string') text = '<a href=\"' + esc(definition.url) + '\" data-open-new-tab=\"' + String(definition.openInNewTab !== false) + '\" data-no-follow=\"' + String(Boolean(definition.noFollow)) + '\">' + text + '</a>';
+          if (definition && typeof definition.url === 'string' && /^(https?:|mailto:)/i.test(definition.url)) text = '<a href=\"' + esc(definition.url) + '\" data-open-new-tab=\"' + String(definition.openInNewTab !== false) + '\" data-no-follow=\"' + String(Boolean(definition.noFollow)) + '\">' + text + '</a>';
+          const textStyle = markDefs.find((item) => item._key === mark && item._type === 'textStyle');
+          if (textStyle) { const validColor = (v: unknown) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v); const validFont = (v: unknown) => typeof v === 'string' && ['Georgia','Arial','Verdana','Tahoma','Times New Roman'].includes(v); const validSize = (v: unknown) => typeof v === 'string' && /^(12|14|16|18|20|24|28|32|36)px$/.test(v); const css = [validColor(textStyle.color) && 'color:' + textStyle.color, validColor(textStyle.backgroundColor) && 'background-color:' + textStyle.backgroundColor, validFont(textStyle.fontFamily) && 'font-family:' + textStyle.fontFamily, validSize(textStyle.fontSize) && 'font-size:' + textStyle.fontSize].filter(Boolean).join(';'); if (css) text = '<span style=\"' + esc(css) + '\">' + text + '</span>'; }
         }
         return text;
       }).join('') : '';
       const style = String(block.style ?? 'normal');
       const tag = style === 'h2' || style === 'h3' || style === 'h4' || style === 'blockquote' ? style : 'p';
       if (block.listItem === 'bullet' || block.listItem === 'number') return '<' + (block.listItem === 'bullet' ? 'ul' : 'ol') + '><li>' + children + '</li></' + (block.listItem === 'bullet' ? 'ul' : 'ol') + '>';
-      return '<' + tag + '>' + (children || '<br>') + '</' + tag + '>';
+      const align = ['left','center','right','justify'].includes(String(block.align)) ? String(block.align) : '';
+      return '<' + tag + (align ? ' style="text-align:' + align + '"' : '') + '>' + (children || '<br>') + '</' + tag + '>';
     }
     const raw = esc(JSON.stringify(block));
-    if (block._type === 'imageBlock') return '<figure data-editor-block="' + raw + '" contenteditable="false" class="editor-image"><img src="' + esc(String(block.url ?? '')) + '" alt="' + esc(String(block.alt ?? '')) + '"><figcaption>' + esc(String(block.caption ?? '')) + '</figcaption></figure><p><br></p>';
-    return '<div data-editor-block="' + raw + '" contenteditable="false" class="editor-embed">▧ ' + esc(block._type) + ' · embedded content preserved</div><p><br></p>';
+    if (block._type === 'tableBlock') { const rows = Array.isArray(block.rows) ? block.rows as { cells?: string[]; isHeader?: boolean }[] : []; return '<table data-editor-block=\"' + raw + '\" data-editor-table=\"true\" draggable=\"true\" class=\"editor-table\"><tbody>' + rows.map((row) => '<tr>' + (Array.isArray(row.cells) ? row.cells : []).map((cell) => row.isHeader ? '<th contenteditable=\"true\">' + esc(String(cell)) + '</th>' : '<td contenteditable=\"true\">' + esc(String(cell)) + '</td>').join('') + '</tr>').join('') + '</tbody></table><p><br></p>'; }
+    if (block._type === 'imageBlock') return '<figure data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-image"><img src="' + esc(String(block.url ?? '')) + '" alt="' + esc(String(block.alt ?? '')) + '"><figcaption>' + esc(String(block.caption ?? '')) + '</figcaption></figure><p><br></p>';
+    return '<div data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-embed">▧ ' + esc(block._type) + ' · embedded content preserved</div><p><br></p>';
   }).join('') || '<p><br></p>';
 }
 function portableFrom(root: HTMLElement): PortableBlock[] {
@@ -48,21 +53,16 @@ function portableFrom(root: HTMLElement): PortableBlock[] {
     if (tag === 'u') next.push('underline');
     if (tag === 's' || tag === 'strike') next.push('strike-through');
     if (tag === 'mark') next.push('highlight');
-    if (tag === 'a') {
-      const href = node.getAttribute('href');
-      if (href) {
-        const markKey = key('link');
-        markDefs.push({ _key: markKey, _type: 'link', url: href, openInNewTab: node.getAttribute('data-open-new-tab') !== 'false', noFollow: node.getAttribute('data-no-follow') === 'true' });
-        next.push(markKey);
-      }
-    }
+    if (tag === 'a') { const href = node.getAttribute('href'); if (href && /^(https?:|mailto:)/i.test(href)) { const markKey = key('link'); markDefs.push({ _key: markKey, _type: 'link', url: href, openInNewTab: node.getAttribute('data-open-new-tab') !== 'false', noFollow: node.getAttribute('data-no-follow') === 'true' }); next.push(markKey); } }
+    if (tag === 'span') { const css = node.style; const mark: Record<string, unknown> = { _key: key('textstyle'), _type: 'textStyle' }; const color = css.color.match(/[0-9]+/g); if (/^#[0-9a-f]{6}$/i.test(css.color)) mark.color = css.color; else if (color && color.length >= 3) mark.color = '#' + color.slice(0,3).map(v=>Number(v).toString(16).padStart(2,'0')).join(''); const bg = css.backgroundColor.match(/[0-9]+/g); if (/^#[0-9a-f]{6}$/i.test(css.backgroundColor)) mark.backgroundColor = css.backgroundColor; else if (bg && bg.length >= 3) mark.backgroundColor = '#' + bg.slice(0,3).map(v=>Number(v).toString(16).padStart(2,'0')).join(''); const font = (css.fontFamily.replace(/[\"']/g,'').split(',')[0] ?? '').trim(); if (['Georgia','Arial','Verdana','Tahoma','Times New Roman'].includes(font)) mark.fontFamily=font; if (/^(12|14|16|18|20|24|28|32|36)px$/.test(css.fontSize)) mark.fontSize=css.fontSize; if (Object.keys(mark).length>2) { markDefs.push(mark); next.push(String(mark._key)); } }
     return Array.from(node.childNodes).flatMap((child) => spans(child, next, markDefs));
   }
   function visit(node: Node) {
     if (!(node instanceof HTMLElement)) return;
     const saved = node.getAttribute('data-editor-block');
-    if (saved) { try { result.push(JSON.parse(saved) as PortableBlock); } catch { /* malformed editor metadata */ } return; }
     const tag = node.tagName.toLowerCase();
+    if (tag === 'table' && node.hasAttribute('data-editor-table')) { const savedTable = node.getAttribute('data-editor-block'); if (savedTable) { try { const block = JSON.parse(savedTable) as PortableBlock; block.rows = Array.from((node as HTMLTableElement).rows).map((row) => ({ cells: Array.from(row.cells).map((cell) => cell.textContent ?? ''), isHeader: row.querySelector('th') !== null })); result.push(block); } catch { /* malformed table metadata */ } } return; }
+    if (saved) { try { result.push(JSON.parse(saved) as PortableBlock); } catch { /* malformed editor metadata */ } return; }
     if (tag === 'ul' || tag === 'ol') {
       Array.from(node.children).forEach((li) => { const markDefs: Record<string, unknown>[] = []; result.push({ _type: 'block', _key: key('block'), style: 'normal', listItem: tag === 'ul' ? 'bullet' : 'number', markDefs, children: spans(li, [], markDefs) }); });
       return;
@@ -70,7 +70,7 @@ function portableFrom(root: HTMLElement): PortableBlock[] {
     if (['p', 'h2', 'h3', 'h4', 'blockquote'].includes(tag)) {
       const markDefs: Record<string, unknown>[] = [];
       const children = spans(node, [], markDefs);
-      if (children.length || tag !== 'p') result.push({ _type: 'block', _key: key('block'), style: tag === 'p' ? 'normal' : tag, markDefs, children: children.length ? children : [{ _type: 'span', _key: key('span'), text: '', marks: [] }] });
+      if (children.length || tag !== 'p') { const align = ['left','center','right','justify'].includes(node.style.textAlign) ? node.style.textAlign : undefined; result.push({ _type: 'block', _key: key('block'), style: tag === 'p' ? 'normal' : tag, ...(align ? { align } : {}), markDefs, children: children.length ? children : [{ _type: 'span', _key: key('span'), text: '', marks: [] }] }); }
       return;
     }
     Array.from(node.childNodes).forEach(visit);
@@ -83,12 +83,23 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
   const initialized = useRef(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
+  const [selectedItem, setSelectedItem] = useState<HTMLElement | null>(null);
+  const [tableSelected, setTableSelected] = useState<HTMLTableElement | null>(null);
+  const dragged = useRef<HTMLElement | null>(null);
+  const savedRange = useRef<Range | null>(null);
   const blocks = Array.isArray(value) ? value.filter((x): x is PortableBlock => !!x && typeof x === 'object' && typeof (x as { _type?: unknown })._type === 'string') : [];
   useEffect(() => {
     if (editor.current && !initialized.current) { editor.current.innerHTML = htmlFor(blocks); initialized.current = true; }
   }, [blocks]);
   function sync() { if (editor.current) onChange(portableFrom(editor.current)); }
-  function command(name: string, val?: string) { editor.current?.focus(); document.execCommand(name, false, val); sync(); }
+  function rememberSelection() { const selection=window.getSelection(); if (selection?.rangeCount && editor.current?.contains(selection.anchorNode)) savedRange.current=selection.getRangeAt(0).cloneRange(); }
+  function restoreSelection() { const selection=window.getSelection(); if (savedRange.current && selection && editor.current?.contains(savedRange.current.commonAncestorContainer)) { selection.removeAllRanges(); selection.addRange(savedRange.current); } editor.current?.focus(); }
+  function selectItem(item: HTMLElement | null) { setSelectedItem(item); setTableSelected(item?.tagName.toLowerCase() === 'table' ? item as HTMLTableElement : null); }
+  function deleteSelected() { if (!selectedItem?.isConnected) return; const next = selectedItem.nextElementSibling; selectedItem.remove(); if (next?.tagName.toLowerCase() === 'p' && !next.textContent?.trim() && next.innerHTML === '<br>') next.remove(); selectItem(null); sync(); editor.current?.focus(); }
+  function moveSelected(direction: -1 | 1) { if (!selectedItem?.isConnected) return; const sibling = direction < 0 ? selectedItem.previousElementSibling : selectedItem.nextElementSibling; if (!sibling) return; if (direction < 0) selectedItem.parentElement?.insertBefore(selectedItem, sibling); else selectedItem.parentElement?.insertBefore(sibling, selectedItem); sync(); }
+  function editTable(action: 'row' | 'column' | 'remove-row' | 'remove-column') { if (!tableSelected) return; const rows = Array.from(tableSelected.rows); if (action === 'row') { const row = tableSelected.insertRow(); for (let i=0;i<(rows[0]?.cells.length ?? 2);i++) { const cell=row.insertCell(); cell.contentEditable='true'; cell.textContent='New cell'; } } else if (action === 'column') rows.forEach(row => { const cell=row.insertCell(); cell.contentEditable='true'; cell.textContent='New cell'; }); else if (action === 'remove-row' && rows.length>1) rows[rows.length-1]?.remove(); else if (action === 'remove-column' && (rows[0]?.cells.length ?? 0)>1) rows.forEach(row=>row.deleteCell(row.cells.length-1)); sync(); }
+  function applyInlineStyle(property: 'color' | 'backgroundColor' | 'fontFamily' | 'fontSize', value: string) { restoreSelection(); const selection=window.getSelection(); if (!selection || selection.isCollapsed || !selection.rangeCount) return; const range=selection.getRangeAt(0); const span=document.createElement('span'); span.style[property]=value; try { span.appendChild(range.extractContents()); range.insertNode(span); selection.removeAllRanges(); selection.addRange(range); savedRange.current=range.cloneRange(); sync(); } catch { /* selection changed */ } }
+  function command(name: string, val?: string) { restoreSelection(); document.execCommand(name, false, val); rememberSelection(); sync(); }
   function insert(html: string) { editor.current?.focus(); document.execCommand('insertHTML', false, html); sync(); }
   async function uploadImage(file?: File) {
     if (!file) return;
@@ -125,6 +136,10 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
   return <div className="overflow-hidden rounded-brand border border-gold/20 bg-white">
     <div role="toolbar" aria-label="Article formatting" className="flex flex-wrap items-center gap-1 border-b border-gold/15 bg-cream-dark/60 p-2">
       <select aria-label="Text style" defaultValue="P" onChange={(e) => command('formatBlock', e.target.value)} className="h-9 rounded border border-gold/20 bg-white px-2 text-sm"><option value="P">Paragraph</option><option value="H2">Heading 2</option><option value="H3">Heading 3</option><option value="H4">Heading 4</option><option value="BLOCKQUOTE">Quote</option></select>
+      <select aria-label="Font family" defaultValue="" onChange={(e) => applyInlineStyle('fontFamily', e.target.value)} className="h-9 max-w-32 rounded border border-gold/20 bg-white px-2 text-sm"><option value="">Font</option><option>Georgia</option><option>Arial</option><option>Verdana</option><option>Tahoma</option><option>Times New Roman</option></select>
+      <select aria-label="Font size" defaultValue="" onChange={(e) => applyInlineStyle('fontSize', e.target.value)} className="h-9 rounded border border-gold/20 bg-white px-2 text-sm"><option value="">Size</option>{['12px','14px','16px','18px','20px','24px','28px','32px','36px'].map(size=><option key={size}>{size}</option>)}</select>
+      <label title="Text colour" className="inline-flex h-9 items-center gap-1 rounded px-2 text-xs"><Palette size={15}/><input aria-label="Text colour" type="color" defaultValue="#111827" className="h-6 w-6" onChange={e=>applyInlineStyle('color',e.target.value)}/></label>
+      <label title="Highlight colour" className="inline-flex h-9 items-center gap-1 rounded px-2 text-xs">Highlight <input aria-label="Highlight colour" type="color" defaultValue="#fff1a8" className="h-6 w-6" onChange={e=>applyInlineStyle('backgroundColor',e.target.value)}/></label>
       {tool('Bold', <Bold size={16}/>, () => command('bold'))}{tool('Italic', <Italic size={16}/>, () => command('italic'))}{tool('Underline', <Underline size={16}/>, () => command('underline'))}{tool('Strikethrough', <Strikethrough size={16}/>, () => command('strikeThrough'))}
       {tool('Align left', <AlignLeft size={16}/>, () => command('justifyLeft'))}{tool('Center', <AlignCenter size={16}/>, () => command('justifyCenter'))}{tool('Align right', <AlignRight size={16}/>, () => command('justifyRight'))}
       {tool('Bulleted list', <List size={16}/>, () => command('insertUnorderedList'))}{tool('Numbered list', <ListOrdered size={16}/>, () => command('insertOrderedList'))}{tool('Add link', <Link2 size={16}/>, link)}
@@ -139,8 +154,13 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
       <button type="button" onClick={() => embed('tableBlock')} className="btn-secondary inline-flex items-center gap-1 text-xs"><Table2 size={14}/> Table</button>
       <button type="button" onClick={() => command('removeFormat')} className="btn-secondary inline-flex items-center gap-1 text-xs"><Type size={14}/> Clear formatting</button>
     </div>
+    {(selectedItem || tableSelected) && <div className="flex flex-wrap items-center gap-2 border-b border-amber-200 bg-amber-50 px-3 py-2 text-xs"><GripVertical size={15}/><strong>{tableSelected ? 'Table selected' : selectedItem?.classList.contains('editor-image') ? 'Image selected' : 'Content item selected'}</strong>{tableSelected && <><button type="button" onClick={()=>editTable('row')} className="rounded border bg-white px-2 py-1"><Plus size={12} className="inline"/> Row</button><button type="button" onClick={()=>editTable('column')} className="rounded border bg-white px-2 py-1"><Plus size={12} className="inline"/> Column</button><button type="button" onClick={()=>editTable('remove-row')} className="rounded border bg-white px-2 py-1">Remove last row</button><button type="button" onClick={()=>editTable('remove-column')} className="rounded border bg-white px-2 py-1">Remove last column</button></>}<button type="button" onClick={()=>moveSelected(-1)} className="rounded border bg-white px-2 py-1"><ArrowUp size={12} className="inline"/> Move up</button><button type="button" onClick={()=>moveSelected(1)} className="rounded border bg-white px-2 py-1"><ArrowDown size={12} className="inline"/> Move down</button><button type="button" onClick={deleteSelected} className="rounded border border-red-200 bg-white px-2 py-1 text-red-700"><Trash2 size={12} className="inline"/> Delete selected</button><button type="button" onClick={()=>selectItem(null)} className="ml-auto rounded border bg-white px-2 py-1">Deselect</button></div>}
     {uploadError && <p role="alert" className="border-b border-red-100 bg-red-50 p-3 text-xs text-red-700">{uploadError}</p>}
-    <div ref={editor} contentEditable suppressContentEditableWarning role="textbox" aria-label="Article body" aria-multiline="true" onInput={sync} onBlur={sync} data-placeholder="Start writing your article…" className="blog-rich-editor min-h-[520px] px-6 py-6 text-base leading-8 text-charcoal outline-none"/>
+    <div ref={editor} contentEditable suppressContentEditableWarning role="textbox" aria-label="Article body" aria-multiline="true" onInput={sync} onMouseUp={rememberSelection} onKeyUp={rememberSelection}
+      onClick={(event)=>{const item=(event.target as HTMLElement).closest('[data-editor-block]') as HTMLElement | null; selectItem(item);}}
+      onDragStart={(event)=>{const item=(event.target as HTMLElement).closest('[data-editor-block]') as HTMLElement | null;if(item){dragged.current=item;event.dataTransfer.setData('text/plain','hageez-item');event.dataTransfer.effectAllowed='move';}}}
+      onDragOver={(event)=>{if(dragged.current){event.preventDefault();event.dataTransfer.dropEffect='move';}}}
+      onDrop={(event)=>{if(!dragged.current)return;event.preventDefault();const hit=document.elementFromPoint(event.clientX,event.clientY) as HTMLElement | null;const target=hit?.closest('[data-editor-block]') as HTMLElement | null;if(target&&target!==dragged.current){const rect=target.getBoundingClientRect();target.parentElement?.insertBefore(dragged.current,event.clientY<rect.top+rect.height/2?target:target.nextElementSibling);}else if(!target&&editor.current){const paragraph=hit?.closest('p,h2,h3,h4,blockquote,ul,ol') as HTMLElement | null;if(paragraph){const rect=paragraph.getBoundingClientRect();paragraph.parentElement?.insertBefore(dragged.current,event.clientY<rect.top+rect.height/2?paragraph:paragraph.nextElementSibling);}else editor.current.appendChild(dragged.current);}dragged.current=null;selectItem(null);sync();}} onBlur={sync} data-placeholder="Start writing your article…" className="blog-rich-editor min-h-[520px] px-6 py-6 text-base leading-8 text-charcoal outline-none"/>
     <div className="flex justify-between border-t border-gold/10 bg-cream/40 px-4 py-2 text-xs text-charcoal/45"><span>Click to write · Select text to format · Ctrl/Cmd + Z to undo</span><span>{blocks.length} content items</span></div>
     <style jsx>{`
       .blog-rich-editor:empty:before { content: attr(data-placeholder); color: #9ca3af; pointer-events: none; }
@@ -152,7 +172,12 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
       .blog-rich-editor :global(ol) { list-style: decimal; padding-left: 1.5rem; }
       .blog-rich-editor :global(.editor-image) { margin: 1.25rem auto; max-width: 100%; border: 1px solid #eadfc9; padding: .75rem; text-align: center; }
       .blog-rich-editor :global(.editor-image img) { display: block; max-height: 360px; max-width: 100%; margin: auto; object-fit: contain; }
-      .blog-rich-editor :global(.editor-embed) { border: 1px dashed #c49a43; background: #faf6ed; padding: .9rem; margin: 1rem 0; color: #765a2b; border-radius: .4rem; }
+      .blog-rich-editor :global(.editor-embed) { border: 1px dashed #c49a43; background: #faf6ed; padding: .9rem; margin: 1rem 0; color: #765a2b; border-radius: .4rem; cursor:grab; }
+      .blog-rich-editor :global(.editor-image) { cursor:grab; }
+      .blog-rich-editor :global(.editor-table) { width:100%; border-collapse:collapse; margin:1.25rem 0; table-layout:fixed; }
+      .blog-rich-editor :global(.editor-table td), .blog-rich-editor :global(.editor-table th) { border:1px solid #c9b991; min-width:80px; padding:.65rem; text-align:left; vertical-align:top; overflow-wrap:anywhere; }
+      .blog-rich-editor :global(.editor-table th) { background:#553b2b; color:white; font-weight:700; }
+      .blog-rich-editor :global(.editor-table td:focus), .blog-rich-editor :global(.editor-table th:focus) { outline:2px solid #c49a43; outline-offset:-2px; }
     `}</style>
   </div>;
 }

@@ -58,6 +58,15 @@ interface HighlightMarkValue {
   color?: 'gold' | 'cream' | 'none';
 }
 
+interface TextStyleMarkValue { color?: string; backgroundColor?: string; fontFamily?: string; fontSize?: string; }
+function safeTextStyle(value: TextStyleMarkValue | undefined): React.CSSProperties {
+  const colors = (color?: string) => color && /^#[0-9a-f]{6}$/i.test(color) ? color : undefined;
+  const fonts = new Set(['Georgia','Arial','Verdana','Tahoma','Times New Roman']);
+  const sizes = new Set(['12px','14px','16px','18px','20px','24px','28px','32px','36px']);
+  return { ...(colors(value?.color) ? { color: colors(value?.color) } : {}), ...(colors(value?.backgroundColor) ? { backgroundColor: colors(value?.backgroundColor) } : {}), ...(value?.fontFamily && fonts.has(value.fontFamily) ? { fontFamily: value.fontFamily } : {}), ...(value?.fontSize && sizes.has(value.fontSize) ? { fontSize: value.fontSize } : {}) };
+}
+function safeAlign(value: unknown): React.CSSProperties { return typeof value === 'string' && ['left','center','right','justify'].includes(value) ? { textAlign: value as React.CSSProperties['textAlign'] } : {}; }
+
 const IMAGE_SIZE_CLASSES: Record<string, string> = {
   small: 'max-w-[40%]',
   medium: 'max-w-[70%]',
@@ -137,7 +146,7 @@ export function createPortableTextComponents(bookMap: Record<string, KdpBook>): 
       blockquote: ({ children }) => (
         <blockquote className="border-l-4 border-gold pl-4 italic text-charcoal/70">{children}</blockquote>
       ),
-      normal: ({ children }) => <p className="mb-4 leading-relaxed text-charcoal">{children}</p>,
+      normal: ({ children, value }) => <p style={safeAlign((value as { align?: unknown }).align)} className="mb-4 leading-relaxed text-charcoal">{children}</p>,
     },
     marks: {
       link: ({ children, value }) => {
@@ -153,6 +162,7 @@ export function createPortableTextComponents(bookMap: Record<string, KdpBook>): 
           </a>
         );
       },
+      textStyle: ({ children, value }) => <span style={safeTextStyle(value as TextStyleMarkValue | undefined)}>{children}</span>,
       highlight: ({ children, value }) => {
         const highlightValue = value as HighlightMarkValue | undefined;
         const colorClass =
