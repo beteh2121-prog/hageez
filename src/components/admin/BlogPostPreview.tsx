@@ -75,7 +75,7 @@ export default function BlogPostPreview({
           <span>Preview · not published</span>
         </div>
         {featuredImageUrl && <figure className="mt-8"><div className="overflow-hidden rounded-brand-md"><Image src={featuredImageUrl} alt={featuredImageAlt || title} width={1600} height={900} className="max-h-[560px] w-full object-cover" /></div>{featuredImageCaption && <figcaption className="mt-2 text-center text-sm text-charcoal/50">{featuredImageCaption}</figcaption>}</figure>}
-        <div className="prose mt-10 max-w-none">
+        <div className="prose mt-10 max-w-none after:clear-both after:block after:content-['']">
           {blocks.length ? <PortableText value={blocks} components={components} /> : <p className="text-charcoal/50">No article content yet.</p>}
         </div>
         {tags.length > 0 && (
