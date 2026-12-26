@@ -9,7 +9,6 @@ import { createPortableTextComponents } from '@/features/blog/components/Portabl
 import ReadingProgress from '@/features/blog/components/ReadingProgress';
 import BlogArticleContent from '@/features/blog/components/BlogArticleContent';
 import BlogArticleSidebar from '@/features/blog/components/BlogArticleSidebar';
-import { formatDate } from '@/lib/utils/formatDate';
 import type { BlogPost, KdpBook } from '@/types';
 
 export const revalidate = 600;
