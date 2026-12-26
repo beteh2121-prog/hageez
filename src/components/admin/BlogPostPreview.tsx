@@ -25,6 +25,7 @@ type Props = {
   category: string;
   tags: string[];
   publishedAt: string | null;
+  isPublished: boolean;
   onBack: () => void;
   onPublish: () => void;
   publishing: boolean;
@@ -44,12 +45,14 @@ function estimateReadingTime(blocks: ReturnType<typeof asPortableTextBlocks>): n
 }
 
 export default function BlogPostPreview({
-  title, slug, featuredImageUrl, featuredImageAlt, featuredImageCaption, content, author, category, tags, publishedAt, onBack, onPublish, publishing,
+  title, slug, featuredImageUrl, featuredImageAlt, featuredImageCaption, content, author, category, tags, publishedAt, isPublished, onBack, onPublish, publishing,
 }: Props) {
-  const allBlocks = asPortableTextBlocks(content);
-  const blocks = featuredImageUrl
-    ? allBlocks.filter((block) => block._type !== 'imageBlock' || getBodyImageUrl(block as Record<string, unknown>) !== featuredImageUrl)
-    : allBlocks;
+  const blocks = useMemo(() => {
+    const allBlocks = asPortableTextBlocks(content);
+    return featuredImageUrl
+      ? allBlocks.filter((block) => block._type !== 'imageBlock' || getBodyImageUrl(block as Record<string, unknown>) !== featuredImageUrl)
+      : allBlocks;
+  }, [content, featuredImageUrl]);
   const [bookMap, setBookMap] = useState<Record<string, KdpBook>>({});
   const [latestPosts, setLatestPosts] = useState<LatestPost[]>([]);
   const [query, setQuery] = useState('');
@@ -65,7 +68,7 @@ export default function BlogPostPreview({
       if (active) setBookMap(Object.fromEntries((data ?? []).map((book) => [book.asin, book as KdpBook])));
     });
     return () => { active = false; };
-  }, [content]);
+  }, [blocks]);
 
   useEffect(() => {
     let active = true;
@@ -106,7 +109,7 @@ export default function BlogPostPreview({
             <ArrowLeft className="h-4 w-4" /> Back to editor
           </button>
           <button type="button" disabled={publishing} onClick={onPublish} className="btn-primary inline-flex items-center gap-2 disabled:opacity-50">
-            <Send className="h-4 w-4" /> {publishing ? 'Publishing…' : 'Publish article'}
+            <Send className="h-4 w-4" /> {publishing ? (isPublished ? 'Saving…' : 'Publishing…') : (isPublished ? 'Save changes' : 'Publish article')}
           </button>
         </div>
       </div>
