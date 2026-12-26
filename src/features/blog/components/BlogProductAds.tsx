@@ -7,10 +7,10 @@ import type { Category } from '@/types';
 type Props = { categories: Category[]; images: { merch?: string | null; books?: string | null; downloads?: string | null; ebooks?: string | null } };
 
 const promotions = [
-  { slug: 'merch', title: 'Wear Your Faith', eyebrow: 'HA GEEZ MERCH', description: 'Explore apparel and faith-inspired goods.', href: '/merch', action: 'Shop merch', Icon: Shirt, tone: 'from-amber-100 to-orange-50' },
-  { slug: 'books', title: 'Read & Discover', eyebrow: 'FEATURED BOOKS', description: 'Explore books on Ethiopian Orthodox heritage.', href: '/books', action: 'Browse books', Icon: BookOpen, tone: 'from-stone-100 to-amber-50' },
-  { slug: 'downloads', title: 'Resources for Study', eyebrow: 'DIGITAL DOWNLOADS', description: 'Find guides, prayers and useful resources.', href: '/downloads', action: 'View downloads', Icon: Download, tone: 'from-emerald-50 to-teal-50' },
-  { slug: 'ebooks', title: 'Take a Book Anywhere', eyebrow: 'EBOOK COLLECTION', description: 'Discover digital books for reading anywhere.', href: '/ebooks', action: 'Explore eBooks', Icon: Sparkles, tone: 'from-violet-50 to-fuchsia-50' },
+  { slug: 'merch', title: 'Wear Your Faith', eyebrow: 'HA GEEZ MERCH', description: 'Explore apparel and faith-inspired goods.', href: '/merch', action: 'Shop merch', Icon: Shirt },
+  { slug: 'books', title: 'Read & Discover', eyebrow: 'FEATURED BOOKS', description: 'Explore books on Ethiopian Orthodox heritage.', href: '/books', action: 'Browse books', Icon: BookOpen },
+  { slug: 'downloads', title: 'Resources for Study', eyebrow: 'DIGITAL DOWNLOADS', description: 'Find guides, prayers and useful resources.', href: '/downloads', action: 'View downloads', Icon: Download },
+  { slug: 'ebooks', title: 'Take a Book Anywhere', eyebrow: 'EBOOK COLLECTION', description: 'Discover digital books for reading anywhere.', href: '/ebooks', action: 'Explore eBooks', Icon: Sparkles },
 ] as const;
 
 export default function BlogProductAds({ categories, images }: Props) {
@@ -23,7 +23,7 @@ export default function BlogProductAds({ categories, images }: Props) {
         <h2 className="mt-1 font-serif text-lg font-semibold text-brown">Featured collections</h2>
       </div>
 
-      {promotions.map(({ slug, title, eyebrow, description, href, action, Icon, tone }) => {
+      {promotions.map(({ slug, title, eyebrow, description, href, action, Icon }) => {
         const root = roots.find((item) => item.slug === slug);
         const children = root?.children ?? [];
         return (
@@ -58,7 +58,7 @@ export default function BlogProductAds({ categories, images }: Props) {
 
       {roots.filter((root) => !['merch', 'downloads', 'ebooks'].includes(root.slug)).map((root) => (
         <section key={root.id} className="rounded-xl border border-[#d8c6a5] bg-white p-4 shadow-sm">
-          <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-charcoal/40">Explore collection</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#62513d]">Explore collection</p>
           <h3 className="mt-1 font-serif text-base font-semibold text-[#2b1d12]">{root.name}</h3>
           {root.description && <p className="mt-1 text-sm leading-relaxed text-[#514638]">{root.description}</p>}
           <Link href={`/c/${root.slug}`} className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-[#5a3518] underline decoration-[#a87936] underline-offset-4 hover:text-[#8a4b16]">Explore collection <ArrowUpRight className="h-3.5 w-3.5" /></Link>
