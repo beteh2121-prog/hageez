@@ -1,5 +1,6 @@
 import type { BlogPost } from '@/types';
 import { createStaticClient } from '@/lib/supabase/static';
+import { getPortableTextReadingTime } from '@/lib/blog/portableText';
 
 type NativePostRow = {
   id: string;
@@ -19,24 +20,6 @@ type NativePostRow = {
   category?: { id: string; name: string; slug: string } | null;
   post_tags?: { tag?: { name: string; slug: string } | null }[];
 };
-
-function readingTime(content: unknown): number {
-  const text = Array.isArray(content)
-    ? content.map((block) => {
-        if (typeof block !== 'object' || block === null) return '';
-        const item = block as { children?: unknown[]; body?: unknown };
-        if (Array.isArray(item.children)) {
-          return item.children.map((child) =>
-            typeof child === 'object' && child !== null && 'text' in child
-              ? String((child as { text: unknown }).text)
-              : ''
-          ).join(' ');
-        }
-        return typeof item.body === 'string' ? item.body : '';
-      }).join(' ')
-    : '';
-  return Math.max(1, Math.ceil(text.trim().split(/\s+/).filter(Boolean).length / 220));
-}
 
 function mapPost(row: NativePostRow): BlogPost {
   const tags = (row.post_tags ?? [])
@@ -63,7 +46,7 @@ function mapPost(row: NativePostRow): BlogPost {
       image: row.author.avatar_url,
       bio: row.author.bio,
     } : null,
-    readingTime: readingTime(row.content),
+    readingTime: getPortableTextReadingTime(row.content),
     seoTitle: row.seo_title,
     seoDescription: row.seo_description,
     seoKeywords: null,

@@ -2,14 +2,14 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { PortableText } from '@portabletext/react';
-import { ArrowLeft, Clock, Eye, Search, Send, Tag } from 'lucide-react';
-import { asPortableTextBlocks } from '@/lib/blog/portableText';
+import { ArrowLeft, Eye, Search, Send } from 'lucide-react';
+import { asPortableTextBlocks, getPortableTextReadingTime } from '@/lib/blog/portableText';
 import { createPortableTextComponents } from '@/features/blog/components/PortableTextComponents';
 import { createClient } from '@/lib/supabase/client';
 import { formatDate } from '@/lib/utils/formatDate';
-import type { KdpBook } from '@/types';
+import type { BlogPost, KdpBook } from '@/types';
+import BlogArticleContent from '@/features/blog/components/BlogArticleContent';
 
 type LatestPost = { slug: string; title: string; excerpt: string | null; published_at: string | null };
 type Author = { name: string; image?: string | null; bio?: string | null };
@@ -34,14 +34,6 @@ type Props = {
 function getBodyImageUrl(block: Record<string, unknown>): string | null {
   const image = block.image as { url?: string; asset?: { url?: string } } | undefined;
   return (typeof block.url === 'string' ? block.url : null) ?? image?.url ?? image?.asset?.url ?? null;
-}
-
-function estimateReadingTime(blocks: ReturnType<typeof asPortableTextBlocks>): number {
-  const words = blocks.flatMap((block) => {
-    const children = (block as { children?: { text?: string }[] }).children;
-    return Array.isArray(children) ? children.map((child) => child.text ?? '') : [];
-  }).join(' ').trim().split(/\\s+/).filter(Boolean).length;
-  return Math.max(1, Math.ceil(words / 220));
 }
 
 export default function BlogPostPreview({
@@ -92,7 +84,32 @@ export default function BlogPostPreview({
   }, [latestPosts, query]);
 
   const components = createPortableTextComponents(bookMap);
-  const readingTime = estimateReadingTime(blocks);
+  const readingTime = getPortableTextReadingTime(blocks);
+  const previewPost: BlogPost = {
+    _id: 'preview',
+    title,
+    subtitle: null,
+    slug,
+    excerpt: null,
+    body: content,
+    coverImage: featuredImageUrl || null,
+    coverImageAlt: featuredImageAlt || title,
+    coverImageCaption: featuredImageCaption || null,
+    publishedAt: publishedAt ?? '',
+    tags,
+    featured: false,
+    categories: category ? [{ _id: category, title: category, slug: category }] : [],
+    author: author ? { _id: 'preview-author', name: author.name, image: author.image ?? null, bio: author.bio ?? null } : null,
+    readingTime,
+    seoTitle: null,
+    seoDescription: null,
+    seoKeywords: null,
+    canonicalUrl: null,
+    noIndex: false,
+    ogImage: null,
+    relatedPosts: [],
+    tableOfContents: false,
+  };
 
   return (
     <div>
@@ -150,48 +167,7 @@ export default function BlogPostPreview({
             </section>
           </aside>
 
-          <div className="order-1 min-w-0 lg:order-2">
-            {tags[0] && <span className="mb-4 inline-block rounded-full bg-gold px-3 py-1 text-xs text-cream">{tags[0]}</span>}
-            <h1 className="font-serif text-3xl font-bold leading-tight text-brown md:text-5xl">{title || 'Untitled article'}</h1>
-            {category && (
-              <div className="mt-4 flex flex-wrap gap-2">
-                <span className="rounded-full border border-gold/30 px-3 py-1 text-xs text-brown">{category}</span>
-              </div>
-            )}
-
-            <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-charcoal/50">
-              {author?.name && <span>by {author.name}</span>}
-              <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{readingTime} min read</span>
-              <span>{publishedAt ? formatDate(publishedAt) : 'Preview · not published'}</span>
-            </div>
-
-            {featuredImageUrl && (
-              <div className="relative mt-8 aspect-video overflow-hidden rounded-brand-md">
-                <Image src={featuredImageUrl} alt={featuredImageAlt || title} fill sizes="(max-width: 768px) 100vw, 760px" className="object-cover" />
-              </div>
-            )}
-            {featuredImageUrl && featuredImageCaption && <p className="mt-2 text-center text-xs text-charcoal/50">{featuredImageCaption}</p>}
-
-            <div className="prose mt-10 max-w-none after:clear-both after:block after:content-['']">
-              {blocks.length ? <PortableText value={blocks} components={components} /> : <p className="text-charcoal/50">No article content yet.</p>}
-            </div>
-
-            {tags.length > 0 && (
-              <div className="mt-10 flex flex-wrap gap-2 border-t border-gold/15 pt-8">
-                {tags.map((tag) => <span key={tag} className="inline-flex items-center gap-1 rounded-full bg-cream-dark px-2.5 py-1 text-xs text-charcoal/60"><Tag className="h-3 w-3" />{tag}</span>)}
-              </div>
-            )}
-
-            {author && (
-              <div className="mt-10 flex items-center gap-4 border-t border-gold/15 pt-8">
-                {author.image && <Image src={author.image} alt={author.name} width={56} height={56} className="rounded-full" />}
-                <div>
-                  <p className="font-serif text-base text-brown">{author.name}</p>
-                  {author.bio && <p className="text-sm text-charcoal/60">{author.bio}</p>}
-                </div>
-              </div>
-            )}
-          </div>
+          <BlogArticleContent post={previewPost} blocks={blocks} components={components} preview />
         </div>
       </article>
     </div>
