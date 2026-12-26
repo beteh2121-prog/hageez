@@ -21,22 +21,30 @@ interface ImageBlockValue {
 interface YoutubeEmbedValue {
   url: string;
   caption?: string;
+  width?: string;
+  alignment?: 'left' | 'center' | 'right';
 }
 
 interface AudioEmbedValue {
   audioFile?: { asset?: { url?: string } };
   title: string;
   description?: string;
+  width?: string;
+  alignment?: 'left' | 'center' | 'right';
 }
 
 interface CalloutBoxValue {
   type: 'info' | 'warning' | 'quote' | 'tip';
   title?: string;
   body: string;
+  width?: string;
+  alignment?: 'left' | 'center' | 'right';
 }
 
 interface KdpBookEmbedValue {
   bookAsin: string;
+  width?: string;
+  alignment?: 'left' | 'center' | 'right';
 }
 
 interface TableRow {
@@ -47,6 +55,8 @@ interface TableRow {
 interface TableBlockValue {
   caption?: string;
   rows: TableRow[];
+  width?: string;
+  alignment?: 'left' | 'center' | 'right';
 }
 
 interface LinkMarkValue {
@@ -69,6 +79,11 @@ function safeTextStyle(value: TextStyleMarkValue | undefined): React.CSSProperti
   return { ...(textColor ? { color: textColor } : {}), ...(highlightColor ? { backgroundColor: highlightColor } : {}), ...(value?.fontFamily && fonts.has(value.fontFamily) ? { fontFamily: value.fontFamily } : {}), ...(safeFontSize(value?.fontSize) ? { fontSize: value?.fontSize } : {}) };
 }
 function safeAlign(value: unknown): React.CSSProperties { return typeof value === 'string' && ['left','center','right','justify'].includes(value) ? { textAlign: value as React.CSSProperties['textAlign'] } : {}; }
+function safeBlockLayout(value: { width?: string; alignment?: string }): React.CSSProperties {
+  const width = value.width && /^(?:[1-9]|[1-9]\\d|100)(?:\\.\\d+)?%$/.test(value.width) ? value.width : '100%';
+  const alignment = ['left','right','center'].includes(value.alignment ?? '') ? value.alignment : 'center';
+  return { width, maxWidth: '100%', float: alignment === 'left' ? 'left' : alignment === 'right' ? 'right' : 'none', margin: alignment === 'left' ? '1rem 1rem 1rem 0' : alignment === 'right' ? '1rem 0 1rem 1rem' : '1.25rem auto' };
+}
 
 const IMAGE_SIZE_CLASSES: Record<string, string> = {
   small: 'max-w-[40%]',
@@ -190,8 +205,8 @@ export function createPortableTextComponents(bookMap: Record<string, KdpBook>): 
         if (!imageUrl) return null;
         return (
           <figure
-            style={{ width: value.width && /^(?:1\d|[2-9]\d|100)(?:\.\d+)?%$/.test(value.width) ? value.width : undefined, maxWidth: '100%' }}
-            className={`${IMAGE_SIZE_CLASSES[value.size ?? 'full']} ${IMAGE_ALIGNMENT_CLASSES[value.alignment ?? 'center']} my-6`}
+            style={safeBlockLayout(value)}
+            className="my-6"
           >
             <Image
               src={imageUrl}
@@ -211,7 +226,7 @@ export function createPortableTextComponents(bookMap: Record<string, KdpBook>): 
         const videoId = extractYoutubeId(value.url);
         if (!videoId) return null;
         return (
-          <figure className="my-6">
+          <figure className="my-6" style={safeBlockLayout(value)}>
             <div className="aspect-video overflow-hidden rounded-brand-md">
               <iframe
                 src={`https://www.youtube.com/embed/${videoId}`}
@@ -226,7 +241,7 @@ export function createPortableTextComponents(bookMap: Record<string, KdpBook>): 
         );
       },
       audioEmbed: ({ value }: { value: AudioEmbedValue }) => (
-        <div className="my-6 rounded-brand-md border border-gold/30 bg-cream-dark p-4">
+        <div style={safeBlockLayout(value)} className="my-6 rounded-brand-md border border-gold/30 bg-cream-dark p-4">
           <p className="font-serif text-base text-brown">{value.title}</p>
           {value.description && <p className="mt-1 text-sm text-charcoal/60">{value.description}</p>}
           <audio controls preload="metadata" className="mt-3 w-full">
@@ -235,7 +250,7 @@ export function createPortableTextComponents(bookMap: Record<string, KdpBook>): 
         </div>
       ),
       calloutBox: ({ value }: { value: CalloutBoxValue }) => (
-        <div className={`my-6 border-l-4 p-4 ${CALLOUT_STYLES[value.type]}`}>
+        <div style={safeBlockLayout(value)} className={`my-6 border-l-4 p-4 ${CALLOUT_STYLES[value.type]}`}>
           {value.title && <p className="mb-1 font-serif font-semibold text-brown">{value.title}</p>}
           <p className={value.type === 'quote' ? 'font-serif italic text-brown' : 'text-charcoal/80'}>
             {value.body}
@@ -248,7 +263,7 @@ export function createPortableTextComponents(bookMap: Record<string, KdpBook>): 
           return <p className="text-xs text-gray-400">Book currently unavailable</p>;
         }
         return (
-          <div className="my-6 flex gap-4 rounded-brand-md border border-gold/20 bg-cream-dark p-4">
+          <div style={safeBlockLayout(value)} className="my-6 flex gap-4 rounded-brand-md border border-gold/20 bg-cream-dark p-4">
             {book.cover_image_url && (
               <Image
                 src={book.cover_image_url}
@@ -268,7 +283,7 @@ export function createPortableTextComponents(bookMap: Record<string, KdpBook>): 
       },
       divider: () => <hr className="gold-divider" />,
       tableBlock: ({ value }: { value: TableBlockValue }) => (
-        <div className="my-6 overflow-x-auto">
+        <div style={safeBlockLayout(value)} className="my-6 overflow-x-auto">
           {value.caption && <p className="mb-2 text-sm italic text-charcoal/60">{value.caption}</p>}
           <table className="w-full border border-gray-200">
             <tbody>
