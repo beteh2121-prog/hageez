@@ -70,7 +70,7 @@ export default async function BlogPostPage({
   } catch (error) {
     console.error('[blog] post lookup failed', error);
   }
-  if (!post) notFound();
+  if (!post) return notFound();
 
   if (searchParams?.__render === 'plain') {
     return <article className="mx-auto w-full max-w-7xl px-4 py-8"><h1>{post.title}</h1></article>;
