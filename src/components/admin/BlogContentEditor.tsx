@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import { Trash2, ArrowUp, ArrowDown, Plus, GripVertical, Palette, FolderOpen, Search, X } from 'lucide-react';
 import { AlignCenter, AlignLeft, AlignRight, Bold, ImagePlus, Italic, Link2, Unlink, List, ListOrdered, Redo2, Strikethrough, Underline, Undo2, Video, Minus, Info, BookOpen, Table2, Type } from 'lucide-react';
 
@@ -435,7 +436,7 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
           {mediaLoading && mediaItems.length===0 ? <p className="py-12 text-center text-sm text-charcoal/50">Loading media…</p> : mediaItems.length===0 ? <p className="py-12 text-center text-sm text-charcoal/50">No uploaded images found.</p> : <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
             {mediaItems.map(item=><button key={item.id} type="button" onClick={()=>insertLibraryImage(item)} className="overflow-hidden rounded border border-gold/15 text-left transition hover:border-gold hover:shadow-md focus:outline-none focus:ring-2 focus:ring-gold">
-              <div className="aspect-square bg-cream"><img src={item.url} alt={item.alt_text || item.file_name} loading="lazy" className="h-full w-full object-contain"/></div>
+              <div className="aspect-square bg-cream"><Image src={item.url} alt={item.alt_text || item.file_name} width={240} height={240} unoptimized className="h-full w-full object-contain"/></div>
               <div className="p-2"><p className="truncate text-xs font-medium text-charcoal">{item.file_name}</p><p className="mt-1 text-[10px] text-charcoal/45">{Math.max(1,Math.round(item.size_bytes/1024))} KB</p></div>
             </button>)}
           </div>}
