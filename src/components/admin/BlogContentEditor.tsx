@@ -38,6 +38,7 @@ function htmlFor(blocks: PortableBlock[]) {
     const raw = esc(JSON.stringify(block));
     if (block._type === 'tableBlock') { const rows = Array.isArray(block.rows) ? block.rows as { cells?: string[]; isHeader?: boolean }[] : []; return '<table data-editor-block=\"' + raw + '\" data-editor-table=\"true\" draggable=\"true\" class=\"editor-table\"><tbody>' + rows.map((row) => '<tr>' + (Array.isArray(row.cells) ? row.cells : []).map((cell) => row.isHeader ? '<th contenteditable=\"true\">' + esc(String(cell)) + '</th>' : '<td contenteditable=\"true\">' + esc(String(cell)) + '</td>').join('') + '</tr>').join('') + '</tbody></table><p><br></p>'; }
     if (block._type === 'imageBlock') { const width = /^(?:1\\d|[2-9]\\d|100)(?:\\.\\d+)?%$/.test(String(block.width)) ? String(block.width) : '100%'; const align = ['left','center','right'].includes(String(block.alignment)) ? String(block.alignment) : 'center'; return '<figure data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-image" style="width:' + width + ';text-align:' + align + ';"><img src="' + esc(String(block.url ?? '')) + '" alt="' + esc(String(block.alt ?? '')) + '"><figcaption>' + esc(String(block.caption ?? '')) + '</figcaption><span class="editor-image-resize" contenteditable="false" title="Drag to resize" aria-label="Drag to resize image"></span></figure><p><br></p>'; }
+    if (block._type === 'divider') return '<hr data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-divider" aria-label="Article divider"><p><br></p>';
     return '<div data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-embed">▧ ' + esc(block._type) + ' · embedded content preserved</div><p><br></p>';
   }).join('') || '<p><br></p>';
 }
@@ -141,6 +142,7 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
       insert(tableHtml);
       return;
     }
+    if (block._type === 'divider') { insert('<hr data-editor-block="' + esc(JSON.stringify(block)) + '" contenteditable="false" draggable="true" class="editor-divider" aria-label="Article divider"><p><br></p>'); return; }
     insert('<div data-editor-block="' + esc(JSON.stringify(block)) + '" contenteditable="false" draggable="true" class="editor-embed">▧ ' + esc(type) + ' · embedded content</div><p><br></p>');
   }
   function link() { const url = window.prompt('Enter link URL'); if (url) command('createLink', url); }
@@ -193,6 +195,8 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
       .blog-rich-editor :global(.editor-image) { cursor:grab; }
       .blog-rich-editor :global(.editor-image:active) { cursor:grabbing; }
       .blog-rich-editor :global(.editor-embed) { border: 1px dashed #c49a43; background: #faf6ed; padding: .9rem; margin: 1rem 0; color: #765a2b; border-radius: .4rem; cursor:grab; }
+      .blog-rich-editor :global(.editor-divider) { display:block; width:100%; height:0; border:0; border-top:2px solid #c49a43; margin:2rem 0; padding:0; cursor:grab; }
+      .blog-rich-editor :global(.editor-divider.editor-item-selected) { outline:2px solid #c49a43; outline-offset:5px; }
       .blog-rich-editor :global(.editor-image) { cursor:grab; }
       .blog-rich-editor :global(.editor-table) { width:100%; border-collapse:collapse; margin:1.25rem 0; table-layout:fixed; }
       .blog-rich-editor :global(.editor-table td), .blog-rich-editor :global(.editor-table th) { border:1px solid #c9b991; min-width:80px; padding:.65rem; text-align:left; vertical-align:top; overflow-wrap:anywhere; }
