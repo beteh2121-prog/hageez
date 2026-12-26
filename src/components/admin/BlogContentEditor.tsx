@@ -413,7 +413,7 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
       _type: 'imageBlock', _key: key('image'), mediaId: item.id,
       url: item.url, alt: alt.trim(), caption: caption.trim(), size: 'full', alignment: 'center',
     };
-    insert('<figure data-editor-block="' + esc(JSON.stringify(block)) + '" contenteditable="false" draggable="true" class="editor-image" style="width:100%;text-align:center;"><img src="' + esc(item.url) + '" alt="' + esc(alt.trim()) + '"><figcaption>' + esc(caption.trim()) + '</figcaption><span class="editor-image-resize" contenteditable="false" title="Drag to resize" aria-label="Drag to resize image"></span></figure><p><br></p>');
+    insert('<figure data-editor-block="' + esc(JSON.stringify(block)) + '" contenteditable="false" draggable="true" class="editor-image" style="width:100%;text-align:center;"><img src="' + esc(item.url) + '" alt="' + esc(alt.trim()) + '"><figcaption>' + esc(caption.trim()) + '</figcaption>' + resizeHandlesHtml() + '</figure><p><br></p>');
     setMediaLibraryOpen(false);
   }
 
@@ -562,6 +562,7 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
       .blog-rich-editor :global(.editor-image) { position:relative; display:block; margin: 1.25rem 0; max-width: 100%; min-width: 10%; border: 1px solid #eadfc9; padding: .75rem; text-align: center; box-sizing: border-box; }
       .blog-rich-editor :global(.editor-image img) { display: block; width: 100%; height: 100%; max-height: none; max-width: 100%; margin: auto; object-fit: contain; }
       .blog-rich-editor :global(.editor-table-frame) { position:relative; display:block; max-width:100%; box-sizing:border-box; }
+      .blog-rich-editor :global(.editor-table-frame .editor-resize-handle) { background:#9b7130; }
       .blog-rich-editor :global(.editor-table-frame .editor-table) { width:100%; height:100%; }
       .blog-rich-editor :global(.editor-resize-handle) { position:absolute; width:12px; height:12px; border:2px solid white; border-radius:3px; background:#9b7130; box-shadow:0 0 0 1px #9b7130; opacity:0; z-index:5; touch-action:none; }
       .blog-rich-editor :global(.editor-image:hover .editor-resize-handle), .blog-rich-editor :global(.editor-image.editor-item-selected .editor-resize-handle), .blog-rich-editor :global(.editor-embed.editor-item-selected .editor-resize-handle), .blog-rich-editor :global(.editor-table-frame.editor-item-selected .editor-resize-handle) { opacity:1; }
@@ -576,7 +577,7 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
       .blog-rich-editor :global(.editor-image.editor-item-selected) { outline:2px solid #c49a43; outline-offset:2px; }
       .blog-rich-editor :global(.editor-image) { cursor:grab; }
       .blog-rich-editor :global(.editor-image:active) { cursor:grabbing; }
-      .blog-rich-editor :global(.editor-embed) { display:block; box-sizing:border-box; border: 1px dashed #c49a43; background: #faf6ed; padding: .9rem; color: #765a2b; border-radius: .4rem; cursor:grab; }
+      .blog-rich-editor :global(.editor-embed) { position:relative; display:block; box-sizing:border-box; border: 1px dashed #c49a43; background: #faf6ed; padding: .9rem; color: #765a2b; border-radius: .4rem; cursor:grab; }
       .blog-rich-editor :global(.editor-embed p) { margin:.35rem 0; }
       .blog-rich-editor :global(.editor-video-frame) { position:relative; width:100%; height:100%; min-height:120px; aspect-ratio:16/9; margin-bottom:.65rem; background:#1f2937; }
       .blog-rich-editor :global(.editor-embed[style*="height"] .editor-video-frame) { aspect-ratio:auto; }
