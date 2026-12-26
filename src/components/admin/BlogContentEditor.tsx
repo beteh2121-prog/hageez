@@ -126,7 +126,7 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
     {uploadError && <p role="alert" className="border-b border-red-100 bg-red-50 p-3 text-xs text-red-700">{uploadError}</p>}
     <div ref={editor} contentEditable suppressContentEditableWarning role="textbox" aria-label="Article body" aria-multiline="true" onInput={sync} onBlur={sync} data-placeholder="Start writing your article…" className="blog-rich-editor min-h-[520px] px-6 py-6 text-base leading-8 text-charcoal outline-none"/>
     <div className="flex justify-between border-t border-gold/10 bg-cream/40 px-4 py-2 text-xs text-charcoal/45"><span>Click to write · Select text to format · Ctrl/Cmd + Z to undo</span><span>{blocks.length} content items</span></div>
-    <style jsx>{\`
+    <style jsx>{`
       .blog-rich-editor:empty:before { content: attr(data-placeholder); color: #9ca3af; pointer-events: none; }
       .blog-rich-editor :global(h2) { font: 600 1.65rem/1.3 Georgia,serif; margin: 1.5rem 0 .6rem; color: #553b2b; }
       .blog-rich-editor :global(h3) { font: 600 1.35rem/1.35 Georgia,serif; margin: 1.25rem 0 .5rem; color: #553b2b; }
@@ -137,6 +137,6 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
       .blog-rich-editor :global(.editor-image) { margin: 1.25rem auto; max-width: 100%; border: 1px solid #eadfc9; padding: .75rem; text-align: center; }
       .blog-rich-editor :global(.editor-image img) { display: block; max-height: 360px; max-width: 100%; margin: auto; object-fit: contain; }
       .blog-rich-editor :global(.editor-embed) { border: 1px dashed #c49a43; background: #faf6ed; padding: .9rem; margin: 1rem 0; color: #765a2b; border-radius: .4rem; }
-    \`}</style>
+    `}</style>
   </div>;
 }
