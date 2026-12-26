@@ -49,7 +49,11 @@ function timingSafeEqual(a: string, b: string): boolean {
 async function verifySignature(rawBody: string, signature: string | null): Promise<boolean> {
   if (!signature) return false;
 
-  const secret = process.env.FOURTHWALL_WEBHOOK_SECRET ?? '';
+  const secret = process.env.FOURTHWALL_WEBHOOK_SECRET;
+  if (!secret) {
+    console.error('FOURTHWALL_WEBHOOK_SECRET is not configured.');
+    return false;
+  }
   const key = await crypto.subtle.importKey(
     'raw',
     new TextEncoder().encode(secret),
@@ -180,12 +184,9 @@ export async function POST(request: Request): Promise<NextResponse> {
     .select('id')
     .single();
 
-  if (logInsertError) {
-    // This should never fail silently — if you're seeing this in the
-    // deployment logs, that's the real reason webhook_logs stayed empty despite a 200
-    // response. Common causes: SUPABASE_SERVICE_ROLE_KEY is missing/wrong/
-    // truncated in the environment variables, or NEXT_PUBLIC_SUPABASE_URL is wrong.
-    console.error('Failed to insert webhook_logs row:', logInsertError.message, logInsertError);
+  if (logInsertError || !logRow) {
+    console.error('Failed to insert webhook_logs row:', logInsertError?.message ?? 'No log row returned');
+    return NextResponse.json({ error: 'Webhook could not be recorded' }, { status: 500 });
   }
 
   try {
@@ -198,20 +199,20 @@ export async function POST(request: Request): Promise<NextResponse> {
         .eq('id', logRow.id);
     }
   } catch (err) {
-    if (logRow) {
-      await supabase
-        .from('webhook_logs')
-        .update({
-          status: 'failed',
-          error_message: err instanceof Error ? err.message : 'Unknown error',
-          processed_at: new Date().toISOString(),
-        })
-        .eq('id', logRow.id);
-    }
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    console.error('Fourthwall webhook processing failed:', message);
+    const { error: logUpdateError } = await supabase
+      .from('webhook_logs')
+      .update({
+        status: 'failed',
+        error_message: message,
+        processed_at: new Date().toISOString(),
+      })
+      .eq('id', logRow.id);
+    if (logUpdateError) console.error('Failed to update webhook log:', logUpdateError.message);
+    return NextResponse.json({ error: 'Webhook processing failed' }, { status: 500 });
   }
 
-  // Always 200 on a verified, parsed request — Fourthwall should never
-  // retry on our internal processing errors.
   return NextResponse.json({ received: true });
 }
 
@@ -326,11 +327,14 @@ async function resolveProduct(
 ): Promise<{ isDigital: boolean; product: FourthwallProductData }> {
   if (hasDigitalSignal(data)) return { isDigital: true, product: data };
 
-  const { data: existing } = await supabase
+  const { data: existing, error: existingLookupError } = await supabase
     .from('downloads')
     .select('id')
     .eq('fourthwall_product_id', data.id)
     .maybeSingle();
+  if (existingLookupError) {
+    throw new Error(`existing download lookup failed: ${existingLookupError.message}`);
+  }
   if (existing) return { isDigital: true, product: data };
 
   const apiProduct = await fetchProductFromApi(data.id);
@@ -413,11 +417,12 @@ async function handleProductUpsert(supabase: SupabaseClient, rawData: Fourthwall
 // page can show the "Purchased" state. Guests simply get null.
 async function findUserIdByEmail(supabase: SupabaseClient, email: string): Promise<string | null> {
   if (!email) return null;
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('profiles')
     .select('id')
     .eq('email', email.toLowerCase())
     .maybeSingle();
+  if (error) throw new Error(`customer profile lookup failed: ${error.message}`);
   return (data as { id: string } | null)?.id ?? null;
 }
 
@@ -441,12 +446,15 @@ async function handleOrderPlaced(supabase: SupabaseClient, data: FourthwallOrder
   const userId = await findUserIdByEmail(supabase, customerEmail);
 
   for (const offer of offers) {
-    const { data: download } = await supabase
+    const { data: download, error: downloadLookupError } = await supabase
       .from('downloads')
       .select('id')
       .eq('fourthwall_product_id', offer.id)
-      .single();
+      .maybeSingle();
 
+    if (downloadLookupError) {
+      throw new Error(`download lookup failed: ${downloadLookupError.message}`);
+    }
     if (!download) continue; // Not a digital product we're tracking — skip.
 
     // UPGRADE (Option A): Fourthwall delivers the paid file itself, so we only
@@ -471,7 +479,11 @@ async function handleOrderUpdated(supabase: SupabaseClient, data: FourthwallOrde
   const mappedStatus = mapOrderStatus(data.status);
   if (!mappedStatus) return; // Unrecognized status — leave our record as-is.
 
-  await supabase.from('orders').update({ status: mappedStatus }).eq('fourthwall_order_id', data.id);
+  const { error: orderUpdateError } = await supabase
+    .from('orders')
+    .update({ status: mappedStatus })
+    .eq('fourthwall_order_id', data.id);
+  if (orderUpdateError) throw new Error(`orders status update failed: ${orderUpdateError.message}`);
 
   // UPGRADE: a cancelled order should no longer count as a purchase.
   if (mappedStatus === 'cancelled') {
