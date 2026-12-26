@@ -302,7 +302,15 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
     if (block._type === 'divider') { insert('<hr data-editor-block="' + esc(JSON.stringify(block)) + '" contenteditable="false" draggable="true" class="editor-divider" aria-label="Article divider"><p><br></p>'); return; }
     insert(embeddedBlockHtml(block, esc(JSON.stringify(block))));
   }
-  function link() { const url = window.prompt('Enter link URL'); if (!url) return; if (!/^(https?:\\/\\/|mailto:)/i.test(url.trim())) { setUploadError('Links must start with https://, http:// or mailto:.'); return; } setUploadError(''); command('createLink', url.trim()); }
+  function link() {
+    const value = window.prompt('Enter link URL');
+    if (!value) return;
+    let parsed: URL;
+    try { parsed = new URL(value.trim()); } catch { setUploadError('Enter a complete http://, https:// or mailto: link.'); return; }
+    if (!['http:', 'https:', 'mailto:'].includes(parsed.protocol)) { setUploadError('Only http://, https:// and mailto: links are supported.'); return; }
+    setUploadError('');
+    command('createLink', parsed.href);
+  }
   function tool(label: string, icon: React.ReactNode, action: () => void) {
     return <button key={label} type="button" title={label} aria-label={label} onMouseDown={(e) => e.preventDefault()} onClick={action} className="inline-flex h-9 w-9 items-center justify-center rounded text-charcoal/70 hover:bg-white hover:text-brown">{icon}</button>;
   }
