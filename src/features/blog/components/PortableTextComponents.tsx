@@ -86,8 +86,8 @@ function safeTextStyle(value: TextStyleMarkValue | undefined): React.CSSProperti
 }
 function safeAlign(value: unknown): React.CSSProperties { return typeof value === 'string' && ['left','center','right','justify'].includes(value) ? { textAlign: value as React.CSSProperties['textAlign'] } : {}; }
 function safeBlockLayout(value: { width?: string; height?: string; alignment?: string }): React.CSSProperties {
-  const width = value.width && /^(?:[1-9]|[1-9]\\d|100)(?:\\.\\d+)?%$/.test(value.width) ? value.width : '100%';
-  const height = value.height && /^(?:[6-9]\\d|[1-9]\\d{2}|1[01]\\d{2}|1200)px$/.test(value.height) ? value.height : undefined;
+  const width = value.width && /^(?:[1-9]|[1-9]\d|100)(?:\.\d+)?%$/.test(value.width) ? value.width : '100%';
+  const height = value.height && /^(?:[6-9]\d|[1-9]\d{2}|1[01]\d{2}|1200)px$/.test(value.height) ? value.height : undefined;
   const alignment = ['left','right','center'].includes(value.alignment ?? '') ? value.alignment : 'center';
   return { width, ...(height ? { height } : {}), maxWidth: '100%', boxSizing: 'border-box', float: alignment === 'left' ? 'left' : alignment === 'right' ? 'right' : 'none', margin: alignment === 'left' ? '1rem 1rem 1rem 0' : alignment === 'right' ? '1rem 0 1rem 1rem' : '1.25rem auto' };
 }
@@ -209,7 +209,7 @@ export function createPortableTextComponents(bookMap: Record<string, KdpBook>): 
               width={1200}
               height={800}
               sizes="(max-width: 768px) 100vw, 800px"
-              className="w-full rounded-brand-md" style={value.height && /^(?:[6-9]\\d|[1-9]\\d{2}|1[01]\\d{2}|1200)px$/.test(value.height) ? { height: value.height, objectFit: 'contain' } : undefined}
+              className="w-full rounded-brand-md" style={value.height && /^(?:[6-9]\d|[1-9]\d{2}|1[01]\d{2}|1200)px$/.test(value.height) ? { height: value.height, objectFit: 'contain' } : undefined}
             />
             {value.caption && (
               <figcaption className="mt-2 text-center text-sm italic text-gold">{value.caption}</figcaption>
@@ -222,7 +222,7 @@ export function createPortableTextComponents(bookMap: Record<string, KdpBook>): 
         if (!videoId) return null;
         return (
           <figure className="my-6" style={safeBlockLayout(value)}>
-            <div className="overflow-hidden rounded-brand-md" style={value.height && /^(?:[6-9]\\d|[1-9]\\d{2}|1[01]\\d{2}|1200)px$/.test(value.height) ? { height: value.height } : { aspectRatio: '16 / 9' }}>
+            <div className="overflow-hidden rounded-brand-md" style={value.height && /^(?:[6-9]\d|[1-9]\d{2}|1[01]\d{2}|1200)px$/.test(value.height) ? { height: value.height } : { aspectRatio: '16 / 9' }}>
               <iframe
                 src={`https://www.youtube.com/embed/${videoId}`}
                 title="YouTube video"
