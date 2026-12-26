@@ -2,16 +2,14 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { PortableText } from '@portabletext/react';
-import { ArrowLeft, Eye, Search, Send } from 'lucide-react';
+import { ArrowLeft, Eye, Send } from 'lucide-react';
 import { asPortableTextBlocks, getPortableTextReadingTime } from '@/lib/blog/portableText';
 import { createPortableTextComponents } from '@/features/blog/components/PortableTextComponents';
 import { createClient } from '@/lib/supabase/client';
-import { formatDate } from '@/lib/utils/formatDate';
+import BlogArticleSidebar, { type BlogSidebarPost } from '@/features/blog/components/BlogArticleSidebar';
 import type { BlogPost, KdpBook } from '@/types';
 import BlogArticleContent from '@/features/blog/components/BlogArticleContent';
 
-type LatestPost = { slug: string; title: string; excerpt: string | null; published_at: string | null };
 type Author = { name: string; image?: string | null; bio?: string | null };
 
 type Props = {
@@ -47,8 +45,7 @@ export default function BlogPostPreview({
       : allBlocks;
   }, [content, featuredImageUrl]);
   const [bookMap, setBookMap] = useState<Record<string, KdpBook>>({});
-  const [latestPosts, setLatestPosts] = useState<LatestPost[]>([]);
-  const [query, setQuery] = useState('');
+  const [latestPosts, setLatestPosts] = useState<BlogSidebarPost[]>([]);
 
   useEffect(() => {
     const asins = [...new Set(blocks
@@ -67,22 +64,24 @@ export default function BlogPostPreview({
     let active = true;
     const supabase = createClient();
     void supabase.from('blog_posts')
-      .select('slug,title,excerpt,published_at')
+      .select('slug,title,excerpt,published_at,post_tags:blog_post_tags(tag:blog_tags(name))')
       .eq('status', 'published')
       .not('published_at', 'is', null)
       .lte('published_at', new Date().toISOString())
       .order('published_at', { ascending: false })
-      .limit(12)
       .then(({ data }) => {
-        if (active) setLatestPosts((data ?? []).filter((post) => post.slug !== slug) as LatestPost[]);
+        if (!active) return;
+        const posts = (data ?? []).filter((post) => post.slug !== slug).map((post) => ({
+          slug: post.slug,
+          title: post.title,
+          excerpt: post.excerpt,
+          publishedAt: post.published_at,
+          tags: (post.post_tags ?? []).flatMap((relation) => relation.tag?.map((tag) => tag.name) ?? []).filter((tag): tag is string => Boolean(tag)),
+        }));
+        setLatestPosts(posts);
       });
     return () => { active = false; };
   }, [slug]);
-
-  const matchingPosts = useMemo(() => {
-    const normalized = query.trim().toLocaleLowerCase();
-    return latestPosts.filter((post) => !normalized || [post.title, post.excerpt ?? ''].join(' ').toLocaleLowerCase().includes(normalized)).slice(0, 6);
-  }, [latestPosts, query]);
 
   const components = createPortableTextComponents(bookMap);
   const readingTime = getPortableTextReadingTime(blocks);
@@ -138,35 +137,7 @@ export default function BlogPostPreview({
         </Link>
 
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,760px)_260px] lg:justify-center xl:gap-12">
-          <aside className="order-2 space-y-6 lg:order-2 lg:sticky lg:top-8">
-            <section className="rounded-brand-md border border-gold/20 bg-white/70 p-4">
-              <h2 className="font-serif text-lg font-semibold text-brown">Advertisement</h2>
-              <div className="mt-3 flex min-h-[250px] items-center justify-center rounded border border-dashed border-gold/30 bg-cream-dark/40 px-4 text-center text-xs text-charcoal/45">
-                Google Ads placement
-              </div>
-            </section>
-            <section className="rounded-brand-md border border-gold/20 bg-white/70 p-4">
-              <h2 className="font-serif text-lg font-semibold text-brown">Search posts</h2>
-              <form onSubmit={(event) => event.preventDefault()} role="search" className="mt-3 flex gap-2">
-                <label htmlFor="preview-post-search" className="sr-only">Search blog posts</label>
-                <input id="preview-post-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search articles..." className="min-w-0 flex-1 rounded border border-gold/30 bg-cream px-3 py-2 text-sm text-charcoal outline-none focus:border-gold" />
-                <button type="submit" aria-label="Search posts" className="rounded bg-brown px-3 text-cream transition-colors hover:bg-gold"><Search className="h-4 w-4" /></button>
-              </form>
-            </section>
-            <section className="rounded-brand-md border border-gold/20 bg-white/70 p-4">
-              <h2 className="font-serif text-lg font-semibold text-brown">{query ? 'Search results' : 'Latest posts'}</h2>
-              {matchingPosts.length > 0 ? (
-                <ul className="mt-3 space-y-3">
-                  {matchingPosts.map((post) => (
-                    <li key={post.slug} className="border-b border-gold/10 pb-3 last:border-0 last:pb-0">
-                      <Link href={'/blog/' + post.slug} className="text-sm font-medium leading-snug text-brown transition-colors hover:text-gold">{post.title}</Link>
-                      {post.published_at && <p className="mt-1 text-xs text-charcoal/45">{formatDate(post.published_at)}</p>}
-                    </li>
-                  ))}
-                </ul>
-              ) : <p className="mt-3 text-sm text-charcoal/55">{query ? 'No posts matched your search.' : 'No other published posts yet.'}</p>}
-            </section>
-          </aside>
+          <BlogArticleSidebar posts={latestPosts} preview />
 
           <BlogArticleContent post={previewPost} blocks={blocks} components={components} preview />
         </div>
