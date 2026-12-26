@@ -39,9 +39,9 @@ function embeddedBlockHtml(block: PortableBlock, raw: string) {
   if (type === 'youtubeEmbed') {
     const id = youtubeVideoId(String(block.url ?? ''));
     const preview = id
-      ? '<div class="editor-video-frame"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '" title="YouTube video preview" loading="lazy" allowfullscreen></iframe></div>'
+      ? '<div class="editor-video-frame"><iframe src="https://www.youtube.com/embed/' + id + '" title="YouTube video" loading="lazy" allowfullscreen></iframe></div>'
       : '<p>Invalid YouTube URL</p>';
-    return '<div data-editor-block="' + raw + '" contenteditable="false" draggable="true" style="' + layout + '" class="editor-embed editor-youtube">' + preview + '<strong>YouTube video</strong><p>' + esc(String(block.caption || block.url || '')) + '</p>' + resizeHandlesHtml() + '</div><p><br></p>';
+    return '<figure data-editor-block="' + raw + '" contenteditable="false" draggable="true" style="' + layout + '" class="editor-embed editor-youtube">' + preview + (block.caption ? '<figcaption class="editor-video-caption">' + esc(String(block.caption)) + '</figcaption>' : '') + '<p class="editor-video-credit">Video hosted by YouTube</p>' + resizeHandlesHtml() + '</figure><p><br></p>';
   }
   if (type === 'calloutBox') {
     return '<div data-editor-block="' + raw + '" contenteditable="false" draggable="true" style="' + layout + '" class="editor-embed editor-callout"><strong>' + esc(String(block.title || 'Information callout')) + '</strong><p>' + esc(String(block.body ?? '')) + '</p>' + resizeHandlesHtml() + '</div><p><br></p>';
@@ -523,7 +523,7 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
       onPointerDown={beginImageResize} onPointerMove={moveImageResize} onPointerUp={endImageResize} onPointerCancel={endImageResize}
       onDragStart={(event)=>{const item=(event.target as HTMLElement).closest('[data-editor-block]') as HTMLElement | null;if(item){dragged.current=item;event.dataTransfer.setData('text/plain','hageez-item');event.dataTransfer.effectAllowed='move';}}}
       onDragOver={(event)=>{if(dragged.current){event.preventDefault();event.dataTransfer.dropEffect='move';}}}
-      onDrop={(event)=>{if(!dragged.current)return;event.preventDefault();const moving=dragged.current;const doc=document as Document & { caretRangeFromPoint?: (x:number,y:number)=>Range|null; caretPositionFromPoint?: (x:number,y:number)=>{offsetNode:Node;offset:number}|null };let range=doc.caretRangeFromPoint?.(event.clientX,event.clientY) ?? null;if(!range&&doc.caretPositionFromPoint){const pos=doc.caretPositionFromPoint(event.clientX,event.clientY);if(pos){range=document.createRange();range.setStart(pos.offsetNode,pos.offset);range.collapse(true);}}if(range&&editor.current?.contains(range.startContainer)&&!moving.contains(range.startContainer)){let block=range.startContainer instanceof HTMLElement?range.startContainer:range.startContainer.parentElement;const textBlock=block?.closest('p,h2,h3,h4,blockquote');if(textBlock&&editor.current.contains(textBlock)){const tail=range.cloneRange();tail.setEnd(textBlock,textBlock.childNodes.length);const trailing=tail.extractContents();const after=textBlock.cloneNode(false) as HTMLElement;after.appendChild(trailing);textBlock.parentNode?.insertBefore(after,textBlock.nextSibling);textBlock.parentNode?.insertBefore(moving,after);if(!textBlock.textContent?.trim())textBlock.innerHTML='<br>';if(!after.textContent?.trim())after.innerHTML='<br>';}else{const hit=document.elementFromPoint(event.clientX,event.clientY) as HTMLElement|null;const target=hit?.closest('[data-editor-block]') as HTMLElement|null;if(target&&target!==moving){const rect=target.getBoundingClientRect();target.parentElement?.insertBefore(moving,event.clientY<rect.top+rect.height/2?target:target.nextElementSibling);}else editor.current.appendChild(moving);}}else{const hit=document.elementFromPoint(event.clientX,event.clientY) as HTMLElement|null;const target=hit?.closest('[data-editor-block]') as HTMLElement|null;if(target&&target!==moving){const rect=target.getBoundingClientRect();target.parentElement?.insertBefore(moving,event.clientY<rect.top+rect.height/2?target:target.nextElementSibling);}else editor.current?.appendChild(moving);}dragged.current=null;selectItem(null);sync();}} onBlur={sync} data-placeholder="Start writing your article…" className="blog-rich-editor min-h-[520px] px-6 py-6 text-base leading-8 text-charcoal outline-none"/>
+      onDrop={(event)=>{if(!dragged.current)return;event.preventDefault();const moving=dragged.current;const doc=document as Document & { caretRangeFromPoint?: (x:number,y:number)=>Range|null; caretPositionFromPoint?: (x:number,y:number)=>{offsetNode:Node;offset:number}|null };let range=doc.caretRangeFromPoint?.(event.clientX,event.clientY) ?? null;if(!range&&doc.caretPositionFromPoint){const pos=doc.caretPositionFromPoint(event.clientX,event.clientY);if(pos){range=document.createRange();range.setStart(pos.offsetNode,pos.offset);range.collapse(true);}}if(range&&editor.current?.contains(range.startContainer)&&!moving.contains(range.startContainer)){let block=range.startContainer instanceof HTMLElement?range.startContainer:range.startContainer.parentElement;const textBlock=block?.closest('p,h2,h3,h4,blockquote');if(textBlock&&editor.current.contains(textBlock)){const tail=range.cloneRange();tail.setEnd(textBlock,textBlock.childNodes.length);const trailing=tail.extractContents();const after=textBlock.cloneNode(false) as HTMLElement;after.appendChild(trailing);textBlock.parentNode?.insertBefore(after,textBlock.nextSibling);textBlock.parentNode?.insertBefore(moving,after);if(!textBlock.textContent?.trim())textBlock.innerHTML='<br>';if(!after.textContent?.trim())after.innerHTML='<br>';}else{const hit=document.elementFromPoint(event.clientX,event.clientY) as HTMLElement|null;const target=hit?.closest('[data-editor-block]') as HTMLElement|null;if(target&&target!==moving){const rect=target.getBoundingClientRect();target.parentElement?.insertBefore(moving,event.clientY<rect.top+rect.height/2?target:target.nextElementSibling);}else editor.current.appendChild(moving);}}else{const hit=document.elementFromPoint(event.clientX,event.clientY) as HTMLElement|null;const target=hit?.closest('[data-editor-block]') as HTMLElement|null;if(target&&target!==moving){const rect=target.getBoundingClientRect();target.parentElement?.insertBefore(moving,event.clientY<rect.top+rect.height/2?target:target.nextElementSibling);}else editor.current?.appendChild(moving);}dragged.current=null;selectItem(null);sync();}} onBlur={sync} data-placeholder="Start writing your article…" className="blog-rich-editor prose max-w-none min-h-[520px] px-6 py-6 text-base leading-relaxed text-charcoal outline-none"/>
     <div className="flex justify-between border-t border-gold/10 bg-cream/40 px-4 py-2 text-xs text-charcoal/45"><span>Click to write · Select text to format · Ctrl/Cmd + Z to undo</span><span>{blocks.length} content items</span></div>
     {mediaLibraryOpen && createPortal(<div role="dialog" aria-modal="true" aria-label="Media library" className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-3 sm:p-6">
       <section className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-brand-md bg-white shadow-2xl">
@@ -553,14 +553,16 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
     </div>, document.body)}
     <style jsx>{`
       .blog-rich-editor:empty:before { content: attr(data-placeholder); color: #9ca3af; pointer-events: none; }
-      .blog-rich-editor :global(h2) { font: 600 1.65rem/1.3 Georgia,serif; margin: 1.5rem 0 .6rem; color: #553b2b; }
-      .blog-rich-editor :global(h3) { font: 600 1.35rem/1.35 Georgia,serif; margin: 1.25rem 0 .5rem; color: #553b2b; }
-      .blog-rich-editor :global(p) { margin: .6rem 0; min-height: 1.5rem; }
-      .blog-rich-editor :global(blockquote) { border-left: 4px solid #c49a43; padding-left: 1rem; font-style: italic; }
+      .blog-rich-editor :global(h2) { font: 600 1.5rem/2rem Georgia,serif; margin: 2rem 0 1rem; color: #553b2b; }
+      .blog-rich-editor :global(h3) { font: 600 1.25rem/1.75rem Georgia,serif; margin: 1.5rem 0 .75rem; color: #553b2b; }
+      .blog-rich-editor :global(h4) { font: 600 1.125rem/1.75rem Georgia,serif; margin: 1rem 0 .5rem; color: #765a2b; }
+      .blog-rich-editor :global(p) { margin: 0 0 1rem; min-height: 1.5rem; line-height: 1.625; }
+      .blog-rich-editor :global(blockquote) { border-left: 4px solid #c49a43; padding-left: 1rem; font-style: italic; color: rgba(55, 45, 37, .7); }
       .blog-rich-editor :global(ul) { list-style: disc; padding-left: 1.5rem; }
       .blog-rich-editor :global(ol) { list-style: decimal; padding-left: 1.5rem; }
-      .blog-rich-editor :global(.editor-image) { position:relative; display:block; margin: 1.25rem 0; max-width: 100%; min-width: 10%; border: 1px solid #eadfc9; padding: .75rem; text-align: center; box-sizing: border-box; }
-      .blog-rich-editor :global(.editor-image img) { display: block; width: 100%; height: 100%; max-height: none; max-width: 100%; margin: auto; object-fit: contain; }
+      .blog-rich-editor :global(.editor-image) { position:relative; display:block; margin: 1.25rem 0; max-width: 100%; min-width: 10%; border: 0; padding: 0; text-align: center; box-sizing: border-box; }
+      .blog-rich-editor :global(.editor-image img) { display: block; width: 100%; height: 100%; max-height: none; max-width: 100%; margin: auto; border-radius:.5rem; object-fit: contain; }
+      .blog-rich-editor :global(.editor-image figcaption), .blog-rich-editor :global(.editor-video-caption) { margin-top:.5rem; text-align:center; font-size:.875rem; font-style:italic; color:#c49a43; }
       .blog-rich-editor :global(.editor-table-frame) { position:relative; display:block; max-width:100%; box-sizing:border-box; }
       .blog-rich-editor :global(.editor-table-frame .editor-resize-handle) { background:#9b7130; }
       .blog-rich-editor :global(.editor-table-frame .editor-table) { width:100%; height:100%; }
@@ -579,6 +581,9 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
       .blog-rich-editor :global(.editor-image:active) { cursor:grabbing; }
       .blog-rich-editor :global(.editor-embed) { position:relative; display:block; box-sizing:border-box; border: 1px dashed #c49a43; background: #faf6ed; padding: .9rem; color: #765a2b; border-radius: .4rem; cursor:grab; }
       .blog-rich-editor :global(.editor-embed p) { margin:.35rem 0; }
+      .blog-rich-editor :global(.editor-youtube) { border:0; background:transparent; padding:0; color:inherit; border-radius:0; }
+      .blog-rich-editor :global(.editor-video-frame) { overflow:hidden; border-radius:.5rem; }
+      .blog-rich-editor :global(.editor-video-credit) { margin-top:.25rem; font-size:.75rem; color:rgba(55,45,37,.4); }
       .blog-rich-editor :global(.editor-video-frame) { position:relative; width:100%; height:100%; min-height:120px; aspect-ratio:16/9; margin-bottom:.65rem; background:#1f2937; }
       .blog-rich-editor :global(.editor-embed[style*="height"] .editor-video-frame) { aspect-ratio:auto; }
       .blog-rich-editor :global(.editor-video-frame iframe) { position:absolute; inset:0; width:100%; height:100%; border:0; }
@@ -587,8 +592,9 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
       .blog-rich-editor :global(.editor-divider.editor-item-selected) { outline:2px solid #c49a43; outline-offset:5px; }
       .blog-rich-editor :global(.editor-image) { cursor:grab; }
       .blog-rich-editor :global(.editor-table) { box-sizing:border-box; border-collapse:collapse; table-layout:fixed; max-width:100%; }
-      .blog-rich-editor :global(.editor-table td), .blog-rich-editor :global(.editor-table th) { border:1px solid #c9b991; min-width:80px; padding:.65rem; text-align:left; vertical-align:top; overflow-wrap:anywhere; }
-      .blog-rich-editor :global(.editor-table th) { background:#553b2b; color:white; font-weight:700; }
+      .blog-rich-editor :global(.editor-table td), .blog-rich-editor :global(.editor-table th) { border:1px solid #e5e7eb; min-width:80px; padding:.5rem .75rem; text-align:left; vertical-align:top; overflow-wrap:anywhere; }
+      .blog-rich-editor :global(.editor-table th) { background:#553b2b; color:#fff8e8; font-weight:700; }
+      .blog-rich-editor :global(.editor-table tr:nth-child(even):not(:first-child)) { background:#f9fafb; }
       .blog-rich-editor :global(.editor-table td:focus), .blog-rich-editor :global(.editor-table th:focus) { outline:2px solid #c49a43; outline-offset:-2px; }
     `}</style>
   </div>;
