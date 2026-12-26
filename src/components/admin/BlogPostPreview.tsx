@@ -17,7 +17,7 @@ import { DEFAULT_SITE, DEFAULT_FOOTER, type SitePage, type SiteSettings, type Fo
 import type { NavSection } from '@/lib/supabase/catalog';
 import type { Category } from '@/types';
 import { CORE_SECTION_SLUGS } from '@/lib/supabase/catalog';
-import { childrenOf, publicCategories } from '@/lib/categories';
+import { childrenOf, descendantIds, publicCategories } from '@/lib/categories';
 
 type Author = { name: string; image?: string | null; bio?: string | null };
 
@@ -93,27 +93,38 @@ export default function BlogPostPreview({
   }, []);
 
   useEffect(() => {
+    if (!siteShell.categories.length) return;
     let active = true;
     const supabase = createClient();
     void Promise.all([
-      supabase.from('merch').select('images').eq('status', 'active').limit(1),
+      supabase.from('merch').select('title,category_id,images,featured,created_at').eq('status', 'active').order('featured', { ascending: false }).order('created_at', { ascending: false }),
       supabase.from('kdp_books').select('cover_image_url').eq('is_published', true).order('sort_order', { ascending: true }).limit(1),
-      supabase.from('downloads').select('preview_url,cover_path,kind').order('created_at', { ascending: false }).limit(30),
+      supabase.from('downloads').select('title,category_id,preview_url,cover_path,kind,created_at').order('created_at', { ascending: false }),
     ]).then(([merchResult, booksResult, downloadsResult]) => {
       if (!active) return;
-      const merchImage = (merchResult.data?.[0]?.images as { url?: string }[] | null)?.[0]?.url ?? null;
-      const downloads = downloadsResult.data ?? [];
-      const download = downloads.find((item) => item.kind !== 'ebook' && (item.preview_url || item.cover_path));
-      const ebook = downloads.find((item) => item.kind === 'ebook' && (item.preview_url || item.cover_path));
+      const categories = siteShell.categories;
+      const merchRoot = categories.find((category) => category.slug === 'merch');
+      const ebookRoot = categories.find((category) => category.slug === 'ebooks');
+      const downloadRoot = categories.find((category) => category.slug === 'downloads');
+      const merchIds = merchRoot ? descendantIds(categories, merchRoot.id) : new Set<string>();
+      const ebookIds = ebookRoot ? descendantIds(categories, ebookRoot.id) : new Set<string>();
+      const downloadIds = downloadRoot ? descendantIds(categories, downloadRoot.id) : new Set<string>();
+      const merchRows = merchResult.data ?? [];
+      const downloadRows = downloadsResult.data ?? [];
+      const merch = merchRows.find((item) => item.category_id && merchIds.has(item.category_id) && (item.images as { url?: string }[] | null)?.[0]?.url);
+      const ebookMerch = merchRows.find((item) => item.category_id && ebookIds.has(item.category_id) && !/construction|spreadsheet|tracker|template|budget|calculator/i.test(item.title) && (item.images as { url?: string }[] | null)?.[0]?.url)
+        ?? merchRows.find((item) => item.category_id && ebookIds.has(item.category_id) && (item.images as { url?: string }[] | null)?.[0]?.url);
+      const ebookDownload = downloadRows.find((item) => item.category_id && ebookIds.has(item.category_id) && (item.preview_url || item.cover_path));
+      const download = downloadRows.find((item) => item.category_id && downloadIds.has(item.category_id) && item.kind !== 'ebook' && (item.preview_url || item.cover_path));
       setProductImages({
-        merch: merchImage,
+        merch: (merch?.images as { url?: string }[] | null)?.[0]?.url ?? null,
         books: booksResult.data?.[0]?.cover_image_url ?? null,
         downloads: download?.preview_url || download?.cover_path || null,
-        ebooks: ebook?.preview_url || ebook?.cover_path || null,
+        ebooks: (ebookMerch?.images as { url?: string }[] | null)?.[0]?.url || ebookDownload?.preview_url || ebookDownload?.cover_path || null,
       });
     });
     return () => { active = false; };
-  }, []);
+  }, [siteShell.categories]);
 
   useEffect(() => {
     const asins = [...new Set(blocks
