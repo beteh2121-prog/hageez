@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { Toaster } from 'sonner';
 import QueryProvider from '@/providers/QueryProvider';
 import CurrencyProvider from '@/providers/CurrencyProvider';
@@ -17,6 +18,16 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  // Temporary production isolation hook. It only removes client providers for
+  // requests carrying this diagnostic header; normal visitors are unchanged.
+  if (headers().get('x-root-render-diagnostic') === 'bare') {
+    return (
+      <html lang="en">
+        <body className="bg-cream font-sans text-charcoal">{children}</body>
+      </html>
+    );
+  }
+
   return (
     <html lang="en">
       <body className="bg-cream font-sans text-charcoal">
