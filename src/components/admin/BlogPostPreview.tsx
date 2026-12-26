@@ -11,7 +11,6 @@ import BlogArticleSidebar, { type BlogSidebarPost } from '@/features/blog/compon
 import type { BlogPost, KdpBook } from '@/types';
 import BlogArticleContent from '@/features/blog/components/BlogArticleContent';
 
-type LatestPost = { slug: string; title: string; excerpt: string | null; published_at: string | null };
 type Author = { name: string; image?: string | null; bio?: string | null };
 
 type Props = {
@@ -47,8 +46,7 @@ export default function BlogPostPreview({
       : allBlocks;
   }, [content, featuredImageUrl]);
   const [bookMap, setBookMap] = useState<Record<string, KdpBook>>({});
-  const [latestPosts, setLatestPosts] = useState<LatestPost[]>([]);
-  const [query, setQuery] = useState('');
+  const [latestPosts, setLatestPosts] = useState<BlogSidebarPost[]>([]);
 
   useEffect(() => {
     const asins = [...new Set(blocks
@@ -140,7 +138,9 @@ export default function BlogPostPreview({
         </Link>
 
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,760px)_260px] lg:justify-center xl:gap-12">
-          <BlogArticleSidebar posts={latestPosts} preview />\n\n          <BlogArticleContent post={previewPost} blocks={blocks} components={components} preview />
+          <BlogArticleSidebar posts={latestPosts} preview />
+
+          <BlogArticleContent post={previewPost} blocks={blocks} components={components} preview />
         </div>
       </article>
     </div>
