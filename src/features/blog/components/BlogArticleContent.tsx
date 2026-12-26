@@ -38,7 +38,8 @@ function getImageBlockUrl(block: PortableTextBlockLike): string | null {
   if (typeof value.url === 'string') return value.url;
   if (typeof value.src === 'string') return value.src;
   if (typeof image === 'string') return image;
-  return image?.url ?? image?.asset?.url ?? asset?.url ?? media?.url ?? null;
+  const imageObject = typeof image === 'object' && image !== null ? image : undefined;
+  return imageObject?.url ?? imageObject?.asset?.url ?? asset?.url ?? media?.url ?? null;
 }
 
 function withoutFeaturedImage(blocks: PortableTextBlockLike[], coverImage: string | null): PortableTextBlockLike[] {
