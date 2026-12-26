@@ -16,6 +16,7 @@ type Author = { name: string; image?: string | null; bio?: string | null };
 
 type Props = {
   title: string;
+  excerpt: string;
   slug: string;
   featuredImageUrl: string;
   featuredImageAlt: string;
@@ -37,7 +38,7 @@ function getBodyImageUrl(block: Record<string, unknown>): string | null {
 }
 
 export default function BlogPostPreview({
-  title, slug, featuredImageUrl, featuredImageAlt, featuredImageCaption, content, author, category, tags, publishedAt, isPublished, onBack, onPublish, publishing,
+  title, excerpt, slug, featuredImageUrl, featuredImageAlt, featuredImageCaption, content, author, category, tags, publishedAt, isPublished, onBack, onPublish, publishing,
 }: Props) {
   const blocks = useMemo(() => {
     const allBlocks = asPortableTextBlocks(content);
@@ -88,9 +89,9 @@ export default function BlogPostPreview({
   const previewPost: BlogPost = {
     _id: 'preview',
     title,
-    subtitle: null,
+    subtitle: excerpt.trim() || null,
     slug,
-    excerpt: null,
+    excerpt: excerpt.trim() || null,
     body: content,
     coverImage: featuredImageUrl || null,
     coverImageAlt: featuredImageAlt || title,
