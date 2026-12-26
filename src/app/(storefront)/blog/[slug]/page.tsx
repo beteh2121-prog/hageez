@@ -1,33 +1,33 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { notFound } from 'next/navigation';
-import { ArrowLeft } from 'lucide-react';
-import { getNativeBlogPostBySlug, getNativeBlogPosts } from '@/lib/blog/native';
-import { createStaticClient } from '@/lib/supabase/static';
-import { asPortableTextBlocks } from '@/lib/blog/portableText';
-import { createPortableTextComponents } from '@/features/blog/components/PortableTextComponents';
-import ReadingProgress from '@/features/blog/components/ReadingProgress';
-import BlogArticleContent from '@/features/blog/components/BlogArticleContent';
-import BlogArticleSidebar from '@/features/blog/components/BlogArticleSidebar';
 import type { BlogPost, KdpBook } from '@/types';
 
 export const revalidate = 600;
 
-// Blog content is fetched at request time so builds do not depend on live CMS credentials.
-// With dynamicParams enabled (the Next.js default), published slugs are rendered on demand.
+// Keep this route's initial module graph deliberately small. The storefront's
+// minimal routes work in Workers; the previous article route failed before its
+// static diagnostic branch could render. Load the CMS and renderer only after
+// the diagnostic branch, and load optional subtrees only when requested.
 export async function generateStaticParams() {
   return [];
 }
 
-export async function generateMetadata({ params, searchParams }: { params: { slug: string }; searchParams?: { __render?: string } }): Promise<Metadata> {
-  // A fully isolated production probe: no Supabase access and no article metadata lookup.
-  if (searchParams?.__render === 'static') return { title: 'Blog route diagnostic' };
+export async function generateMetadata({
+  params,
+  searchParams,
+}: {
+  params: { slug: string };
+  searchParams?: { __render?: string };
+}): Promise<Metadata> {
+  if (searchParams?.__render === 'static') {
+    return { title: 'Blog route diagnostic' };
+  }
 
+  const { getNativeBlogPostBySlug } = await import('@/lib/blog/native');
   let post: BlogPost | null = null;
   try {
     post = await getNativeBlogPostBySlug(params.slug);
-  } catch {
-    post = null;
+  } catch (error) {
+    console.error('[blog] metadata lookup failed', error);
   }
   if (!post) return { title: 'Post not found' };
 
@@ -57,31 +57,31 @@ export default async function BlogPostPage({
   params: { slug: string };
   searchParams?: { q?: string; __render?: string };
 }) {
-  // This branch intentionally runs before any article/database access. If it still
-  // returns 500, the failure is outside this page's data and content rendering.
+  // This must remain ahead of every blog, Supabase, and renderer import.
   if (searchParams?.__render === 'static') {
     return <main><h1>Blog route diagnostic</h1><p>Static route render succeeded.</p></main>;
   }
 
-  let post = null;
+  const { getNativeBlogPostBySlug } = await import('@/lib/blog/native');
+  const { notFound } = await import('next/navigation');
+  let post: BlogPost | null = null;
   try {
     post = await getNativeBlogPostBySlug(params.slug);
-  } catch {
-    post = null;
+  } catch (error) {
+    console.error('[blog] post lookup failed', error);
   }
   if (!post) notFound();
 
+  if (searchParams?.__render === 'plain') {
+    return <article className="mx-auto w-full max-w-7xl px-4 py-8"><h1>{post.title}</h1></article>;
+  }
+
+  const { asPortableTextBlocks } = await import('@/lib/blog/portableText');
   const allBlocks = asPortableTextBlocks(post.body);
   // The featured image is rendered once as the article hero, never again in the body.
   const blocks = post.coverImage
     ? allBlocks.filter((block) => block._type !== 'imageBlock' || getBodyImageUrl(block as Record<string, unknown>) !== post.coverImage)
     : allBlocks;
-
-  // Temporary render isolation modes let the deployment smoke test identify which
-  // subtree is failing without replacing or weakening the normal published page.
-  if (searchParams?.__render === 'plain') {
-    return <article className="mx-auto w-full max-w-7xl px-4 py-8"><h1>{post.title}</h1></article>;
-  }
 
   const asins = blocks
     .filter((block) => block._type === 'kdpBookEmbed' && typeof block.bookAsin === 'string')
@@ -90,6 +90,7 @@ export default async function BlogPostPage({
   let bookMap: Record<string, KdpBook> = {};
   if (asins.length > 0) {
     try {
+      const { createStaticClient } = await import('@/lib/supabase/static');
       const supabase = createStaticClient();
       const { data: books, error } = await supabase.from('kdp_books').select('*').in('asin', asins);
       if (error) {
@@ -103,8 +104,14 @@ export default async function BlogPostPage({
     }
   }
 
+  const { createPortableTextComponents } = await import('@/features/blog/components/PortableTextComponents');
   const components = createPortableTextComponents(bookMap);
+
   if (searchParams?.__render === 'article') {
+    const [{ default: ReadingProgress }, { default: BlogArticleContent }] = await Promise.all([
+      import('@/features/blog/components/ReadingProgress'),
+      import('@/features/blog/components/BlogArticleContent'),
+    ]);
     return (
       <>
         <ReadingProgress />
@@ -117,9 +124,10 @@ export default async function BlogPostPage({
 
   let latestPosts: BlogPost[] = [];
   try {
+    const { getNativeBlogPosts } = await import('@/lib/blog/native');
     latestPosts = (await getNativeBlogPosts()).filter((item) => item.slug !== post.slug);
-  } catch {
-    latestPosts = [];
+  } catch (error) {
+    console.error('[blog] latest posts lookup failed', error);
   }
 
   const sidebarPosts = latestPosts.map((item) => ({
@@ -129,7 +137,12 @@ export default async function BlogPostPage({
     publishedAt: item.publishedAt,
     tags: item.tags,
   }));
+
   if (searchParams?.__render === 'sidebar') {
+    const [{ default: ReadingProgress }, { default: BlogArticleSidebar }] = await Promise.all([
+      import('@/features/blog/components/ReadingProgress'),
+      import('@/features/blog/components/BlogArticleSidebar'),
+    ]);
     return (
       <>
         <ReadingProgress />
@@ -139,6 +152,20 @@ export default async function BlogPostPage({
       </>
     );
   }
+
+  const [
+    { default: Link },
+    { ArrowLeft },
+    { default: ReadingProgress },
+    { default: BlogArticleContent },
+    { default: BlogArticleSidebar },
+  ] = await Promise.all([
+    import('next/link'),
+    import('lucide-react'),
+    import('@/features/blog/components/ReadingProgress'),
+    import('@/features/blog/components/BlogArticleContent'),
+    import('@/features/blog/components/BlogArticleSidebar'),
+  ]);
 
   return (
     <>
