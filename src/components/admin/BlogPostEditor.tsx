@@ -51,7 +51,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
   const [seoTitle, setSeoTitle] = useState('');
   const [seoDescription, setSeoDescription] = useState('');
   const [status, setStatus] = useState('draft');
-  const [authors, setAuthors] = useState<{ id: string; display_name: string }[]>([]);
+  const [authors, setAuthors] = useState<{ id: string; display_name: string; avatar_url: string | null; bio: string | null }[]>([]);
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
   const [tags, setTags] = useState<{ id: string; name: string }[]>([]);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
@@ -71,7 +71,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
     if (!postId) {
       const supabase = createClient();
       void Promise.all([
-        supabase.from('blog_authors').select('id,display_name').order('display_name'),
+        supabase.from('blog_authors').select('id,display_name,avatar_url,bio').order('display_name'),
         supabase.from('blog_categories').select('id,name').order('name'),
         supabase.from('blog_tags').select('id,name').order('name'),
       ]).then(([a, c, t]) => { setAuthors(a.data ?? []); setCategories(c.data ?? []); setTags(t.data ?? []); });
@@ -81,7 +81,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
     async function loadPost() {
       const supabase = createClient();
       const [authorResult, categoryResult, tagResult] = await Promise.all([
-        supabase.from('blog_authors').select('id,display_name').order('display_name'),
+        supabase.from('blog_authors').select('id,display_name,avatar_url,bio').order('display_name'),
         supabase.from('blog_categories').select('id,name').order('name'),
         supabase.from('blog_tags').select('id,name').order('name'),
       ]);
@@ -216,7 +216,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
       social_image_url: featuredImageUrl.trim() || null,
       content: latestContent,
       status: publish ? 'published' : status === 'published' ? 'published' : 'draft',
-      published_at: publish ? now : status === 'published' ? publishedAt : null,
+      published_at: publish ? (status === 'published' && publishedAt ? publishedAt : now) : status === 'published' ? publishedAt : null,
       seo_title: seoTitle.trim() || null,
       seo_description: seoDescription.trim() || null,
       updated_by: userData.user.id,
@@ -324,7 +324,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
     setContentDirty(false);
     const nextStatus = publish ? 'published' : status === 'published' ? 'published' : 'draft';
     setStatus(nextStatus);
-    if (publish) setPublishedAt(now);
+    if (publish && (status !== 'published' || !publishedAt)) setPublishedAt(now);
     if (publish) setPreviewing(false);
     setNotice(publish ? 'Article published.' : nextStatus === 'published' ? 'Published article updated.' : 'Draft saved.');
     if (!postId && savedId) {
@@ -338,12 +338,14 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
     return (
       <BlogPostPreview
         title={title}
-        excerpt={excerpt}
+        slug={slug}
         featuredImageUrl={featuredImageUrl}
         featuredImageAlt={featuredImageAlt}
         featuredImageCaption={featuredImageCaption}
         content={content}
-        author={authors.find((author) => author.id === authorId)?.display_name ?? ''}
+        author={(() => { const selected = authors.find((author) => author.id === authorId); return selected ? { name: selected.display_name, image: selected.avatar_url, bio: selected.bio } : null; })()}
+        publishedAt={publishedAt}
+        isPublished={status === 'published'}
         category={categories.find((category) => category.id === categoryId)?.name ?? ''}
         tags={tags.filter((tag) => selectedTagIds.includes(tag.id)).map((tag) => tag.name)}
         onBack={() => setPreviewing(false)}
