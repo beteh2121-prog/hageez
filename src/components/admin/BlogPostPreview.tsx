@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Image from 'next/image';
 import { PortableText } from '@portabletext/react';
 import { ArrowLeft, Send, Eye } from 'lucide-react';
 import { asPortableTextBlocks } from '@/lib/blog/portableText';
@@ -13,7 +14,6 @@ type Props = {
   excerpt: string;
   featuredImageUrl: string;
   featuredImageAlt: string;
-  featuredImageCaption: string;
   featuredImageCaption: string;
   content: unknown;
   author: string;
@@ -74,7 +74,7 @@ export default function BlogPostPreview({
           {author && <span>by {author}</span>}
           <span>Preview · not published</span>
         </div>
-        {featuredImageUrl && <figure className="mt-8"><div className="overflow-hidden rounded-brand-md"><img src={featuredImageUrl} alt={featuredImageAlt || title} className="max-h-[560px] w-full object-cover" /></div>{featuredImageCaption && <figcaption className="mt-2 text-center text-sm text-charcoal/50">{featuredImageCaption}</figcaption>}</figure>}
+        {featuredImageUrl && <figure className="mt-8"><div className="overflow-hidden rounded-brand-md"><Image src={featuredImageUrl} alt={featuredImageAlt || title} width={1600} height={900} className="max-h-[560px] w-full object-cover" /></div>{featuredImageCaption && <figcaption className="mt-2 text-center text-sm text-charcoal/50">{featuredImageCaption}</figcaption>}</figure>}
         <div className="prose mt-10 max-w-none">
           {blocks.length ? <PortableText value={blocks} components={components} /> : <p className="text-charcoal/50">No article content yet.</p>}
         </div>
