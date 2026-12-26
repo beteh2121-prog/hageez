@@ -57,12 +57,13 @@ export async function GET(request: NextRequest) {
     .from('blog_media')
     .select('id, public_url, file_name, mime_type, size_bytes, width, height, alt_text, caption, created_at', { count: 'exact' })
     .eq('upload_status', 'ready')
+    .in('mime_type', [...MIME_TYPES])
     .order('created_at', { ascending: false })
     .range(offset, offset + 49);
 
   if (search) {
     const safeSearch = search.replace(/[%,()]/g, ' ').trim();
-    if (safeSearch) query = query.ilike('file_name', '%' + safeSearch + '%');
+    if (safeSearch) query = query.or('file_name.ilike.%' + safeSearch + '%,alt_text.ilike.%' + safeSearch + '%,caption.ilike.%' + safeSearch + '%');
   }
 
   const { data, error, count } = await query;
