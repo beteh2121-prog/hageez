@@ -44,7 +44,8 @@ function embeddedBlockHtml(block: PortableBlock, raw: string) {
     return '<figure data-editor-block="' + raw + '" contenteditable="false" draggable="true" style="' + layout + '" class="editor-embed editor-youtube">' + preview + (block.caption ? '<figcaption class="editor-video-caption">' + esc(String(block.caption)) + '</figcaption>' : '') + '<p class="editor-video-credit">Video hosted by YouTube</p>' + resizeHandlesHtml() + '</figure><p><br></p>';
   }
   if (type === 'calloutBox') {
-    return '<div data-editor-block="' + raw + '" contenteditable="false" draggable="true" style="' + layout + '" class="editor-embed editor-callout"><strong>' + esc(String(block.title || 'Information callout')) + '</strong><p>' + esc(String(block.body ?? '')) + '</p>' + resizeHandlesHtml() + '</div><p><br></p>';
+    const calloutType = ['info','warning','quote','tip'].includes(String(block.type)) ? String(block.type) : 'info';
+    return '<div data-editor-block="' + raw + '" contenteditable="false" draggable="true" style="' + layout + '" class="editor-embed editor-callout editor-callout-' + calloutType + '">' + (block.title ? '<p class="editor-callout-title">' + esc(String(block.title)) + '</p>' : '') + '<p>' + esc(String(block.body ?? '')) + '</p>' + resizeHandlesHtml() + '</div><p><br></p>';
   }
   if (type === 'kdpBookEmbed') {
     return '<div data-editor-block="' + raw + '" contenteditable="false" draggable="true" style="' + layout + '" class="editor-embed editor-book"><strong>Book promotion</strong><p>ASIN: ' + esc(String(block.bookAsin ?? '')) + '</p>' + resizeHandlesHtml() + '</div><p><br></p>';
@@ -582,6 +583,12 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
       .blog-rich-editor :global(.editor-embed) { position:relative; display:block; box-sizing:border-box; border: 1px dashed #c49a43; background: #faf6ed; padding: .9rem; color: #765a2b; border-radius: .4rem; cursor:grab; }
       .blog-rich-editor :global(.editor-embed p) { margin:.35rem 0; }
       .blog-rich-editor :global(.editor-youtube) { border:0; background:transparent; padding:0; color:inherit; border-radius:0; }
+      .blog-rich-editor :global(.editor-callout) { border:0; border-left:4px solid #60a5fa; border-radius:0; padding:1rem; color:#374151; }
+      .blog-rich-editor :global(.editor-callout-title) { margin:0 0 .25rem; font-family:Georgia,serif; font-weight:600; color:#553b2b; }
+      .blog-rich-editor :global(.editor-callout-info) { background:#eff6ff; border-left-color:#60a5fa; }
+      .blog-rich-editor :global(.editor-callout-warning) { background:#fffbeb; border-left-color:#fbbf24; }
+      .blog-rich-editor :global(.editor-callout-quote) { background:#f8f1e3; border-left-color:#c49a43; }
+      .blog-rich-editor :global(.editor-callout-tip) { background:#f0fdf4; border-left-color:#4ade80; }
       .blog-rich-editor :global(.editor-video-frame) { overflow:hidden; border-radius:.5rem; }
       .blog-rich-editor :global(.editor-video-credit) { margin-top:.25rem; font-size:.75rem; color:rgba(55,45,37,.4); }
       .blog-rich-editor :global(.editor-video-frame) { position:relative; width:100%; height:100%; min-height:120px; aspect-ratio:16/9; margin-bottom:.65rem; background:#1f2937; }
