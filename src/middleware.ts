@@ -6,6 +6,11 @@ import { DEFAULT_CURRENCY, isKnownCurrency, isStoreCurrency } from '@/lib/fourth
 const PRODUCT_URL = /^\/([A-Za-z]{3})\/product\/([^/]+)\/?$/;
 
 export async function middleware(request: NextRequest) {
+  // Temporary production probe: bypass all middleware work only for an explicit diagnostic request.
+  if (request.headers.get('x-middleware-render-diagnostic') === 'bypass') {
+    return NextResponse.next({ request });
+  }
+
   // /eur/product/x → /EUR/product/x; a real but unsupported code (SEK…) → /USD/…
   // Redirects keep ?color=…&size=… intact.
   const productMatch = PRODUCT_URL.exec(request.nextUrl.pathname);
