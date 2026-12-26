@@ -102,7 +102,7 @@ export default function BlogArticleContent({ post, blocks, components, preview =
         </div>
       )}
 
-      <div className="prose mt-10 max-w-none after:clear-both after:block after:content-['']">
+      <div className="prose blog-article-body mt-10 max-w-none after:clear-both after:block after:content-['']">
         {articleBlocks.length ? <PortableText value={articleBlocks} components={components} /> : (
           <p className="text-charcoal/50">{preview ? 'No article content yet.' : ' '}</p>
         )}

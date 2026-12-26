@@ -47,7 +47,13 @@ function getBodyImageUrl(block: Record<string, unknown>): string | null {
   return (typeof block.url === 'string' ? block.url : null) ?? image?.url ?? image?.asset?.url ?? null;
 }
 
-export default async function BlogPostPage({ params, searchParams }: { params: { slug: string }; searchParams?: { q?: string } }) {
+export default async function BlogPostPage({
+  params,
+  searchParams,
+}: {
+  params: { slug: string };
+  searchParams?: { q?: string; __render?: string };
+}) {
   let post = null;
   try {
     post = await getNativeBlogPostBySlug(params.slug);
@@ -62,42 +68,72 @@ export default async function BlogPostPage({ params, searchParams }: { params: {
     ? allBlocks.filter((block) => block._type !== 'imageBlock' || getBodyImageUrl(block as Record<string, unknown>) !== post.coverImage)
     : allBlocks;
 
-  let latestPosts: BlogPost[] = [];
-  try {
-    latestPosts = (await getNativeBlogPosts()).filter((item) => item.slug !== post.slug);
-  } catch {
-    latestPosts = [];
+  // Temporary render isolation modes let the deployment smoke test identify which
+  // subtree is failing without replacing or weakening the normal published page.
+  if (searchParams?.__render === 'plain') {
+    return <article className="mx-auto w-full max-w-7xl px-4 py-8"><h1>{post.title}</h1></article>;
   }
+
   const asins = blocks
     .filter((block) => block._type === 'kdpBookEmbed' && typeof block.bookAsin === 'string')
     .map((block) => block.bookAsin as string);
 
   let bookMap: Record<string, KdpBook> = {};
-
   if (asins.length > 0) {
     try {
       const supabase = createStaticClient();
       const { data: books, error } = await supabase.from('kdp_books').select('*').in('asin', asins);
       if (error) {
-        // Book promotion data is optional; a failed lookup must not take down
-        // the entire public article page.
         console.error('[blog] KDP embed lookup failed:', error.message);
       } else {
         bookMap = Object.fromEntries((books ?? []).map((book) => [book.asin, book as KdpBook]));
       }
     } catch (error) {
-      // Keep the article readable even if the optional book lookup fails at runtime.
       console.error('[blog] KDP embed lookup threw:', error instanceof Error ? error.message : 'Unknown error');
       bookMap = {};
     }
   }
 
   const components = createPortableTextComponents(bookMap);
+  if (searchParams?.__render === 'article') {
+    return (
+      <>
+        <ReadingProgress />
+        <article className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
+          <BlogArticleContent post={post} blocks={blocks} components={components} />
+        </article>
+      </>
+    );
+  }
+
+  let latestPosts: BlogPost[] = [];
+  try {
+    latestPosts = (await getNativeBlogPosts()).filter((item) => item.slug !== post.slug);
+  } catch {
+    latestPosts = [];
+  }
+
+  const sidebarPosts = latestPosts.map((item) => ({
+    slug: item.slug,
+    title: item.title,
+    excerpt: item.excerpt,
+    publishedAt: item.publishedAt,
+    tags: item.tags,
+  }));
+  if (searchParams?.__render === 'sidebar') {
+    return (
+      <>
+        <ReadingProgress />
+        <article className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
+          <BlogArticleSidebar posts={sidebarPosts} initialQuery={searchParams?.q ?? ''} />
+        </article>
+      </>
+    );
+  }
 
   return (
     <>
       <ReadingProgress />
-
       <article className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
         <Link
           href="/blog"
@@ -105,11 +141,9 @@ export default async function BlogPostPage({ params, searchParams }: { params: {
         >
           <ArrowLeft className="h-4 w-4" /> Back to Blog
         </Link>
-
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,760px)_260px] lg:justify-center xl:gap-12">
           <BlogArticleContent post={post} blocks={blocks} components={components} />
-          <BlogArticleSidebar posts={latestPosts.map((item) => ({ slug: item.slug, title: item.title, excerpt: item.excerpt, publishedAt: item.publishedAt, tags: item.tags }))} initialQuery={searchParams?.q ?? ""} />
-
+          <BlogArticleSidebar posts={sidebarPosts} initialQuery={searchParams?.q ?? ''} />
         </div>
       </article>
     </>

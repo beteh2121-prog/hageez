@@ -88,6 +88,13 @@ jobs:
           tail_pid=$!
           sleep 6
 
+          # Probe isolated render subtrees first. These temporary query modes are
+          # removed after the production Server Component failure is identified.
+          for mode in plain article sidebar; do
+            probe_status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' --connect-timeout 10 --max-time 25 "https://ethio-orthodox-store.beteh2121.workers.dev/blog/ghjjjlh-fhfj?__render=$mode")" || probe_status="000"
+            echo "Blog render diagnostic ($mode): HTTP $probe_status"
+          done
+
           status="$(curl --silent --show-error --location --output "$response_file" --write-out '%{http_code}' --connect-timeout 10 --max-time 25 --retry 2 --retry-all-errors --retry-delay 2 'https://ethio-orthodox-store.beteh2121.workers.dev/blog/ghjjjlh-fhfj')" || status="000"
           sleep 3
 
