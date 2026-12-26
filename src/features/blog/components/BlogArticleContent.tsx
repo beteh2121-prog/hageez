@@ -24,7 +24,7 @@ function normalizeImageUrl(value: string): string {
     while (normalized.endsWith('/')) normalized = normalized.slice(0, -1);
     return normalized.toLowerCase();
   } catch {
-    let normalized = value.split(/[?#]/, 1)[0].trim();
+    let normalized = (value.split(/[?#]/, 1)[0] ?? '').trim();
     while (normalized.endsWith('/')) normalized = normalized.slice(0, -1);
     return normalized.toLowerCase();
   }
