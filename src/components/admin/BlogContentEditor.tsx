@@ -159,9 +159,14 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
     const range=selection.getRangeAt(0).cloneRange();
     if (range.collapsed || !root.contains(range.commonAncestorContainer)) return false;
     const span=document.createElement('span');
-    span.style.setProperty(property.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase()), value);
+    const cssProperty=property.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase());
     try {
       const contents=range.extractContents();
+      // Replace or clear the selected style rather than nesting conflicting
+      // spans whose inner values would override the newly selected value.
+      const fragmentSpans = contents.querySelectorAll?.('span') ?? [];
+      fragmentSpans.forEach((item) => item.style.removeProperty(cssProperty));
+      if (value) span.style.setProperty(cssProperty, value);
       span.appendChild(contents);
       range.insertNode(span);
       const appliedRange=document.createRange();
