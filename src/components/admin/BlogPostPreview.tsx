@@ -160,7 +160,7 @@ export default function BlogPostPreview({
       <Navbar siteSettings={siteShell.site} extraPages={siteShell.pages} extraSections={siteShell.sections} />
       <ReadingProgress />
       <main className="flex min-h-screen flex-col pt-16">
-        <article className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
+        <article className="mx-auto w-full max-w-[1440px] px-4 py-8 sm:px-6 lg:py-12">
           <Link href="/blog" className="mb-8 inline-flex items-center gap-1 text-sm text-charcoal/50 transition-colors hover:text-brown">
             <ArrowLeft className="h-4 w-4" /> Back to Blog
           </Link>
