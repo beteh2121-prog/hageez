@@ -61,9 +61,9 @@ interface HighlightMarkValue {
 interface TextStyleMarkValue { color?: string; backgroundColor?: string; fontFamily?: string; fontSize?: string; }
 function safeTextStyle(value: TextStyleMarkValue | undefined): React.CSSProperties {
   const colors = (color?: string) => color && /^#[0-9a-f]{6}$/i.test(color) ? color : undefined;
-  const fonts = new Set(['Georgia','Arial','Verdana','Tahoma','Times New Roman']);
-  const sizes = new Set(['12px','14px','16px','18px','20px','24px','28px','32px','36px']);
-  return { ...(colors(value?.color) ? { color: colors(value?.color) } : {}), ...(colors(value?.backgroundColor) ? { backgroundColor: colors(value?.backgroundColor) } : {}), ...(value?.fontFamily && fonts.has(value.fontFamily) ? { fontFamily: value.fontFamily } : {}), ...(value?.fontSize && sizes.has(value.fontSize) ? { fontSize: value.fontSize } : {}) };
+  const fonts = new Set(['Georgia','Arial','Verdana','Tahoma','Times New Roman','Trebuchet MS','Palatino Linotype','Garamond','Courier New','Comic Sans MS','Impact','Noto Sans Ethiopic','Noto Serif Ethiopic','Abyssinica SIL','Roboto','Open Sans','Lato','Montserrat','Merriweather','Lora','Ubuntu','Source Sans 3','Playfair Display','Inter']);
+  const safeFontSize = (size?: string) => !!size && /^(?:[8-9]|[1-8][0-9]|9[0-6])px$/.test(size);
+  return { ...(colors(value?.color) ? { color: colors(value?.color) } : {}), ...(colors(value?.backgroundColor) ? { backgroundColor: colors(value?.backgroundColor) } : {}), ...(value?.fontFamily && fonts.has(value.fontFamily) ? { fontFamily: value.fontFamily } : {}), ...(safeFontSize(value?.fontSize) ? { fontSize: value?.fontSize } : {}) };
 }
 function safeAlign(value: unknown): React.CSSProperties { return typeof value === 'string' && ['left','center','right','justify'].includes(value) ? { textAlign: value as React.CSSProperties['textAlign'] } : {}; }
 
