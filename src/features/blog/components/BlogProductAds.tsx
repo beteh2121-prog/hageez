@@ -48,7 +48,7 @@ export default function BlogProductAds({ categories }: Props) {
                 </ul>
               </div>
             )}
-            <p className="border-t border-gold/10 px-4 py-2 text-[9px] uppercase tracking-[0.14em] text-charcoal/35">Sponsored collection · HaGeez</p>
+            <p className="border-t border-gold/10 px-4 py-2 text-[9px] uppercase tracking-[0.14em] text-charcoal/35">Featured HaGeez collection</p>
           </section>
         );
       })}
