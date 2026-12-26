@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Trash2, ArrowUp, ArrowDown, Plus, GripVertical, Palette } from 'lucide-react';
-import { AlignCenter, AlignLeft, AlignRight, Bold, ImagePlus, Italic, Link2, List, ListOrdered, Redo2, Strikethrough, Underline, Undo2, Video, Minus, Info, BookOpen, Table2, Type } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, Bold, ImagePlus, Italic, Link2, Unlink, List, ListOrdered, Redo2, Strikethrough, Underline, Undo2, Video, Minus, Info, BookOpen, Table2, Type } from 'lucide-react';
 
 type PortableBlock = Record<string, unknown> & { _type: string; _key?: string };
 type Span = { _type: 'span'; _key: string; text: string; marks: string[] };
@@ -13,7 +13,7 @@ function youtubeVideoId(value: string): string | null {
   try {
     const url = new URL(value);
     const host = url.hostname.toLowerCase().replace(/^www\./, '');
-    if (host === 'youtu.be') return url.pathname.split('/').filter(Boolean)[0] ?? null;
+    if (host === 'youtu.be') { const id = url.pathname.split('/').filter(Boolean)[0]; return id && /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null; }
     if (!['youtube.com', 'm.youtube.com', 'youtube-nocookie.com'].includes(host)) return null;
     const parts = url.pathname.split('/').filter(Boolean);
     const id = url.pathname === '/watch' ? url.searchParams.get('v') : ['embed', 'shorts', 'live'].includes(parts[0] ?? '') ? parts[1] : null;
@@ -302,7 +302,7 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
     if (block._type === 'divider') { insert('<hr data-editor-block="' + esc(JSON.stringify(block)) + '" contenteditable="false" draggable="true" class="editor-divider" aria-label="Article divider"><p><br></p>'); return; }
     insert(embeddedBlockHtml(block, esc(JSON.stringify(block))));
   }
-  function link() { const url = window.prompt('Enter link URL'); if (url) command('createLink', url); }
+  function link() { const url = window.prompt('Enter link URL'); if (!url) return; if (!/^(https?:\\/\\/|mailto:)/i.test(url.trim())) { setUploadError('Links must start with https://, http:// or mailto:.'); return; } setUploadError(''); command('createLink', url.trim()); }
   function tool(label: string, icon: React.ReactNode, action: () => void) {
     return <button key={label} type="button" title={label} aria-label={label} onMouseDown={(e) => e.preventDefault()} onClick={action} className="inline-flex h-9 w-9 items-center justify-center rounded text-charcoal/70 hover:bg-white hover:text-brown">{icon}</button>;
   }
@@ -335,12 +335,12 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
     <div role="toolbar" aria-label="Article formatting" className="flex flex-wrap items-center gap-1 border-b border-gold/15 bg-cream-dark/60 p-2">
       <select aria-label="Text style" defaultValue="P" onChange={(e) => command('formatBlock', e.target.value)} className="h-9 rounded border border-gold/20 bg-white px-2 text-sm"><option value="P">Paragraph</option><option value="H2">Heading 2</option><option value="H3">Heading 3</option><option value="H4">Heading 4</option><option value="BLOCKQUOTE">Quote</option></select>
       <select aria-label="Font family" defaultValue="" onChange={(e) => applyInlineStyle('fontFamily', e.target.value)} className="h-9 max-w-32 rounded border border-gold/20 bg-white px-2 text-sm"><option value="">Font</option><option>Georgia</option><option>Arial</option><option>Verdana</option><option>Tahoma</option><option>Times New Roman</option><option>Trebuchet MS</option><option>Palatino Linotype</option><option>Garamond</option><option>Courier New</option><option>Comic Sans MS</option><option>Impact</option><option>Noto Sans Ethiopic</option><option>Noto Serif Ethiopic</option><option>Abyssinica SIL</option><option>Roboto</option><option>Open Sans</option><option>Lato</option><option>Montserrat</option><option>Merriweather</option><option>Lora</option><option>Ubuntu</option><option>Source Sans 3</option><option>Playfair Display</option><option>Inter</option></select>
-      <label className="inline-flex h-9 items-center gap-1 rounded px-1 text-xs" title="Choose a preset or enter any size from 8 to 96 pixels"><input aria-label="Font size in pixels" type="number" min="8" max="96" step="1" list="blog-font-size-presets" value={customFontSize} onMouseDown={rememberSelection} onChange={e=>setCustomFontSize(e.target.value)} onBlur={()=>{const size=Number(customFontSize);if(customFontSize && Number.isInteger(size)&&size>=8&&size<=96)applyInlineStyle('fontSize',size+'px');}} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();const size=Number(customFontSize);if(customFontSize && Number.isInteger(size)&&size>=8&&size<=96)applyInlineStyle('fontSize',size+'px');(e.currentTarget as HTMLInputElement).blur();}}} className="h-8 w-16 rounded border border-gold/20 bg-white px-2 text-sm"/><datalist id="blog-font-size-presets">{[8,10,12,14,16,18,20,24,28,32,36,40,48,56,64,72,80,96].map(size=><option key={size} value={size}/>)}</datalist><span>px</span></label>
+      <label className="inline-flex h-9 items-center gap-1 rounded px-1 text-xs" title="Choose a preset or enter any size from 8 to 96 pixels"><input aria-label="Font size in pixels" type="number" min="8" max="96" step="1" list="blog-font-size-presets" value={customFontSize} onMouseDown={rememberSelection} onChange={e=>setCustomFontSize(e.target.value)} onBlur={()=>{const size=Number(customFontSize);if(customFontSize && Number.isInteger(size)&&size>=8&&size<=96)applyInlineStyle('fontSize',size+'px');}} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();(e.currentTarget as HTMLInputElement).blur();}}} className="h-8 w-16 rounded border border-gold/20 bg-white px-2 text-sm"/><datalist id="blog-font-size-presets">{[8,10,12,14,16,18,20,24,28,32,36,40,48,56,64,72,80,96].map(size=><option key={size} value={size}/>)}</datalist><span>px</span></label>
       <div className="inline-flex h-9 items-center gap-1 rounded px-1 text-xs" title="Text colour"><Palette size={15}/><input aria-label="Text colour" type="color" defaultValue="#111827" className="h-6 w-6" onMouseDown={rememberSelection} onChange={e=>applyInlineStyle('color',e.target.value)}/><button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyInlineStyle('color','')} className="rounded border border-gold/20 bg-white px-1.5 py-1">Default</button></div>
       <div title="Highlight colour" className="inline-flex h-9 items-center gap-1 rounded px-1 text-xs">Highlight <input aria-label="Highlight colour" type="color" defaultValue="#fff1a8" className="h-6 w-6" onMouseDown={rememberSelection} onChange={e=>applyInlineStyle('backgroundColor',e.target.value)}/><button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyInlineStyle('backgroundColor','')} className="rounded border border-gold/20 bg-white px-1.5 py-1">Default</button></div>
       {tool('Bold', <Bold size={16}/>, () => command('bold'))}{tool('Italic', <Italic size={16}/>, () => command('italic'))}{tool('Underline', <Underline size={16}/>, () => command('underline'))}{tool('Strikethrough', <Strikethrough size={16}/>, () => command('strikeThrough'))}
       {tool('Align left', <AlignLeft size={16}/>, () => command('justifyLeft'))}{tool('Center', <AlignCenter size={16}/>, () => command('justifyCenter'))}{tool('Align right', <AlignRight size={16}/>, () => command('justifyRight'))}
-      {tool('Bulleted list', <List size={16}/>, () => command('insertUnorderedList'))}{tool('Numbered list', <ListOrdered size={16}/>, () => command('insertOrderedList'))}{tool('Add link', <Link2 size={16}/>, link)}
+      {tool('Bulleted list', <List size={16}/>, () => command('insertUnorderedList'))}{tool('Numbered list', <ListOrdered size={16}/>, () => command('insertOrderedList'))}{tool('Add link', <Link2 size={16}/>, link)}{tool('Remove link', <Unlink size={16}/>, () => command('unlink'))}
       {tool('Undo', <Undo2 size={16}/>, () => command('undo'))}{tool('Redo', <Redo2 size={16}/>, () => command('redo'))}
     </div>
     <div className="flex flex-wrap gap-2 border-b border-gold/15 px-3 py-2">
