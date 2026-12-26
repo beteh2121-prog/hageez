@@ -29,7 +29,7 @@ type Props = {
   featuredImageCaption: string;
   content: unknown;
   author: Author | null;
-  category: string;
+  category: { name: string; slug: string } | null;
   tags: string[];
   publishedAt: string | null;
   isPublished: boolean;
@@ -139,7 +139,7 @@ export default function BlogPostPreview({
     publishedAt: publishedAt ?? '',
     tags,
     featured: false,
-    categories: category ? [{ _id: category, title: category, slug: category }] : [],
+    categories: category ? [{ _id: category.slug, title: category.name, slug: category.slug }] : [],
     author: author ? { _id: 'preview-author', name: author.name, image: author.image ?? null, bio: author.bio ?? null } : null,
     readingTime,
     seoTitle: null,
