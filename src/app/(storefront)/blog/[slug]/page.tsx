@@ -116,9 +116,26 @@ export default async function BlogPostPage({
   }
 
   let productCategories: import('@/types').Category[] = [];
+  let productImages: { merch?: string | null; books?: string | null; downloads?: string | null; ebooks?: string | null } = {};
   try {
-    const { getAllCategories } = await import('@/lib/supabase/catalog');
-    productCategories = await getAllCategories();
+    const [{ getCatalog }, { createStaticClient }] = await Promise.all([
+      import('@/lib/supabase/catalog'),
+      import('@/lib/supabase/static'),
+    ]);
+    const [catalog, { data: books }] = await Promise.all([
+      getCatalog(),
+      createStaticClient().from('kdp_books').select('cover_image_url').eq('is_published', true).order('sort_order', { ascending: true }).limit(1),
+    ]);
+    productCategories = catalog.categories;
+    const merch = catalog.items.find((item) => item.kind === 'merch' && item.merch.images?.[0]?.url);
+    const download = catalog.items.find((item) => item.kind === 'download' && item.download.kind !== 'ebook' && (item.download.preview_url || item.download.cover_path));
+    const ebook = catalog.items.find((item) => item.kind === 'download' && item.download.kind === 'ebook' && (item.download.preview_url || item.download.cover_path));
+    productImages = {
+      merch: merch?.kind === 'merch' ? merch.merch.images[0]?.url ?? null : null,
+      books: books?.[0]?.cover_image_url ?? null,
+      downloads: download?.kind === 'download' ? download.download.preview_url || download.download.cover_path : null,
+      ebooks: ebook?.kind === 'download' ? ebook.download.preview_url || ebook.download.cover_path : null,
+    };
   } catch (error) {
     console.error('[blog] promotional category lookup failed', error);
   }
@@ -150,7 +167,7 @@ export default async function BlogPostPage({
           <ArrowLeft className="h-4 w-4" /> Back to Blog
         </Link>
         <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[220px_minmax(0,760px)_260px] xl:justify-center xl:gap-8 2xl:gap-10">
-          <BlogProductAds categories={productCategories} />
+          <BlogProductAds categories={productCategories} images={productImages} />
           <BlogArticleContent post={post} blocks={blocks} components={components} />
           <BlogArticleSidebar posts={sidebarPosts} initialQuery={searchParams?.q ?? ''} />
         </div>
