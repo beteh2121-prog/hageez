@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Save, AlertCircle, Eye } from 'lucide-react';
 import Breadcrumb from '@/components/admin/Breadcrumb';
@@ -32,6 +32,8 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
   const [slug, setSlug] = useState('');
   const [excerpt, setExcerpt] = useState('');
   const [content, setContent] = useState<unknown[]>([]);
+  const contentRef = useRef<unknown[]>([]);
+  const [contentDirty, setContentDirty] = useState(false);
   const [seoTitle, setSeoTitle] = useState('');
   const [seoDescription, setSeoDescription] = useState('');
   const [status, setStatus] = useState('draft');
@@ -79,7 +81,10 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
         setTitle(post.title);
         setSlug(post.slug);
         setExcerpt(post.excerpt ?? '');
-        setContent(Array.isArray(post.content) ? post.content : []);
+        const loadedContent = Array.isArray(post.content) ? post.content : [];
+        contentRef.current = loadedContent;
+        setContent(loadedContent);
+        setContentDirty(false);
         setSeoTitle(post.seo_title ?? '');
         setSeoDescription(post.seo_description ?? '');
         setStatus(post.status);
@@ -100,11 +105,20 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
     if (!slugTouched) setSlug(slugify(title));
   }, [title, slugTouched]);
 
+  function handleContentChange(next: unknown[]) {
+    // Keep a synchronous copy so Save always serializes the latest editor DOM,
+    // even when the submit event follows an editor blur in the same interaction.
+    contentRef.current = next;
+    setContent(next);
+    setContentDirty(true);
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>, publish: boolean) {
     event.preventDefault();
     setSaving(true);
     setError('');
     setNotice('');
+    const latestContent = contentRef.current;
 
     const supabase = createClient();
     const { data: userData, error: userError } = await supabase.auth.getUser();
@@ -114,7 +128,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
       return;
     }
 
-    const imageMissingAlt = content.some((block) => {
+    const imageMissingAlt = latestContent.some((block) => {
       if (typeof block !== 'object' || block === null) return false;
       const item = block as Record<string, unknown>;
       return item._type === 'imageBlock' && typeof item.url === 'string' && !String(item.alt ?? '').trim();
@@ -130,7 +144,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
       title: title.trim(),
       slug: slugify(slug),
       excerpt: excerpt.trim() || null,
-      content,
+      content: latestContent,
       status: publish ? 'published' : status === 'published' ? 'published' : 'draft',
       published_at: publish ? now : status === 'published' ? publishedAt : null,
       seo_title: seoTitle.trim() || null,
@@ -219,7 +233,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
       }
     }
 
-    const uploadedImageBlocks = content.filter((block): block is Record<string, unknown> =>
+    const uploadedImageBlocks = latestContent.filter((block): block is Record<string, unknown> =>
       typeof block === 'object' && block !== null &&
       (block as Record<string, unknown>)._type === 'imageBlock' &&
       typeof (block as Record<string, unknown>).mediaId === 'string'
@@ -237,6 +251,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
     }
 
     setSaving(false);
+    setContentDirty(false);
     const nextStatus = publish ? 'published' : status === 'published' ? 'published' : 'draft';
     setStatus(nextStatus);
     if (publish) setPublishedAt(now);
@@ -340,7 +355,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
               <h2 className="font-serif text-lg text-brown">Article content</h2>
               <p className="mt-1 text-xs text-charcoal/45">Build the article from Portable Text blocks. Existing unsupported media blocks remain preserved.</p>
             </div>
-            <BlogContentEditor value={content} onChange={setContent} />
+            <BlogContentEditor value={content} onChange={handleContentChange} />
           </section>
         </div>
 
@@ -348,6 +363,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
           <section className="rounded-brand-md border border-gold/10 bg-white p-5 shadow-gold-sm">
             <h2 className="font-serif text-lg text-brown">Publish</h2>
             <p className="mt-2 text-xs text-charcoal/50">Current status: <strong className="capitalize">{status}</strong></p>
+            <p role="status" className="mt-1 text-xs text-charcoal/55">{contentDirty ? 'Unsaved editor changes' : 'All editor changes saved'}</p>
             <button type="submit" disabled={saving} className="btn-secondary mt-4 inline-flex w-full items-center justify-center gap-2 disabled:opacity-50">
               <Save className="h-4 w-4" /> {saving ? 'Saving…' : status === 'published' ? 'Preview changes' : 'Save draft'}
             </button>
