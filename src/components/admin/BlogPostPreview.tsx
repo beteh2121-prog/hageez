@@ -11,6 +11,9 @@ import type { KdpBook } from '@/types';
 type Props = {
   title: string;
   excerpt: string;
+  featuredImageUrl: string;
+  featuredImageAlt: string;
+  featuredImageCaption: string;
   content: unknown;
   author: string;
   category: string;
@@ -21,7 +24,7 @@ type Props = {
 };
 
 export default function BlogPostPreview({
-  title, excerpt, content, author, category, tags, onBack, onPublish, publishing,
+  title, excerpt, featuredImageUrl, featuredImageAlt, featuredImageCaption, content, author, category, tags, onBack, onPublish, publishing,
 }: Props) {
   const blocks = asPortableTextBlocks(content);
   const [bookMap, setBookMap] = useState<Record<string, KdpBook>>({});
@@ -70,6 +73,7 @@ export default function BlogPostPreview({
           {author && <span>by {author}</span>}
           <span>Preview · not published</span>
         </div>
+        {featuredImageUrl && <figure className="mt-8"><div className="overflow-hidden rounded-brand-md"><img src={featuredImageUrl} alt={featuredImageAlt || title} className="max-h-[560px] w-full object-cover" /></div>{featuredImageCaption && <figcaption className="mt-2 text-center text-sm text-charcoal/50">{featuredImageCaption}</figcaption>}</figure>}
         <div className="prose mt-10 max-w-none">
           {blocks.length ? <PortableText value={blocks} components={components} /> : <p className="text-charcoal/50">No article content yet.</p>}
         </div>
