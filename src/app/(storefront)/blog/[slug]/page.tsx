@@ -66,14 +66,14 @@ export default async function BlogPostPage({ params, searchParams }: { params: {
 
   let latestPosts: BlogPost[] = [];
   try {
-    latestPosts = (await getNativeBlogPosts()).filter((item) => item.slug !== post.slug).slice(0, 6);
+    latestPosts = (await getNativeBlogPosts()).filter((item) => item.slug !== post.slug);
   } catch {
     latestPosts = [];
   }
   const query = (searchParams?.q ?? '').trim().toLocaleLowerCase();
-  const matchingPosts = query
+  const matchingPosts = (query
     ? latestPosts.filter((item) => [item.title, item.excerpt ?? '', ...item.tags].join(' ').toLocaleLowerCase().includes(query))
-    : latestPosts;
+    : latestPosts).slice(0, 6);
   const asins = blocks
     .filter((block) => block._type === 'kdpBookEmbed' && typeof block.bookAsin === 'string')
     .map((block) => block.bookAsin as string);
