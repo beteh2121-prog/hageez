@@ -22,25 +22,33 @@ function youtubeVideoId(value: string): string | null {
     return id && /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
   } catch { return null; }
 }
+function blockLayoutStyle(block: PortableBlock) {
+  const width = /^(?:[1-9]|[1-9]\d|100)(?:\.\d+)?%$/.test(String(block.width)) ? String(block.width) : '100%';
+  const alignment = ['left','right','center'].includes(String(block.alignment)) ? String(block.alignment) : 'center';
+  const float = alignment === 'left' ? 'left' : alignment === 'right' ? 'right' : 'none';
+  const margin = alignment === 'left' ? '1rem 1rem 1rem 0' : alignment === 'right' ? '1rem 0 1rem 1rem' : '1.25rem auto';
+  return 'width:' + width + ';float:' + float + ';margin:' + margin + ';max-width:100%;';
+}
 function embeddedBlockHtml(block: PortableBlock, raw: string) {
   const type = block._type;
+  const layout = blockLayoutStyle(block);
   if (type === 'youtubeEmbed') {
     const id = youtubeVideoId(String(block.url ?? ''));
     const preview = id
       ? '<div class="editor-video-frame"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '" title="YouTube video preview" loading="lazy" allowfullscreen></iframe></div>'
       : '<p>Invalid YouTube URL</p>';
-    return '<div data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-embed editor-youtube">' + preview + '<strong>YouTube video</strong><p>' + esc(String(block.caption || block.url || '')) + '</p></div><p><br></p>';
+    return '<div data-editor-block="' + raw + '" contenteditable="false" draggable="true" style="' + layout + '" class="editor-embed editor-youtube">' + preview + '<strong>YouTube video</strong><p>' + esc(String(block.caption || block.url || '')) + '</p></div><p><br></p>';
   }
   if (type === 'calloutBox') {
-    return '<div data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-embed editor-callout"><strong>' + esc(String(block.title || 'Information callout')) + '</strong><p>' + esc(String(block.body ?? '')) + '</p></div><p><br></p>';
+    return '<div data-editor-block="' + raw + '" contenteditable="false" draggable="true" style="' + layout + '" class="editor-embed editor-callout"><strong>' + esc(String(block.title || 'Information callout')) + '</strong><p>' + esc(String(block.body ?? '')) + '</p></div><p><br></p>';
   }
   if (type === 'kdpBookEmbed') {
-    return '<div data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-embed editor-book"><strong>Book promotion</strong><p>ASIN: ' + esc(String(block.bookAsin ?? '')) + '</p></div><p><br></p>';
+    return '<div data-editor-block="' + raw + '" contenteditable="false" draggable="true" style="' + layout + '" class="editor-embed editor-book"><strong>Book promotion</strong><p>ASIN: ' + esc(String(block.bookAsin ?? '')) + '</p></div><p><br></p>';
   }
   if (type === 'audioEmbed') {
     const audioUrl = String((block.audioFile as { asset?: { url?: string } } | undefined)?.asset?.url ?? '');
     const player = /^https:\/\//i.test(audioUrl) ? '<audio controls preload="metadata" src="' + esc(audioUrl) + '"></audio>' : '';
-    return '<div data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-embed editor-audio"><strong>' + esc(String(block.title || 'Audio')) + '</strong><p>' + esc(String(block.description ?? '')) + '</p>' + player + '</div><p><br></p>';
+    return '<div data-editor-block="' + raw + '" contenteditable="false" draggable="true" style="' + layout + '" class="editor-embed editor-audio"><strong>' + esc(String(block.title || 'Audio')) + '</strong><p>' + esc(String(block.description ?? '')) + '</p>' + player + '</div><p><br></p>';
   }
   return '<div data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-embed"><strong>' + esc(type.replace(/([A-Z])/g, ' $1').replace(/Block$/, '').replace(/Embed$/, '')) + '</strong><p>Existing content block preserved.</p></div><p><br></p>';
 }
@@ -73,7 +81,7 @@ function htmlFor(blocks: PortableBlock[]) {
       return '<' + tag + (align ? ' style="text-align:' + align + '"' : '') + '>' + (children || '<br>') + '</' + tag + '>';
     }
     const raw = esc(JSON.stringify(block));
-    if (block._type === 'tableBlock') { const rows = Array.isArray(block.rows) ? block.rows as { cells?: string[]; isHeader?: boolean }[] : []; return '<table data-editor-block=\"' + raw + '\" data-editor-table=\"true\" draggable=\"true\" class=\"editor-table\"><tbody>' + rows.map((row) => '<tr>' + (Array.isArray(row.cells) ? row.cells : []).map((cell) => row.isHeader ? '<th contenteditable=\"true\">' + esc(String(cell)) + '</th>' : '<td contenteditable=\"true\">' + esc(String(cell)) + '</td>').join('') + '</tr>').join('') + '</tbody></table><p><br></p>'; }
+    if (block._type === 'tableBlock') { const rows = Array.isArray(block.rows) ? block.rows as { cells?: string[]; isHeader?: boolean }[] : []; return '<table data-editor-block=\"' + raw + '\" data-editor-table=\"true\" draggable=\"true\" class=\"editor-table\" style=\"' + blockLayoutStyle(block) + '\"><tbody>' + rows.map((row) => '<tr>' + (Array.isArray(row.cells) ? row.cells : []).map((cell) => row.isHeader ? '<th contenteditable=\"true\">' + esc(String(cell)) + '</th>' : '<td contenteditable=\"true\">' + esc(String(cell)) + '</td>').join('') + '</tr>').join('') + '</tbody></table><p><br></p>'; }
     if (block._type === 'imageBlock') { const width = /^(?:1\d|[2-9]\d|100)(?:\.\d+)?%$/.test(String(block.width)) ? String(block.width) : '100%'; const align = ['left','center','right'].includes(String(block.alignment)) ? String(block.alignment) : 'center'; const float = align === 'left' ? 'left' : align === 'right' ? 'right' : 'none'; const margin = align === 'left' ? '1.5rem 1rem 1.5rem 0' : align === 'right' ? '1.5rem 0 1.5rem 1rem' : '1.5rem auto'; return '<figure data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-image" style="width:' + width + ';text-align:' + align + ';float:' + float + ';margin:' + margin + ';"><img src="' + esc(String(block.url ?? '')) + '" alt="' + esc(String(block.alt ?? '')) + '"><figcaption>' + esc(String(block.caption ?? '')) + '</figcaption><span class="editor-image-resize" contenteditable="false" title="Drag to resize" aria-label="Drag to resize image"></span></figure><p><br></p>'; }
     if (block._type === 'divider') return '<hr data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-divider" aria-label="Article divider"><p><br></p>';
     return embeddedBlockHtml(block, raw);
@@ -108,7 +116,7 @@ function portableFrom(root: HTMLElement): PortableBlock[] {
     const tag = node.tagName.toLowerCase();
     if (tag === 'table' && node.hasAttribute('data-editor-table')) { const savedTable = node.getAttribute('data-editor-block'); if (savedTable) { try { const block = JSON.parse(savedTable) as PortableBlock; block.rows = Array.from((node as HTMLTableElement).rows).map((row) => ({ cells: Array.from(row.cells).map((cell) => cell.textContent ?? ''), isHeader: row.querySelector('th') !== null })); result.push(block); } catch { /* malformed table metadata */ } } return; }
     if (tag === 'figure' && node.classList.contains('editor-image') && saved) { try { const block = JSON.parse(saved) as PortableBlock; const width = (node as HTMLElement).style.width; if (/^(?:1\d|[2-9]\d|100)(?:\.\d+)?%$/.test(width)) block.width = width; const align = (node as HTMLElement).style.textAlign; if (['left','center','right'].includes(align)) block.alignment = align; result.push(block); } catch { /* malformed image metadata */ } return; }
-    if (saved) { try { result.push(JSON.parse(saved) as PortableBlock); } catch { /* malformed editor metadata */ } return; }
+    if (saved) { try { const block = JSON.parse(saved) as PortableBlock; const width = node.style.width; const alignment = node.style.float === 'left' ? 'left' : node.style.float === 'right' ? 'right' : 'center'; if (/^(?:[1-9]|[1-9]\\d|100)(?:\\.\\d+)?%$/.test(width)) block.width = width; if (['left','right','center'].includes(alignment)) block.alignment = alignment; result.push(block); } catch { /* malformed editor metadata */ } return; }
     if (tag === 'ul' || tag === 'ol') {
       Array.from(node.children).forEach((li) => { const markDefs: Record<string, unknown>[] = []; result.push({ _type: 'block', _key: key('block'), style: 'normal', listItem: tag === 'ul' ? 'bullet' : 'number', markDefs, children: spans(li, [], markDefs) }); });
       return;
@@ -158,8 +166,23 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
   function endImageResize() { if (!imageResize.current) return; imageResize.current = null; sync(); }
   function deleteSelected() { if (!selectedItem?.isConnected) return; const next = selectedItem.nextElementSibling; selectedItem.remove(); if (next?.tagName.toLowerCase() === 'p' && !next.textContent?.trim() && next.innerHTML === '<br>') next.remove(); selectItem(null); sync(); editor.current?.focus(); }
   function moveSelected(direction: -1 | 1) { if (!selectedItem?.isConnected) return; const sibling = direction < 0 ? selectedItem.previousElementSibling : selectedItem.nextElementSibling; if (!sibling) return; if (direction < 0) selectedItem.parentElement?.insertBefore(selectedItem, sibling); else selectedItem.parentElement?.insertBefore(sibling, selectedItem); sync(); }
-  function resizeSelectedImage(width: '25%' | '33%' | '50%' | '66%' | '75%' | '100%') { if (!selectedItem?.classList.contains('editor-image')) return; selectedItem.style.width = width; const block = selectedItem.getAttribute('data-editor-block'); if (block) { try { const data = JSON.parse(block) as PortableBlock; data.width = width; selectedItem.setAttribute('data-editor-block', JSON.stringify(data)); } catch { /* keep visual change */ } } sync(); }
-  function alignSelectedImage(alignment: 'left' | 'center' | 'right') { if (!selectedItem?.classList.contains('editor-image')) return; selectedItem.style.textAlign = alignment; selectedItem.style.float = alignment === 'left' ? 'left' : alignment === 'right' ? 'right' : 'none'; selectedItem.style.margin = alignment === 'left' ? '1.5rem 1rem 1.5rem 0' : alignment === 'right' ? '1.5rem 0 1.5rem 1rem' : '1.5rem auto'; const block = selectedItem.getAttribute('data-editor-block'); if (block) { try { const data = JSON.parse(block) as PortableBlock; data.alignment = alignment; selectedItem.setAttribute('data-editor-block', JSON.stringify(data)); } catch { /* keep visual change */ } } sync(); }
+  function updateSelectedBlockLayout(width?: '25%' | '33%' | '50%' | '66%' | '75%' | '100%', alignment?: 'left' | 'center' | 'right') {
+    if (!selectedItem?.hasAttribute('data-editor-block') || selectedItem.classList.contains('editor-divider')) return;
+    const raw = selectedItem.getAttribute('data-editor-block');
+    if (!raw) return;
+    try {
+      const block = JSON.parse(raw) as PortableBlock;
+      if (width) { block.width = width; selectedItem.style.width = width; }
+      if (alignment) block.alignment = alignment;
+      const nextAlignment = alignment ?? String(block.alignment ?? 'center');
+      selectedItem.style.float = nextAlignment === 'left' ? 'left' : nextAlignment === 'right' ? 'right' : 'none';
+      selectedItem.style.margin = nextAlignment === 'left' ? '1rem 1rem 1rem 0' : nextAlignment === 'right' ? '1rem 0 1rem 1rem' : '1.25rem auto';
+      selectedItem.style.maxWidth = '100%';
+      if (selectedItem.classList.contains('editor-image')) selectedItem.style.textAlign = nextAlignment;
+      selectedItem.setAttribute('data-editor-block', JSON.stringify(block));
+      sync();
+    } catch { /* keep the visual selection unchanged if metadata is invalid */ }
+  }
   function editTable(action: 'row' | 'column' | 'remove-row' | 'remove-column') { if (!tableSelected) return; const rows = Array.from(tableSelected.rows); if (action === 'row') { const row = tableSelected.insertRow(); for (let i=0;i<(rows[0]?.cells.length ?? 2);i++) { const cell=row.insertCell(); cell.contentEditable='true'; cell.textContent='New cell'; } } else if (action === 'column') rows.forEach(row => { const cell=row.insertCell(); cell.contentEditable='true'; cell.textContent='New cell'; }); else if (action === 'remove-row' && rows.length>1) rows[rows.length-1]?.remove(); else if (action === 'remove-column' && (rows[0]?.cells.length ?? 0)>1) rows.forEach(row=>row.deleteCell(row.cells.length-1)); sync(); }
   function applyInlineStyle(property: 'color' | 'backgroundColor' | 'fontFamily' | 'fontSize', value: string) {
     if (!restoreSelection()) return false;
@@ -425,7 +448,7 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
       <button type="button" onClick={() => embed('tableBlock')} className="btn-secondary inline-flex items-center gap-1 text-xs"><Table2 size={14}/> Table</button>
       <button type="button" onClick={() => command('removeFormat')} className="btn-secondary inline-flex items-center gap-1 text-xs"><Type size={14}/> Clear formatting</button>
     </div>
-    {(selectedItem || tableSelected) && <div className="flex flex-wrap items-center gap-2 border-b border-amber-200 bg-amber-50 px-3 py-2 text-xs"><GripVertical size={15}/><strong>{tableSelected ? 'Table selected' : selectedItem?.classList.contains('editor-image') ? 'Image selected' : 'Content item selected'}</strong>{selectedItem?.classList.contains('editor-image') && <><span className="text-charcoal/60">Image width</span>{(['25%','33%','50%','66%','75%','100%'] as const).map(width=><button key={width} type="button" onClick={()=>resizeSelectedImage(width)} className="rounded border bg-white px-2 py-1">{width}</button>)}<span className="text-charcoal/60">Align</span>{(['left','center','right'] as const).map(align=><button key={align} type="button" onClick={()=>alignSelectedImage(align)} className="rounded border bg-white px-2 py-1 capitalize">{align}</button>)}</>}{tableSelected && <><button type="button" onClick={()=>editTable('row')} className="rounded border bg-white px-2 py-1"><Plus size={12} className="inline"/> Row</button><button type="button" onClick={()=>editTable('column')} className="rounded border bg-white px-2 py-1"><Plus size={12} className="inline"/> Column</button><button type="button" onClick={()=>editTable('remove-row')} className="rounded border bg-white px-2 py-1">Remove last row</button><button type="button" onClick={()=>editTable('remove-column')} className="rounded border bg-white px-2 py-1">Remove last column</button></>}<button type="button" onClick={()=>moveSelected(-1)} className="rounded border bg-white px-2 py-1"><ArrowUp size={12} className="inline"/> Move up</button><button type="button" onClick={()=>moveSelected(1)} className="rounded border bg-white px-2 py-1"><ArrowDown size={12} className="inline"/> Move down</button><button type="button" onClick={deleteSelected} className="rounded border border-red-200 bg-white px-2 py-1 text-red-700"><Trash2 size={12} className="inline"/> Delete selected</button><button type="button" onClick={()=>selectItem(null)} className="ml-auto rounded border bg-white px-2 py-1">Deselect</button></div>}
+    {(selectedItem || tableSelected) && <div className="flex flex-wrap items-center gap-2 border-b border-amber-200 bg-amber-50 px-3 py-2 text-xs"><GripVertical size={15}/><strong>{tableSelected ? 'Table selected' : selectedItem?.classList.contains('editor-image') ? 'Image selected' : 'Content item selected'}</strong>{selectedItem && !selectedItem.classList.contains('editor-divider') && <><span className="text-charcoal/60">Block width</span>{(['25%','33%','50%','66%','75%','100%'] as const).map(width=><button key={width} type="button" onClick={()=>updateSelectedBlockLayout(width)} className="rounded border bg-white px-2 py-1">{width}</button>)}<span className="text-charcoal/60">Text wrap</span>{(['left','center','right'] as const).map(align=><button key={align} type="button" onClick={()=>updateSelectedBlockLayout(undefined,align)} className="rounded border bg-white px-2 py-1 capitalize">{align}</button>)}</>}{tableSelected && <><button type="button" onClick={()=>editTable('row')} className="rounded border bg-white px-2 py-1"><Plus size={12} className="inline"/> Row</button><button type="button" onClick={()=>editTable('column')} className="rounded border bg-white px-2 py-1"><Plus size={12} className="inline"/> Column</button><button type="button" onClick={()=>editTable('remove-row')} className="rounded border bg-white px-2 py-1">Remove last row</button><button type="button" onClick={()=>editTable('remove-column')} className="rounded border bg-white px-2 py-1">Remove last column</button></>}<button type="button" onClick={()=>moveSelected(-1)} className="rounded border bg-white px-2 py-1"><ArrowUp size={12} className="inline"/> Move up</button><button type="button" onClick={()=>moveSelected(1)} className="rounded border bg-white px-2 py-1"><ArrowDown size={12} className="inline"/> Move down</button><button type="button" onClick={deleteSelected} className="rounded border border-red-200 bg-white px-2 py-1 text-red-700"><Trash2 size={12} className="inline"/> Delete selected</button><button type="button" onClick={()=>selectItem(null)} className="ml-auto rounded border bg-white px-2 py-1">Deselect</button></div>}
     {uploadError && <p role="alert" className="border-b border-red-100 bg-red-50 p-3 text-xs text-red-700">{uploadError}</p>}
     <div ref={editor} contentEditable suppressContentEditableWarning role="textbox" aria-label="Article body" aria-multiline="true" onInput={sync} onMouseUp={rememberSelection} onKeyUp={rememberSelection}
       onClick={(event)=>{const target=event.target as HTMLElement;const item=target.closest('[data-editor-block]') as HTMLElement|null;selectItem(item);if(target===editor.current||(item&&item.tagName.toLowerCase()!=='table'&&target.closest('[contenteditable="false"]'))){placeCaretAtPoint(event,item);return;}rememberSelection();}}
@@ -475,7 +498,7 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
       .blog-rich-editor :global(.editor-image.editor-item-selected) { outline:2px solid #c49a43; outline-offset:2px; }
       .blog-rich-editor :global(.editor-image) { cursor:grab; }
       .blog-rich-editor :global(.editor-image:active) { cursor:grabbing; }
-      .blog-rich-editor :global(.editor-embed) { border: 1px dashed #c49a43; background: #faf6ed; padding: .9rem; margin: 1rem 0; color: #765a2b; border-radius: .4rem; cursor:grab; }
+      .blog-rich-editor :global(.editor-embed) { display:block; box-sizing:border-box; border: 1px dashed #c49a43; background: #faf6ed; padding: .9rem; color: #765a2b; border-radius: .4rem; cursor:grab; }
       .blog-rich-editor :global(.editor-embed p) { margin:.35rem 0; }
       .blog-rich-editor :global(.editor-video-frame) { position:relative; width:100%; aspect-ratio:16/9; margin-bottom:.65rem; background:#1f2937; }
       .blog-rich-editor :global(.editor-video-frame iframe) { position:absolute; inset:0; width:100%; height:100%; border:0; }
@@ -483,7 +506,7 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
       .blog-rich-editor :global(.editor-divider) { display:block; width:100%; height:0; border:0; border-top:2px solid #c49a43; margin:2rem 0; padding:0; cursor:grab; }
       .blog-rich-editor :global(.editor-divider.editor-item-selected) { outline:2px solid #c49a43; outline-offset:5px; }
       .blog-rich-editor :global(.editor-image) { cursor:grab; }
-      .blog-rich-editor :global(.editor-table) { width:100%; border-collapse:collapse; margin:1.25rem 0; table-layout:fixed; }
+      .blog-rich-editor :global(.editor-table) { box-sizing:border-box; border-collapse:collapse; table-layout:fixed; max-width:100%; }
       .blog-rich-editor :global(.editor-table td), .blog-rich-editor :global(.editor-table th) { border:1px solid #c9b991; min-width:80px; padding:.65rem; text-align:left; vertical-align:top; overflow-wrap:anywhere; }
       .blog-rich-editor :global(.editor-table th) { background:#553b2b; color:white; font-weight:700; }
       .blog-rich-editor :global(.editor-table td:focus), .blog-rich-editor :global(.editor-table th:focus) { outline:2px solid #c49a43; outline-offset:-2px; }
