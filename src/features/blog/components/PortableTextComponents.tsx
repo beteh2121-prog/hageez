@@ -14,6 +14,7 @@ interface ImageBlockValue {
   alt?: string;
   caption?: string;
   size?: 'small' | 'medium' | 'full';
+  width?: string;
   alignment?: 'left' | 'center' | 'right';
 }
 
@@ -86,12 +87,19 @@ const CALLOUT_STYLES: Record<CalloutBoxValue['type'], string> = {
   tip: 'bg-green-50 border-green-400',
 };
 
-function extractYoutubeId(url: string): string | null {
-  const watchMatch = url.match(/youtube\.com\/watch\?v=([\w-]+)/);
-  if (watchMatch?.[1]) return watchMatch[1];
-  const shortMatch = url.match(/youtu\.be\/([\w-]+)/);
-  if (shortMatch?.[1]) return shortMatch[1];
-  return null;
+function extractYoutubeId(value: string): string | null {
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase().replace(/^www\\./, '');
+    if (host === 'youtu.be') {
+      const id = url.pathname.split('/').filter(Boolean)[0];
+      return id && /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+    }
+    if (!['youtube.com', 'm.youtube.com', 'youtube-nocookie.com'].includes(host)) return null;
+    const parts = url.pathname.split('/').filter(Boolean);
+    const id = url.pathname === '/watch' ? url.searchParams.get('v') : ['embed', 'shorts', 'live'].includes(parts[0] ?? '') ? parts[1] : null;
+    return id && /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+  } catch { return null; }
 }
 
 function extractBlockText(children: unknown): string {
@@ -180,6 +188,7 @@ export function createPortableTextComponents(bookMap: Record<string, KdpBook>): 
         if (!imageUrl) return null;
         return (
           <figure
+            style={{ width: value.width && /^(?:1\\d|[2-9]\\d|100)(?:\\.\\d+)?%$/.test(value.width) ? value.width : undefined, maxWidth: '100%' }}
             className={`${IMAGE_SIZE_CLASSES[value.size ?? 'full']} ${IMAGE_ALIGNMENT_CLASSES[value.alignment ?? 'center']} my-6`}
           >
             <Image
@@ -266,14 +275,14 @@ export function createPortableTextComponents(bookMap: Record<string, KdpBook>): 
                   key={rowIndex}
                   className={row.isHeader ? 'bg-brown text-cream' : rowIndex % 2 === 0 ? 'bg-gray-50' : ''}
                 >
-                  {row.cells.map((cell, cellIndex) => (
-                    <td
-                      key={cellIndex}
-                      className={`border border-gray-200 px-3 py-2 ${row.isHeader ? 'font-bold' : ''}`}
-                    >
-                      {cell}
-                    </td>
-                  ))}
+                  {row.cells.map((cell, cellIndex) => {
+                    const Cell = row.isHeader ? 'th' : 'td';
+                    return (
+                      <Cell key={cellIndex} scope={row.isHeader ? 'col' : undefined} className={`border border-gray-200 px-3 py-2 ${row.isHeader ? 'font-bold' : ''}`}>
+                        {cell}
+                      </Cell>
+                    );
+                  })}
                 </tr>
               ))}
             </tbody>
