@@ -1,211 +1,139 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import Image from 'next/image';
-import { ArrowDown, ArrowUp, Bold, ImagePlus, Italic, Plus, Quote, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { AlignCenter, AlignLeft, AlignRight, Bold, ImagePlus, Italic, Link2, List, ListOrdered, Redo2, Strikethrough, Underline, Undo2, Video, Minus, Info, BookOpen, Table2, Type } from 'lucide-react';
 
-type Span = { _type: 'span'; _key: string; text: string; marks: string[] };
-type TextBlock = {
-  _type: 'block'; _key: string; style?: string; listItem?: 'bullet' | 'number';
-  markDefs?: unknown[]; children: Span[]; [key: string]: unknown;
-};
 type PortableBlock = Record<string, unknown> & { _type: string; _key?: string };
-
-function key(prefix: string) {
-  return prefix + '-' + Math.random().toString(36).slice(2, 10);
+type Span = { _type: 'span'; _key: string; text: string; marks: string[] };
+const key = (prefix: string) => prefix + '-' + Math.random().toString(36).slice(2, 10);
+function esc(value: string) { return value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c); }
+function htmlFor(blocks: PortableBlock[]) {
+  return blocks.map((block) => {
+    if (block._type === 'block') {
+      const children = Array.isArray(block.children) ? block.children.map((raw) => {
+        const span = raw as Record<string, unknown>;
+        let text = esc(String(span.text ?? ''));
+        const marks = Array.isArray(span.marks) ? span.marks : [];
+        if (marks.includes('strong')) text = '<strong>' + text + '</strong>';
+        if (marks.includes('em')) text = '<em>' + text + '</em>';
+        if (marks.includes('underline')) text = '<u>' + text + '</u>';
+        if (marks.includes('strike-through')) text = '<s>' + text + '</s>';
+        return text;
+      }).join('') : '';
+      const style = String(block.style ?? 'normal');
+      const tag = style === 'h2' || style === 'h3' || style === 'h4' || style === 'blockquote' ? style : 'p';
+      if (block.listItem === 'bullet' || block.listItem === 'number') return '<' + (block.listItem === 'bullet' ? 'ul' : 'ol') + '><li>' + children + '</li></' + (block.listItem === 'bullet' ? 'ul' : 'ol') + '>';
+      return '<' + tag + '>' + (children || '<br>') + '</' + tag + '>';
+    }
+    const raw = esc(JSON.stringify(block));
+    if (block._type === 'imageBlock') return '<figure data-editor-block="' + raw + '" contenteditable="false" class="editor-image"><img src="' + esc(String(block.url ?? '')) + '" alt="' + esc(String(block.alt ?? '')) + '"><figcaption>' + esc(String(block.caption ?? '')) + '</figcaption></figure><p><br></p>';
+    return '<div data-editor-block="' + raw + '" contenteditable="false" class="editor-embed">▧ ' + esc(block._type) + ' · embedded content preserved</div><p><br></p>';
+  }).join('') || '<p><br></p>';
 }
-
-function makeTextBlock(style = 'normal'): TextBlock {
-  return { _type: 'block', _key: key('block'), style, markDefs: [], children: [{ _type: 'span', _key: key('span'), text: '', marks: [] }] };
+function portableFrom(root: HTMLElement): PortableBlock[] {
+  const result: PortableBlock[] = [];
+  function spans(node: Node, marks: string[] = []): Span[] {
+    if (node.nodeType === Node.TEXT_NODE) return node.textContent ? [{ _type: 'span', _key: key('span'), text: node.textContent, marks }] : [];
+    if (!(node instanceof HTMLElement) || node.hasAttribute('data-editor-block')) return [];
+    const tag = node.tagName.toLowerCase();
+    const next = marks.slice();
+    if (tag === 'b' || tag === 'strong') next.push('strong');
+    if (tag === 'i' || tag === 'em') next.push('em');
+    if (tag === 'u') next.push('underline');
+    if (tag === 's' || tag === 'strike') next.push('strike-through');
+    return Array.from(node.childNodes).flatMap((child) => spans(child, next));
+  }
+  function visit(node: Node) {
+    if (!(node instanceof HTMLElement)) return;
+    const saved = node.getAttribute('data-editor-block');
+    if (saved) { try { result.push(JSON.parse(saved) as PortableBlock); } catch { /* malformed editor metadata */ } return; }
+    const tag = node.tagName.toLowerCase();
+    if (tag === 'ul' || tag === 'ol') {
+      Array.from(node.children).forEach((li) => result.push({ _type: 'block', _key: key('block'), style: 'normal', listItem: tag === 'ul' ? 'bullet' : 'number', markDefs: [], children: spans(li) }));
+      return;
+    }
+    if (['p', 'h2', 'h3', 'h4', 'blockquote'].includes(tag)) {
+      const children = spans(node);
+      if (children.length || tag !== 'p') result.push({ _type: 'block', _key: key('block'), style: tag === 'p' ? 'normal' : tag, markDefs: [], children: children.length ? children : [{ _type: 'span', _key: key('span'), text: '', marks: [] }] });
+      return;
+    }
+    Array.from(node.childNodes).forEach(visit);
+  }
+  Array.from(root.childNodes).forEach(visit);
+  return result;
 }
-
-function readText(block: PortableBlock) {
-  if (!Array.isArray(block.children)) return '';
-  return block.children.map((child) => {
-    if (typeof child === 'object' && child !== null && 'text' in child && typeof child.text === 'string') return child.text;
-    return '';
-  }).join('');
-}
-
-function updateText(block: PortableBlock, text: string): PortableBlock {
-  const first = Array.isArray(block.children) && typeof block.children[0] === 'object' && block.children[0] !== null
-    ? block.children[0] as Record<string, unknown> : {};
-  return { ...block, children: [{ _type: 'span', _key: typeof first._key === 'string' ? first._key : key('span'), text, marks: Array.isArray(first.marks) ? first.marks : [] }] };
-}
-
-function toggleMark(block: PortableBlock, mark: string): PortableBlock {
-  const spans = Array.isArray(block.children) ? block.children : [];
-  return { ...block, children: spans.map((child) => {
-    if (typeof child !== 'object' || child === null) return child;
-    const span = child as Record<string, unknown>;
-    const marks = Array.isArray(span.marks) ? span.marks.filter((item): item is string => typeof item === 'string') : [];
-    return { ...span, marks: marks.includes(mark) ? marks.filter((item) => item !== mark) : [...marks, mark] };
-  }) };
-}
-
 export default function BlogContentEditor({ value, onChange }: { value: unknown; onChange: (value: PortableBlock[]) => void }) {
+  const editor = useRef<HTMLDivElement>(null);
+  const initialized = useRef(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
-  const blocks = useMemo(() => Array.isArray(value) ? value.filter((item): item is PortableBlock => typeof item === 'object' && item !== null && typeof (item as { _type?: unknown })._type === 'string') : [], [value]);
-
+  const blocks = Array.isArray(value) ? value.filter((x): x is PortableBlock => !!x && typeof x === 'object' && typeof (x as { _type?: unknown })._type === 'string') : [];
+  useEffect(() => {
+    if (editor.current && !initialized.current) { editor.current.innerHTML = htmlFor(blocks); initialized.current = true; }
+  }, [blocks]);
+  function sync() { if (editor.current) onChange(portableFrom(editor.current)); }
+  function command(name: string, val?: string) { editor.current?.focus(); document.execCommand(name, false, val); sync(); }
+  function insert(html: string) { editor.current?.focus(); document.execCommand('insertHTML', false, html); sync(); }
   async function uploadImage(file?: File) {
     if (!file) return;
     setUploadError('');
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'];
-    if (!allowedTypes.includes(file.type)) {
-      setUploadError('Choose a JPEG, PNG, WebP, GIF, or AVIF image.');
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setUploadError('Images must be 5 MB or smaller.');
-      return;
-    }
+    if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'].includes(file.type)) { setUploadError('Choose a JPEG, PNG, WebP, GIF, or AVIF image.'); return; }
+    if (file.size > 5 * 1024 * 1024) { setUploadError('Images must be 5 MB or smaller.'); return; }
     setUploading(true);
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-      const response = await fetch('/api/admin/blog/media', {
-        method: 'POST',
-        body: formData,
-        credentials: 'same-origin',
-      });
-      const result = await response.json() as { id?: string; url?: string; error?: string };
-      if (!response.ok || !result.id || !result.url) {
-        setUploadError(result.error ?? 'Image upload failed. Please try again.');
-        return;
-      }
-      add({
-        _type: 'imageBlock',
-        _key: key('image'),
-        mediaId: result.id,
-        url: result.url,
-        alt: '',
-        caption: '',
-        size: 'full',
-        alignment: 'center',
-      });
-    } catch {
-      setUploadError('Image upload failed because the server could not be reached.');
-    } finally {
-      setUploading(false);
-    }
+      const data = new FormData(); data.append('file', file);
+      const response = await fetch('/api/admin/blog/media', { method: 'POST', body: data, credentials: 'same-origin' });
+      const uploaded = await response.json() as { id?: string; url?: string; error?: string };
+      if (!response.ok || !uploaded.id || !uploaded.url) { setUploadError(uploaded.error ?? 'Image upload failed.'); return; }
+      const block: PortableBlock = { _type: 'imageBlock', _key: key('image'), mediaId: uploaded.id, url: uploaded.url, alt: '', caption: '', size: 'full', alignment: 'center' };
+      insert('<figure data-editor-block="' + esc(JSON.stringify(block)) + '" contenteditable="false" class="editor-image"><img src="' + esc(uploaded.url) + '" alt=""><figcaption>Image caption</figcaption></figure><p><br></p>');
+    } catch { setUploadError('Image upload failed because the server could not be reached.'); }
+    finally { setUploading(false); }
   }
-
-  function patch(index: number, changes: Record<string, unknown>) {
-    onChange(blocks.map((block, i) => i === index ? { ...block, ...changes } : block));
+  function embed(type: string) {
+    let block: PortableBlock;
+    if (type === 'youtubeEmbed') { const url = window.prompt('Paste the YouTube URL'); if (!url) return; block = { _type: type, _key: key('youtube'), url, caption: '' }; }
+    else if (type === 'calloutBox') { const body = window.prompt('Callout text'); if (!body) return; block = { _type: type, _key: key('callout'), type: 'info', title: '', body }; }
+    else if (type === 'kdpBookEmbed') { const asin = window.prompt('Enter the 10-character book ASIN'); if (!asin) return; block = { _type: type, _key: key('book'), bookAsin: asin.trim().toUpperCase().slice(0, 10) }; }
+    else if (type === 'tableBlock') block = { _type: type, _key: key('table'), caption: '', rows: [{ cells: ['Heading 1', 'Heading 2'], isHeader: true }, { cells: ['Cell 1', 'Cell 2'], isHeader: false }] };
+    else block = { _type: 'divider', _key: key('divider'), style: 'gold' };
+    insert('<div data-editor-block="' + esc(JSON.stringify(block)) + '" contenteditable="false" class="editor-embed">▧ ' + esc(type) + ' · embedded content</div><p><br></p>');
   }
-  function patchText(index: number, text: string) {
-    onChange(blocks.map((block, i) => i === index ? updateText(block, text) : block));
+  function link() { const url = window.prompt('Enter link URL'); if (url) command('createLink', url); }
+  function tool(label: string, icon: React.ReactNode, action: () => void) {
+    return <button key={label} type="button" title={label} aria-label={label} onMouseDown={(e) => e.preventDefault()} onClick={action} className="inline-flex h-9 w-9 items-center justify-center rounded text-charcoal/70 hover:bg-white hover:text-brown">{icon}</button>;
   }
-  function add(block: PortableBlock) {
-    onChange([...blocks, block]);
-  }
-  function remove(index: number) {
-    onChange(blocks.filter((_, i) => i !== index));
-  }
-  function move(index: number, direction: -1 | 1) {
-    const target = index + direction;
-    if (target < 0 || target >= blocks.length) return;
-    const next = [...blocks];
-    const currentBlock = next[index];
-    const targetBlock = next[target];
-    if (!currentBlock || !targetBlock) return;
-    next[index] = targetBlock;
-    next[target] = currentBlock;
-    onChange(next);
-  }
-
-  return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap gap-2 rounded-brand border border-gold/15 bg-cream-dark/60 p-3">
-        <button type="button" onClick={() => add(makeTextBlock())} className="btn-secondary inline-flex items-center gap-1 text-xs"><Plus className="h-3 w-3" /> Paragraph</button>
-        <label className={`btn-secondary inline-flex cursor-pointer items-center gap-1 text-xs ${uploading ? 'pointer-events-none opacity-50' : ''}`}>
-          <ImagePlus className="h-3 w-3" /> {uploading ? 'Uploading…' : 'Add image'}
-          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" className="sr-only" disabled={uploading} onChange={(event) => { void uploadImage(event.target.files?.[0]); event.currentTarget.value = ''; }} />
-        </label>
-        <button type="button" onClick={() => add(makeTextBlock('h2'))} className="btn-secondary text-xs">Heading 2</button>
-        <button type="button" onClick={() => add(makeTextBlock('h3'))} className="btn-secondary text-xs">Heading 3</button>
-        <button type="button" onClick={() => add(makeTextBlock('blockquote'))} className="btn-secondary inline-flex items-center gap-1 text-xs"><Quote className="h-3 w-3" /> Quote</button>
-        <button type="button" onClick={() => add({ ...makeTextBlock(), listItem: 'bullet' })} className="btn-secondary text-xs">Bullet list</button>
-        <button type="button" onClick={() => add({ ...makeTextBlock(), listItem: 'number' })} className="btn-secondary text-xs">Numbered list</button>
-        <button type="button" onClick={() => add({ _type: 'youtubeEmbed', _key: key('youtube'), url: '', caption: '' })} className="btn-secondary text-xs">YouTube</button>
-        <button type="button" onClick={() => add({ _type: 'calloutBox', _key: key('callout'), type: 'info', title: '', body: '' })} className="btn-secondary text-xs">Callout</button>
-        <button type="button" onClick={() => add({ _type: 'divider', _key: key('divider'), style: 'gold' })} className="btn-secondary text-xs">Divider</button>
-        <button type="button" onClick={() => add({ _type: 'kdpBookEmbed', _key: key('book'), bookAsin: '' })} className="btn-secondary text-xs">Book embed</button>
-      </div>
-
-      {uploadError && <p role="alert" className="rounded-brand border border-red-200 bg-red-50 p-3 text-xs text-red-700">{uploadError}</p>}
-      {blocks.length === 0 && <p className="rounded-brand border border-dashed border-gold/30 p-8 text-center text-sm text-charcoal/50">Add a paragraph or content block to begin writing.</p>}
-
-      {blocks.map((block, index) => {
-        const isText = block._type === 'block';
-        const text = isText ? readText(block) : '';
-        const spans = Array.isArray(block.children) ? block.children : [];
-        const canEditText = spans.length <= 1 && (!Array.isArray(block.markDefs) || block.markDefs.length === 0);
-        const marks = spans.length && typeof spans[0] === 'object' && spans[0] !== null && 'marks' in spans[0] && Array.isArray(spans[0].marks) ? spans[0].marks as string[] : [];
-        return (
-          <section key={String(block._key ?? index)} className="rounded-brand border border-gold/15 bg-white p-3">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-charcoal/45">{isText ? (block.listItem ? block.listItem + ' list item' : String(block.style ?? 'paragraph')) : String(block._type)}</span>
-              <div className="flex items-center gap-1">
-                <button type="button" aria-label="Move block up" disabled={index === 0} onClick={() => move(index, -1)} className="rounded p-1 text-charcoal/50 hover:bg-cream disabled:opacity-25"><ArrowUp className="h-4 w-4" /></button>
-                <button type="button" aria-label="Move block down" disabled={index === blocks.length - 1} onClick={() => move(index, 1)} className="rounded p-1 text-charcoal/50 hover:bg-cream disabled:opacity-25"><ArrowDown className="h-4 w-4" /></button>
-                <button type="button" aria-label="Remove block" onClick={() => remove(index)} className="rounded p-1 text-red-500 hover:bg-red-50"><Trash2 className="h-4 w-4" /></button>
-              </div>
-            </div>
-            {isText ? (
-              <>
-                <div className="mb-2 flex flex-wrap items-center gap-2">
-                  <select aria-label="Text style" value={String(block.style ?? 'normal')} onChange={(event) => patch(index, { style: event.target.value })} className="rounded border border-gold/20 px-2 py-1 text-xs">
-                    <option value="normal">Paragraph</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option><option value="h4">Heading 4</option><option value="blockquote">Blockquote</option><option value="pullQuote">Pull quote</option><option value="caption">Caption</option>
-                  </select>
-                  <select aria-label="List style" value={String(block.listItem ?? '')} onChange={(event) => patch(index, { listItem: event.target.value || undefined })} className="rounded border border-gold/20 px-2 py-1 text-xs">
-                    <option value="">No list</option><option value="bullet">Bullet</option><option value="number">Numbered</option>
-                  </select>
-                  <button type="button" aria-label="Toggle bold" aria-pressed={marks.includes('strong')} onClick={() => patch(index, toggleMark(block, 'strong'))} className="rounded border border-gold/20 p-1.5 aria-pressed:bg-cream"><Bold className="h-4 w-4" /></button>
-                  <button type="button" aria-label="Toggle italic" aria-pressed={marks.includes('em')} onClick={() => patch(index, toggleMark(block, 'em'))} className="rounded border border-gold/20 p-1.5 aria-pressed:bg-cream"><Italic className="h-4 w-4" /></button>
-                </div>
-                {canEditText ? (
-                  <textarea value={text} onChange={(event) => patchText(index, event.target.value)} rows={Math.min(8, Math.max(2, Math.ceil(text.length / 90)))} className="w-full rounded border border-gold/15 p-3 text-sm leading-6 outline-none focus:border-gold" placeholder="Write this block…" />
-                ) : (
-                  <p className="rounded bg-amber-50 p-3 text-xs text-amber-800">This text contains multiple styled or linked spans. It is shown read-only here to avoid removing existing formatting. A full inline-format editor is planned next.</p>
-                )}
-              </>
-            ) : block._type === 'imageBlock' ? (
-              <div className="grid gap-2">
-                {typeof block.url === 'string' && <Image src={block.url} alt={String(block.alt ?? '')} width={1200} height={800} unoptimized className="max-h-64 w-auto rounded border border-gold/15 object-contain" />}
-                <input value={String(block.alt ?? '')} onChange={(event) => patch(index, { alt: event.target.value })} className="w-full rounded border border-gold/15 p-2 text-sm" placeholder="Alternative text (required before saving)" aria-label="Image alternative text" />
-                <input value={String(block.caption ?? '')} onChange={(event) => patch(index, { caption: event.target.value })} className="w-full rounded border border-gold/15 p-2 text-sm" placeholder="Image caption (optional)" aria-label="Image caption" />
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <select value={String(block.size ?? 'full')} onChange={(event) => patch(index, { size: event.target.value })} className="rounded border border-gold/15 p-2 text-sm" aria-label="Image size">
-                    <option value="small">Small</option><option value="medium">Medium</option><option value="full">Full width</option>
-                  </select>
-                  <select value={String(block.alignment ?? 'center')} onChange={(event) => patch(index, { alignment: event.target.value })} className="rounded border border-gold/15 p-2 text-sm" aria-label="Image alignment">
-                    <option value="left">Left</option><option value="center">Center</option><option value="right">Right</option>
-                  </select>
-                </div>
-              </div>
-            ) : block._type === 'youtubeEmbed' ? (
-              <div className="grid gap-2">
-                <input value={String(block.url ?? '')} onChange={(event) => patch(index, { url: event.target.value })} className="w-full rounded border border-gold/15 p-2 text-sm" placeholder="https://www.youtube.com/watch?v=…" />
-                <input value={String(block.caption ?? '')} onChange={(event) => patch(index, { caption: event.target.value })} className="w-full rounded border border-gold/15 p-2 text-sm" placeholder="Video caption (optional)" />
-              </div>
-            ) : block._type === 'calloutBox' ? (
-              <div className="grid gap-2">
-                <select value={String(block.type ?? 'info')} onChange={(event) => patch(index, { type: event.target.value })} className="rounded border border-gold/15 p-2 text-sm"><option value="info">Information</option><option value="warning">Warning</option><option value="quote">Quote</option><option value="tip">Tip</option></select>
-                <input value={String(block.title ?? '')} onChange={(event) => patch(index, { title: event.target.value })} className="rounded border border-gold/15 p-2 text-sm" placeholder="Callout title (optional)" />
-                <textarea value={String(block.body ?? '')} onChange={(event) => patch(index, { body: event.target.value })} rows={3} className="rounded border border-gold/15 p-2 text-sm" placeholder="Callout text" />
-              </div>
-            ) : block._type === 'kdpBookEmbed' ? (
-              <input value={String(block.bookAsin ?? '')} onChange={(event) => patch(index, { bookAsin: event.target.value.toUpperCase().slice(0, 10) })} className="w-full rounded border border-gold/15 p-2 text-sm" placeholder="10-character book ASIN" maxLength={10} />
-            ) : block._type === 'divider' ? (
-              <p className="py-2 text-sm text-charcoal/50">A decorative divider will appear in the article.</p>
-            ) : (
-              <p className="text-xs text-charcoal/50">This existing “{block._type}” block is preserved as-is. Editing its media fields will be available in the media-library stage.</p>
-            )}
-          </section>
-        );
-      })}
+  return <div className="overflow-hidden rounded-brand border border-gold/20 bg-white">
+    <div role="toolbar" aria-label="Article formatting" className="flex flex-wrap items-center gap-1 border-b border-gold/15 bg-cream-dark/60 p-2">
+      <select aria-label="Text style" defaultValue="P" onChange={(e) => command('formatBlock', e.target.value)} className="h-9 rounded border border-gold/20 bg-white px-2 text-sm"><option value="P">Paragraph</option><option value="H2">Heading 2</option><option value="H3">Heading 3</option><option value="H4">Heading 4</option><option value="BLOCKQUOTE">Quote</option></select>
+      {tool('Bold', <Bold size={16}/>, () => command('bold'))}{tool('Italic', <Italic size={16}/>, () => command('italic'))}{tool('Underline', <Underline size={16}/>, () => command('underline'))}{tool('Strikethrough', <Strikethrough size={16}/>, () => command('strikeThrough'))}
+      {tool('Align left', <AlignLeft size={16}/>, () => command('justifyLeft'))}{tool('Center', <AlignCenter size={16}/>, () => command('justifyCenter'))}{tool('Align right', <AlignRight size={16}/>, () => command('justifyRight'))}
+      {tool('Bulleted list', <List size={16}/>, () => command('insertUnorderedList'))}{tool('Numbered list', <ListOrdered size={16}/>, () => command('insertOrderedList'))}{tool('Add link', <Link2 size={16}/>, link)}
+      {tool('Undo', <Undo2 size={16}/>, () => command('undo'))}{tool('Redo', <Redo2 size={16}/>, () => command('redo'))}
     </div>
-  );
+    <div className="flex flex-wrap gap-2 border-b border-gold/15 px-3 py-2">
+      <label className={'btn-secondary inline-flex cursor-pointer items-center gap-1 text-xs ' + (uploading ? 'pointer-events-none opacity-50' : '')}><ImagePlus className="h-3.5 w-3.5"/>{uploading ? 'Uploading…' : 'Image'}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" className="sr-only" disabled={uploading} onChange={(e) => { void uploadImage(e.target.files?.[0]); e.currentTarget.value = ''; }}/></label>
+      <button type="button" onClick={() => embed('youtubeEmbed')} className="btn-secondary inline-flex items-center gap-1 text-xs"><Video size={14}/> YouTube</button>
+      <button type="button" onClick={() => embed('calloutBox')} className="btn-secondary inline-flex items-center gap-1 text-xs"><Info size={14}/> Callout</button>
+      <button type="button" onClick={() => embed('divider')} className="btn-secondary inline-flex items-center gap-1 text-xs"><Minus size={14}/> Divider</button>
+      <button type="button" onClick={() => embed('kdpBookEmbed')} className="btn-secondary inline-flex items-center gap-1 text-xs"><BookOpen size={14}/> Book</button>
+      <button type="button" onClick={() => embed('tableBlock')} className="btn-secondary inline-flex items-center gap-1 text-xs"><Table2 size={14}/> Table</button>
+      <button type="button" onClick={() => command('removeFormat')} className="btn-secondary inline-flex items-center gap-1 text-xs"><Type size={14}/> Clear formatting</button>
+    </div>
+    {uploadError && <p role="alert" className="border-b border-red-100 bg-red-50 p-3 text-xs text-red-700">{uploadError}</p>}
+    <div ref={editor} contentEditable suppressContentEditableWarning role="textbox" aria-label="Article body" aria-multiline="true" onInput={sync} onBlur={sync} data-placeholder="Start writing your article…" className="blog-rich-editor min-h-[520px] px-6 py-6 text-base leading-8 text-charcoal outline-none"/>
+    <div className="flex justify-between border-t border-gold/10 bg-cream/40 px-4 py-2 text-xs text-charcoal/45"><span>Click to write · Select text to format · Ctrl/Cmd + Z to undo</span><span>{blocks.length} content items</span></div>
+    <style jsx>{\`
+      .blog-rich-editor:empty:before { content: attr(data-placeholder); color: #9ca3af; pointer-events: none; }
+      .blog-rich-editor :global(h2) { font: 600 1.65rem/1.3 Georgia,serif; margin: 1.5rem 0 .6rem; color: #553b2b; }
+      .blog-rich-editor :global(h3) { font: 600 1.35rem/1.35 Georgia,serif; margin: 1.25rem 0 .5rem; color: #553b2b; }
+      .blog-rich-editor :global(p) { margin: .6rem 0; min-height: 1.5rem; }
+      .blog-rich-editor :global(blockquote) { border-left: 4px solid #c49a43; padding-left: 1rem; font-style: italic; }
+      .blog-rich-editor :global(ul) { list-style: disc; padding-left: 1.5rem; }
+      .blog-rich-editor :global(ol) { list-style: decimal; padding-left: 1.5rem; }
+      .blog-rich-editor :global(.editor-image) { margin: 1.25rem auto; max-width: 100%; border: 1px solid #eadfc9; padding: .75rem; text-align: center; }
+      .blog-rich-editor :global(.editor-image img) { display: block; max-height: 360px; max-width: 100%; margin: auto; object-fit: contain; }
+      .blog-rich-editor :global(.editor-embed) { border: 1px dashed #c49a43; background: #faf6ed; padding: .9rem; margin: 1rem 0; color: #765a2b; border-radius: .4rem; }
+    \`}</style>
+  </div>;
 }
