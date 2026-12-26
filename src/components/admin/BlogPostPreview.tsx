@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { PortableText } from '@portabletext/react';
 import { ArrowLeft, Eye, Send } from 'lucide-react';
 import { asPortableTextBlocks, getPortableTextReadingTime } from '@/lib/blog/portableText';
 import { createPortableTextComponents } from '@/features/blog/components/PortableTextComponents';
