@@ -79,14 +79,17 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
     setUploadError('');
     if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'].includes(file.type)) { setUploadError('Choose a JPEG, PNG, WebP, GIF, or AVIF image.'); return; }
     if (file.size > 5 * 1024 * 1024) { setUploadError('Images must be 5 MB or smaller.'); return; }
+    const alt = window.prompt('Describe this image for accessibility (required)');
+    if (!alt?.trim()) { setUploadError('Alternative text is required before inserting an image.'); return; }
+    const caption = window.prompt('Image caption (optional)') ?? '';
     setUploading(true);
     try {
       const data = new FormData(); data.append('file', file);
       const response = await fetch('/api/admin/blog/media', { method: 'POST', body: data, credentials: 'same-origin' });
       const uploaded = await response.json() as { id?: string; url?: string; error?: string };
       if (!response.ok || !uploaded.id || !uploaded.url) { setUploadError(uploaded.error ?? 'Image upload failed.'); return; }
-      const block: PortableBlock = { _type: 'imageBlock', _key: key('image'), mediaId: uploaded.id, url: uploaded.url, alt: '', caption: '', size: 'full', alignment: 'center' };
-      insert('<figure data-editor-block="' + esc(JSON.stringify(block)) + '" contenteditable="false" class="editor-image"><img src="' + esc(uploaded.url) + '" alt=""><figcaption>Image caption</figcaption></figure><p><br></p>');
+      const block: PortableBlock = { _type: 'imageBlock', _key: key('image'), mediaId: uploaded.id, url: uploaded.url, alt: alt.trim(), caption: caption.trim(), size: 'full', alignment: 'center' };
+      insert('<figure data-editor-block="' + esc(JSON.stringify(block)) + '" contenteditable="false" class="editor-image"><img src="' + esc(uploaded.url) + '" alt="' + esc(alt.trim()) + '"><figcaption>' + esc(caption.trim()) + '</figcaption></figure><p><br></p>');
     } catch { setUploadError('Image upload failed because the server could not be reached.'); }
     finally { setUploading(false); }
   }
