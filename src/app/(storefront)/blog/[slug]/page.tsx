@@ -3,46 +3,15 @@ import type { BlogPost, KdpBook } from '@/types';
 
 export const revalidate = 600;
 
-// Keep this route's initial module graph deliberately small. The storefront's
-// minimal routes work in Workers; the previous article route failed before its
-// static diagnostic branch could render. Load the CMS and renderer only after
-// the diagnostic branch, and load optional subtrees only when requested.
+// Keep metadata static while isolating the production Server Component failure.
+// Dynamic article metadata will be restored after the route's rendering path is
+// confirmed healthy.
+export const metadata: Metadata = {
+  title: 'Blog | Ethiopian Orthodox Heritage',
+};
+
 export async function generateStaticParams() {
   return [];
-}
-
-export async function generateMetadata({
-  params,
-  searchParams,
-}: {
-  params: { slug: string };
-  searchParams?: { __render?: string };
-}): Promise<Metadata> {
-  if (searchParams?.__render === 'static') {
-    return { title: 'Blog route diagnostic' };
-  }
-
-  const { getNativeBlogPostBySlug } = await import('@/lib/blog/native');
-  let post: BlogPost | null = null;
-  try {
-    post = await getNativeBlogPostBySlug(params.slug);
-  } catch (error) {
-    console.error('[blog] metadata lookup failed', error);
-  }
-  if (!post) return { title: 'Post not found' };
-
-  return {
-    title: post.seoTitle ?? post.title,
-    description: post.seoDescription ?? post.excerpt ?? undefined,
-    keywords: post.seoKeywords?.length ? post.seoKeywords : undefined,
-    alternates: post.canonicalUrl ? { canonical: post.canonicalUrl } : undefined,
-    robots: post.noIndex ? { index: false, follow: false } : undefined,
-    openGraph: {
-      title: post.seoTitle ?? post.title,
-      description: post.seoDescription ?? post.excerpt ?? undefined,
-      images: post.ogImage ? [post.ogImage] : post.coverImage ? [post.coverImage] : undefined,
-    },
-  };
 }
 
 function getBodyImageUrl(block: Record<string, unknown>): string | null {
@@ -57,7 +26,7 @@ export default async function BlogPostPage({
   params: { slug: string };
   searchParams?: { q?: string; __render?: string };
 }) {
-  // This must remain ahead of every blog, Supabase, and renderer import.
+  // This branch must render without loading any blog, Supabase, or UI modules.
   if (searchParams?.__render === 'static') {
     return <main><h1>Blog route diagnostic</h1><p>Static route render succeeded.</p></main>;
   }
@@ -78,7 +47,6 @@ export default async function BlogPostPage({
 
   const { asPortableTextBlocks } = await import('@/lib/blog/portableText');
   const allBlocks = asPortableTextBlocks(post.body);
-  // The featured image is rendered once as the article hero, never again in the body.
   const blocks = post.coverImage
     ? allBlocks.filter((block) => block._type !== 'imageBlock' || getBodyImageUrl(block as Record<string, unknown>) !== post.coverImage)
     : allBlocks;
@@ -93,11 +61,8 @@ export default async function BlogPostPage({
       const { createStaticClient } = await import('@/lib/supabase/static');
       const supabase = createStaticClient();
       const { data: books, error } = await supabase.from('kdp_books').select('*').in('asin', asins);
-      if (error) {
-        console.error('[blog] KDP embed lookup failed:', error.message);
-      } else {
-        bookMap = Object.fromEntries((books ?? []).map((book) => [book.asin, book as KdpBook]));
-      }
+      if (error) console.error('[blog] KDP embed lookup failed:', error.message);
+      else bookMap = Object.fromEntries((books ?? []).map((book) => [book.asin, book as KdpBook]));
     } catch (error) {
       console.error('[blog] KDP embed lookup threw:', error instanceof Error ? error.message : 'Unknown error');
       bookMap = {};
