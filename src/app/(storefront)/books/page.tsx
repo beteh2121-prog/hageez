@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
 import { createStaticClient } from '@/lib/supabase/static';
 import SectionHeader from '@/components/shared/SectionHeader';
+import ProductSidebar from '@/components/shared/ProductSidebar';
 import BooksBrowser from '@/features/books/components/BooksBrowser';
+import { publicCategories } from '@/lib/categories';
+import { getAllCategories } from '@/lib/supabase/catalog';
 import type { KdpBook } from '@/types';
 
 export const revalidate = 3600;
@@ -22,8 +25,9 @@ async function getBooks(): Promise<KdpBook[]> {
 }
 
 export default async function BooksPage() {
-  const books = await getBooks();
+  const [books, allCategories] = await Promise.all([getBooks(), getAllCategories()]);
   const categories = Array.from(new Set(books.flatMap((b) => b.categories))).sort();
+  const visibleCategories = publicCategories(allCategories);
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-16">
@@ -34,7 +38,12 @@ export default async function BooksPage() {
         className="mb-10"
       />
 
-      <BooksBrowser books={books} categories={categories} />
+      <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
+        <ProductSidebar categories={visibleCategories} />
+        <div className="min-w-0 flex-1">
+          <BooksBrowser books={books} categories={categories} />
+        </div>
+      </div>
 
       <p className="mt-12 text-center text-xs text-charcoal/35">
         As an Amazon Associate I earn from qualifying purchases.
