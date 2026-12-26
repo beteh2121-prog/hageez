@@ -9,6 +9,7 @@ import { createClient } from '@/lib/supabase/client';
 import BlogArticleSidebar, { type BlogSidebarPost } from '@/features/blog/components/BlogArticleSidebar';
 import type { BlogPost, KdpBook } from '@/types';
 import BlogArticleContent from '@/features/blog/components/BlogArticleContent';
+import BlogProductAds from '@/features/blog/components/BlogProductAds';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import ReadingProgress from '@/features/blog/components/ReadingProgress';
@@ -59,7 +60,8 @@ export default function BlogPostPreview({
     footer: FooterSettings;
     pages: SitePage[];
     sections: NavSection[];
-  }>({ site: DEFAULT_SITE, footer: DEFAULT_FOOTER, pages: [], sections: [] });
+    categories: Category[];
+  }>({ site: DEFAULT_SITE, footer: DEFAULT_FOOTER, pages: [], sections: [], categories: [] });
 
   // Load the same public site settings and navigation data used by the
   // storefront layout so the preview includes the real site chrome.
@@ -81,6 +83,7 @@ export default function BlogPostPreview({
         sections: childrenOf(publicCategories(categories), null)
           .filter((item) => !(CORE_SECTION_SLUGS as readonly string[]).includes(item.slug))
           .map((item) => ({ slug: item.slug, name: item.name })),
+        categories,
       });
     }).catch(() => {
       // Keep the public defaults if optional navigation/settings data is unavailable.
@@ -157,12 +160,13 @@ export default function BlogPostPreview({
       <Navbar siteSettings={siteShell.site} extraPages={siteShell.pages} extraSections={siteShell.sections} />
       <ReadingProgress />
       <main className="flex min-h-screen flex-col pt-16">
-        <article className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
+        <article className="mx-auto w-full max-w-[1440px] px-4 py-8 sm:px-6 lg:py-12">
           <Link href="/blog" className="mb-8 inline-flex items-center gap-1 text-sm text-charcoal/50 transition-colors hover:text-brown">
             <ArrowLeft className="h-4 w-4" /> Back to Blog
           </Link>
 
-          <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,760px)_260px] lg:justify-center xl:gap-12">
+          <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[220px_minmax(0,760px)_260px] xl:justify-center xl:gap-8 2xl:gap-10">
+            <BlogProductAds categories={siteShell.categories} />
             <BlogArticleContent post={previewPost} blocks={blocks} components={components} preview />
             <BlogArticleSidebar posts={latestPosts} preview />
           </div>
