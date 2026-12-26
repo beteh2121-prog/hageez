@@ -81,7 +81,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
     async function loadPost() {
       const supabase = createClient();
       const [authorResult, categoryResult, tagResult] = await Promise.all([
-        supabase.from('blog_authors').select('id,display_name').order('display_name'),
+        supabase.from('blog_authors').select('id,display_name,avatar_url,bio').order('display_name'),
         supabase.from('blog_categories').select('id,name').order('name'),
         supabase.from('blog_tags').select('id,name').order('name'),
       ]);
