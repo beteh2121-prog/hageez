@@ -1,9 +1,12 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { PortableText } from '@portabletext/react';
 import { ArrowLeft, Send, Eye } from 'lucide-react';
 import { asPortableTextBlocks } from '@/lib/blog/portableText';
 import { createPortableTextComponents } from '@/features/blog/components/PortableTextComponents';
+import { createClient } from '@/lib/supabase/client';
+import type { KdpBook } from '@/types';
 
 type Props = {
   title: string;
@@ -21,7 +24,23 @@ export default function BlogPostPreview({
   title, excerpt, content, author, category, tags, onBack, onPublish, publishing,
 }: Props) {
   const blocks = asPortableTextBlocks(content);
-  const components = createPortableTextComponents({});
+  const [bookMap, setBookMap] = useState<Record<string, KdpBook>>({});
+
+  useEffect(() => {
+    const previewBlocks = asPortableTextBlocks(content);
+    const asins = [...new Set(previewBlocks
+      .filter((block) => block._type === 'kdpBookEmbed' && typeof block.bookAsin === 'string')
+      .map((block) => String(block.bookAsin)))];
+    if (!asins.length) { setBookMap({}); return; }
+    let active = true;
+    const supabase = createClient();
+    void supabase.from('kdp_books').select('*').in('asin', asins).then(({ data }) => {
+      if (active) setBookMap(Object.fromEntries((data ?? []).map((book) => [book.asin, book as KdpBook])));
+    });
+    return () => { active = false; };
+  }, [content]);
+
+  const components = createPortableTextComponents(bookMap);
 
   return (
     <div>
@@ -43,7 +62,7 @@ export default function BlogPostPreview({
         </div>
       </div>
 
-      <article className="mx-auto max-w-6xl rounded-brand-md border border-gold/10 bg-white px-6 py-12 shadow-gold-sm">
+      <article className="mx-auto max-w-6xl px-6 py-12">
         {category && <span className="mb-4 inline-block rounded-full border border-gold/30 px-3 py-1 text-xs text-brown">{category}</span>}
         <h1 className="font-serif text-3xl font-bold leading-tight text-brown md:text-5xl">{title || 'Untitled article'}</h1>
         {excerpt && <p className="mt-4 max-w-3xl text-lg leading-relaxed text-charcoal/70">{excerpt}</p>}
