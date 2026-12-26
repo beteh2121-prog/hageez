@@ -29,7 +29,7 @@ function mapPost(row: NativePostRow): BlogPost {
   return {
     _id: row.id,
     title: row.title,
-    subtitle: null,
+    subtitle: row.excerpt,
     slug: row.slug,
     excerpt: row.excerpt,
     body: row.content,
