@@ -1,13 +1,48 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Trash2, ArrowUp, ArrowDown, Plus, GripVertical, Palette } from 'lucide-react';
-import { AlignCenter, AlignLeft, AlignRight, Bold, ImagePlus, Italic, Link2, List, ListOrdered, Redo2, Strikethrough, Underline, Undo2, Video, Minus, Info, BookOpen, Table2, Type } from 'lucide-react';
+import { Trash2, ArrowUp, ArrowDown, Plus, GripVertical, Palette, FolderOpen, Search, X } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, Bold, ImagePlus, Italic, Link2, Unlink, List, ListOrdered, Redo2, Strikethrough, Underline, Undo2, Video, Minus, Info, BookOpen, Table2, Type } from 'lucide-react';
 
 type PortableBlock = Record<string, unknown> & { _type: string; _key?: string };
 type Span = { _type: 'span'; _key: string; text: string; marks: string[] };
 const key = (prefix: string) => prefix + '-' + Math.random().toString(36).slice(2, 10);
 function esc(value: string) { return value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c); }
+
+function youtubeVideoId(value: string): string | null {
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase().replace(/^www\./, '');
+    if (host === 'youtu.be') { const id = url.pathname.split('/').filter(Boolean)[0]; return id && /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null; }
+    if (!['youtube.com', 'm.youtube.com', 'youtube-nocookie.com'].includes(host)) return null;
+    const parts = url.pathname.split('/').filter(Boolean);
+    const id = url.pathname === '/watch' ? url.searchParams.get('v') : ['embed', 'shorts', 'live'].includes(parts[0] ?? '') ? parts[1] : null;
+    return id && /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+  } catch { return null; }
+}
+function embeddedBlockHtml(block: PortableBlock, raw: string) {
+  const type = block._type;
+  if (type === 'youtubeEmbed') {
+    const id = youtubeVideoId(String(block.url ?? ''));
+    const preview = id
+      ? '<div class="editor-video-frame"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '" title="YouTube video preview" loading="lazy" allowfullscreen></iframe></div>'
+      : '<p>Invalid YouTube URL</p>';
+    return '<div data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-embed editor-youtube">' + preview + '<strong>YouTube video</strong><p>' + esc(String(block.caption || block.url || '')) + '</p></div><p><br></p>';
+  }
+  if (type === 'calloutBox') {
+    return '<div data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-embed editor-callout"><strong>' + esc(String(block.title || 'Information callout')) + '</strong><p>' + esc(String(block.body ?? '')) + '</p></div><p><br></p>';
+  }
+  if (type === 'kdpBookEmbed') {
+    return '<div data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-embed editor-book"><strong>Book promotion</strong><p>ASIN: ' + esc(String(block.bookAsin ?? '')) + '</p></div><p><br></p>';
+  }
+  if (type === 'audioEmbed') {
+    const audioUrl = String((block.audioFile as { asset?: { url?: string } } | undefined)?.asset?.url ?? '');
+    const player = /^https:\/\//i.test(audioUrl) ? '<audio controls preload="metadata" src="' + esc(audioUrl) + '"></audio>' : '';
+    return '<div data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-embed editor-audio"><strong>' + esc(String(block.title || 'Audio')) + '</strong><p>' + esc(String(block.description ?? '')) + '</p>' + player + '</div><p><br></p>';
+  }
+  return '<div data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-embed"><strong>' + esc(type.replace(/([A-Z])/g, ' $1').replace(/Block$/, '').replace(/Embed$/, '')) + '</strong><p>Existing content block preserved.</p></div><p><br></p>';
+}
+
 function htmlFor(blocks: PortableBlock[]) {
   return blocks.map((block) => {
     if (block._type === 'block') {
@@ -25,7 +60,7 @@ function htmlFor(blocks: PortableBlock[]) {
           const definition = markDefs.find((item) => item._key === mark && item._type === 'link');
           if (definition && typeof definition.url === 'string' && /^(https?:|mailto:)/i.test(definition.url)) text = '<a href=\"' + esc(definition.url) + '\" data-open-new-tab=\"' + String(definition.openInNewTab !== false) + '\" data-no-follow=\"' + String(Boolean(definition.noFollow)) + '\">' + text + '</a>';
           const textStyle = markDefs.find((item) => item._key === mark && item._type === 'textStyle');
-          if (textStyle) { const validColor = (v: unknown) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v); const validFont = (v: unknown) => typeof v === 'string' && ['Georgia','Arial','Verdana','Tahoma','Times New Roman','Trebuchet MS','Palatino Linotype','Garamond','Courier New','Comic Sans MS','Impact','Noto Sans Ethiopic','Noto Serif Ethiopic','Abyssinica SIL','Roboto','Open Sans','Lato','Montserrat','Merriweather','Lora','Ubuntu','Source Sans 3','Playfair Display','Inter'].includes(v); const validSize = (v: unknown) => typeof v === 'string' && /^(?:[8-9]|[1-8][0-9]|9[0-6])px$/.test(v); const css = [validColor(textStyle.color) && 'color:' + textStyle.color, validColor(textStyle.backgroundColor) && 'background-color:' + textStyle.backgroundColor, validFont(textStyle.fontFamily) && 'font-family:' + textStyle.fontFamily, validSize(textStyle.fontSize) && 'font-size:' + textStyle.fontSize].filter(Boolean).join(';'); if (css) text = '<span style=\"' + esc(css) + '\">' + text + '</span>'; }
+          if (textStyle) { const validColor = (v: unknown) => typeof v === 'string' && (/^#[0-9a-f]{6}$/i.test(v) || v === 'initial'); const validFont = (v: unknown) => typeof v === 'string' && ['Georgia','Arial','Verdana','Tahoma','Times New Roman','Trebuchet MS','Palatino Linotype','Garamond','Courier New','Comic Sans MS','Impact','Noto Sans Ethiopic','Noto Serif Ethiopic','Abyssinica SIL','Roboto','Open Sans','Lato','Montserrat','Merriweather','Lora','Ubuntu','Source Sans 3','Playfair Display','Inter'].includes(v); const validSize = (v: unknown) => typeof v === 'string' && /^(?:[8-9]|[1-8][0-9]|9[0-6])px$/.test(v); const css = [validColor(textStyle.color) && 'color:' + textStyle.color, (typeof textStyle.backgroundColor === 'string' && (/^#[0-9a-f]{6}$/i.test(textStyle.backgroundColor) || textStyle.backgroundColor === 'transparent')) && 'background-color:' + textStyle.backgroundColor, validFont(textStyle.fontFamily) && 'font-family:' + textStyle.fontFamily, validSize(textStyle.fontSize) && 'font-size:' + textStyle.fontSize].filter(Boolean).join(';'); if (css) text = '<span style=\"' + esc(css) + '\">' + text + '</span>'; }
         }
         return text;
       }).join('') : '';
@@ -39,7 +74,7 @@ function htmlFor(blocks: PortableBlock[]) {
     if (block._type === 'tableBlock') { const rows = Array.isArray(block.rows) ? block.rows as { cells?: string[]; isHeader?: boolean }[] : []; return '<table data-editor-block=\"' + raw + '\" data-editor-table=\"true\" draggable=\"true\" class=\"editor-table\"><tbody>' + rows.map((row) => '<tr>' + (Array.isArray(row.cells) ? row.cells : []).map((cell) => row.isHeader ? '<th contenteditable=\"true\">' + esc(String(cell)) + '</th>' : '<td contenteditable=\"true\">' + esc(String(cell)) + '</td>').join('') + '</tr>').join('') + '</tbody></table><p><br></p>'; }
     if (block._type === 'imageBlock') { const width = /^(?:1\d|[2-9]\d|100)(?:\.\d+)?%$/.test(String(block.width)) ? String(block.width) : '100%'; const align = ['left','center','right'].includes(String(block.alignment)) ? String(block.alignment) : 'center'; return '<figure data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-image" style="width:' + width + ';text-align:' + align + ';"><img src="' + esc(String(block.url ?? '')) + '" alt="' + esc(String(block.alt ?? '')) + '"><figcaption>' + esc(String(block.caption ?? '')) + '</figcaption><span class="editor-image-resize" contenteditable="false" title="Drag to resize" aria-label="Drag to resize image"></span></figure><p><br></p>'; }
     if (block._type === 'divider') return '<hr data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-divider" aria-label="Article divider"><p><br></p>';
-    return '<div data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-embed">▧ ' + esc(block._type) + ' · embedded content preserved</div><p><br></p>';
+    return embeddedBlockHtml(block, raw);
   }).join('') || '<p><br></p>';
 }
 function portableFrom(root: HTMLElement): PortableBlock[] {
@@ -55,7 +90,7 @@ function portableFrom(root: HTMLElement): PortableBlock[] {
     if (tag === 's' || tag === 'strike') next.push('strike-through');
     if (tag === 'mark') next.push('highlight');
     if (tag === 'a') { const href = node.getAttribute('href'); if (href && /^(https?:|mailto:)/i.test(href)) { const markKey = key('link'); markDefs.push({ _key: markKey, _type: 'link', url: href, openInNewTab: node.getAttribute('data-open-new-tab') !== 'false', noFollow: node.getAttribute('data-no-follow') === 'true' }); next.push(markKey); } }
-    if (tag === 'span') { const css = node.style; const mark: Record<string, unknown> = { _key: key('textstyle'), _type: 'textStyle' }; const color = css.color.match(/[0-9]+/g); if (/^#[0-9a-f]{6}$/i.test(css.color)) mark.color = css.color; else if (color && color.length >= 3) mark.color = '#' + color.slice(0,3).map(v=>Number(v).toString(16).padStart(2,'0')).join(''); const bg = css.backgroundColor.match(/[0-9]+/g); if (/^#[0-9a-f]{6}$/i.test(css.backgroundColor)) mark.backgroundColor = css.backgroundColor; else if (bg && bg.length >= 3) mark.backgroundColor = '#' + bg.slice(0,3).map(v=>Number(v).toString(16).padStart(2,'0')).join(''); const font = (css.fontFamily.replace(/[\"']/g,'').split(',')[0] ?? '').trim(); if (['Georgia','Arial','Verdana','Tahoma','Times New Roman','Trebuchet MS','Palatino Linotype','Garamond','Courier New','Comic Sans MS','Impact','Noto Sans Ethiopic','Noto Serif Ethiopic','Abyssinica SIL','Roboto','Open Sans','Lato','Montserrat','Merriweather','Lora','Ubuntu','Source Sans 3','Playfair Display','Inter'].includes(font)) mark.fontFamily=font; if (/^(?:[8-9]|[1-8][0-9]|9[0-6])px$/.test(css.fontSize)) mark.fontSize=css.fontSize; if (Object.keys(mark).length>2) { markDefs.push(mark); next.push(String(mark._key)); } }
+    if (tag === 'span') { const css = node.style; const mark: Record<string, unknown> = { _key: key('textstyle'), _type: 'textStyle' }; const color = css.color.match(/[0-9]+/g); if (/^#[0-9a-f]{6}$/i.test(css.color)) mark.color = css.color; else if (css.color === 'initial') mark.color = 'initial'; else if (color && color.length >= 3) mark.color = '#' + color.slice(0,3).map(v=>Number(v).toString(16).padStart(2,'0')).join(''); const bg = css.backgroundColor.match(/[0-9]+/g); if (/^#[0-9a-f]{6}$/i.test(css.backgroundColor)) mark.backgroundColor = css.backgroundColor; else if (css.backgroundColor === 'transparent') mark.backgroundColor = 'transparent'; else if (bg && bg.length >= 3) mark.backgroundColor = '#' + bg.slice(0,3).map(v=>Number(v).toString(16).padStart(2,'0')).join(''); const font = (css.fontFamily.replace(/[\"']/g,'').split(',')[0] ?? '').trim(); if (['Georgia','Arial','Verdana','Tahoma','Times New Roman','Trebuchet MS','Palatino Linotype','Garamond','Courier New','Comic Sans MS','Impact','Noto Sans Ethiopic','Noto Serif Ethiopic','Abyssinica SIL','Roboto','Open Sans','Lato','Montserrat','Merriweather','Lora','Ubuntu','Source Sans 3','Playfair Display','Inter'].includes(font)) mark.fontFamily=font; if (/^(?:[8-9]|[1-8][0-9]|9[0-6])px$/.test(css.fontSize)) mark.fontSize=css.fontSize; if (Object.keys(mark).length>2) { markDefs.push(mark); next.push(String(mark._key)); } }
     return Array.from(node.childNodes).flatMap((child) => spans(child, next, markDefs));
   }
   function visit(node: Node) {
@@ -94,6 +129,13 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
   const [uploading, setUploading] = useState(false);
   const [customFontSize, setCustomFontSize] = useState('16');
   const [uploadError, setUploadError] = useState('');
+  const [mediaLibraryOpen, setMediaLibraryOpen] = useState(false);
+  const [mediaItems, setMediaItems] = useState<{ id: string; url: string; file_name: string; mime_type: string; size_bytes: number; width: number | null; height: number | null; alt_text: string | null; caption: string | null; created_at: string }[]>([]);
+  const [mediaLoading, setMediaLoading] = useState(false);
+  const [mediaError, setMediaError] = useState('');
+  const [mediaSearch, setMediaSearch] = useState('');
+  const [mediaOffset, setMediaOffset] = useState(0);
+  const [mediaTotal, setMediaTotal] = useState(0);
   const [selectedItem, setSelectedItem] = useState<HTMLElement | null>(null);
   const [tableSelected, setTableSelected] = useState<HTMLTableElement | null>(null);
   const dragged = useRef<HTMLElement | null>(null);
@@ -124,9 +166,14 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
     const range=selection.getRangeAt(0).cloneRange();
     if (range.collapsed || !root.contains(range.commonAncestorContainer)) return false;
     const span=document.createElement('span');
-    span.style.setProperty(property.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase()), value);
+    const cssProperty=property.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase());
     try {
       const contents=range.extractContents();
+      // Replace or clear the selected style rather than nesting conflicting
+      // spans whose inner values would override the newly selected value.
+      const fragmentSpans = contents.querySelectorAll?.('span') ?? [];
+      fragmentSpans.forEach((item) => item.style.removeProperty(cssProperty));
+      span.style.setProperty(cssProperty, value || (property === 'color' ? 'initial' : property === 'backgroundColor' ? 'transparent' : ''));
       span.appendChild(contents);
       range.insertNode(span);
       const appliedRange=document.createRange();
@@ -234,11 +281,65 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
     } catch { setUploadError('Image upload failed because the server could not be reached.'); }
     finally { setUploading(false); }
   }
+
+  async function loadMediaLibrary(reset = false) {
+    setMediaLoading(true);
+    setMediaError('');
+    const offset = reset ? 0 : mediaOffset;
+    try {
+      const params = new URLSearchParams({ offset: String(offset) });
+      if (mediaSearch.trim()) params.set('search', mediaSearch.trim());
+      const response = await fetch('/api/admin/blog/media?' + params.toString(), { credentials: 'same-origin', cache: 'no-store' });
+      const result = await response.json() as { items?: typeof mediaItems; total?: number; error?: string };
+      if (!response.ok || !Array.isArray(result.items)) throw new Error(result.error || 'Could not load the media library.');
+      setMediaItems((current) => reset ? result.items! : [...current, ...result.items!]);
+      setMediaTotal(result.total ?? 0);
+      setMediaOffset(offset + result.items.length);
+    } catch (error) {
+      setMediaError(error instanceof Error ? error.message : 'Could not load the media library.');
+    } finally {
+      setMediaLoading(false);
+    }
+  }
+
+  function openMediaLibrary() {
+    rememberSelection();
+    setMediaLibraryOpen(true);
+    setMediaSearch('');
+    setMediaItems([]);
+    setMediaOffset(0);
+    void loadMediaLibrary(true);
+  }
+
+  function insertLibraryImage(item: (typeof mediaItems)[number]) {
+    const alt = item.alt_text?.trim() || window.prompt('Describe this image for accessibility (required)');
+    if (!alt?.trim()) { setMediaError('Alternative text is required before inserting an image.'); return; }
+    const caption = window.prompt('Image caption (optional)', item.caption ?? '') ?? '';
+    const block: PortableBlock = {
+      _type: 'imageBlock', _key: key('image'), mediaId: item.id,
+      url: item.url, alt: alt.trim(), caption: caption.trim(), size: 'full', alignment: 'center',
+    };
+    insert('<figure data-editor-block="' + esc(JSON.stringify(block)) + '" contenteditable="false" draggable="true" class="editor-image" style="width:100%;text-align:center;"><img src="' + esc(item.url) + '" alt="' + esc(alt.trim()) + '"><figcaption>' + esc(caption.trim()) + '</figcaption><span class="editor-image-resize" contenteditable="false" title="Drag to resize" aria-label="Drag to resize image"></span></figure><p><br></p>');
+    setMediaLibraryOpen(false);
+  }
+
   function embed(type: string) {
     let block: PortableBlock;
-    if (type === 'youtubeEmbed') { const url = window.prompt('Paste the YouTube URL'); if (!url) return; block = { _type: type, _key: key('youtube'), url, caption: '' }; }
+    if (type === 'youtubeEmbed') {
+      const url = window.prompt('Paste a YouTube video URL');
+      if (!url) return;
+      if (!youtubeVideoId(url.trim())) { setUploadError('Please enter a valid YouTube video URL.'); return; }
+      setUploadError('');
+      block = { _type: type, _key: key('youtube'), url: url.trim(), caption: '' };
+    }
     else if (type === 'calloutBox') { const body = window.prompt('Callout text'); if (!body) return; block = { _type: type, _key: key('callout'), type: 'info', title: '', body }; }
-    else if (type === 'kdpBookEmbed') { const asin = window.prompt('Enter the 10-character book ASIN'); if (!asin) return; block = { _type: type, _key: key('book'), bookAsin: asin.trim().toUpperCase().slice(0, 10) }; }
+    else if (type === 'kdpBookEmbed') {
+      const asin = window.prompt('Enter the 10-character book ASIN');
+      if (!asin) return;
+      if (!/^[A-Z0-9]{10}$/i.test(asin.trim())) { setUploadError('A book ASIN must contain exactly 10 letters or numbers.'); return; }
+      setUploadError('');
+      block = { _type: type, _key: key('book'), bookAsin: asin.trim().toUpperCase() };
+    }
     else if (type === 'tableBlock') block = { _type: type, _key: key('table'), caption: '', rows: [{ cells: ['Heading 1', 'Heading 2'], isHeader: true }, { cells: ['Cell 1', 'Cell 2'], isHeader: false }] };
     else block = { _type: 'divider', _key: key('divider'), style: 'gold' };
     if (block._type === 'tableBlock') {
@@ -248,11 +349,19 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
       return;
     }
     if (block._type === 'divider') { insert('<hr data-editor-block="' + esc(JSON.stringify(block)) + '" contenteditable="false" draggable="true" class="editor-divider" aria-label="Article divider"><p><br></p>'); return; }
-    insert('<div data-editor-block="' + esc(JSON.stringify(block)) + '" contenteditable="false" draggable="true" class="editor-embed">▧ ' + esc(type) + ' · embedded content</div><p><br></p>');
+    insert(embeddedBlockHtml(block, esc(JSON.stringify(block))));
   }
-  function link() { const url = window.prompt('Enter link URL'); if (url) command('createLink', url); }
+  function link() {
+    const value = window.prompt('Enter link URL');
+    if (!value) return;
+    let parsed: URL;
+    try { parsed = new URL(value.trim()); } catch { setUploadError('Enter a complete http://, https:// or mailto: link.'); return; }
+    if (!['http:', 'https:', 'mailto:'].includes(parsed.protocol)) { setUploadError('Only http://, https:// and mailto: links are supported.'); return; }
+    setUploadError('');
+    command('createLink', parsed.href);
+  }
   function tool(label: string, icon: React.ReactNode, action: () => void) {
-    return <button key={label} type="button" title={label} aria-label={label} onMouseDown={(e) => e.preventDefault()} onClick={action} className="inline-flex h-9 w-9 items-center justify-center rounded text-charcoal/70 hover:bg-white hover:text-brown">{icon}</button>;
+    return <button key={label} type="button" title={label} aria-label={label} onClick={action} className="inline-flex h-9 w-9 items-center justify-center rounded text-charcoal/70 hover:bg-white hover:text-brown">{icon}</button>;
   }
   function placeCaretAtPoint(event: React.MouseEvent<HTMLDivElement>, preferredBlock?: HTMLElement | null) {
     const root = editor.current;
@@ -283,17 +392,17 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
     <div role="toolbar" aria-label="Article formatting" className="flex flex-wrap items-center gap-1 border-b border-gold/15 bg-cream-dark/60 p-2">
       <select aria-label="Text style" defaultValue="P" onChange={(e) => command('formatBlock', e.target.value)} className="h-9 rounded border border-gold/20 bg-white px-2 text-sm"><option value="P">Paragraph</option><option value="H2">Heading 2</option><option value="H3">Heading 3</option><option value="H4">Heading 4</option><option value="BLOCKQUOTE">Quote</option></select>
       <select aria-label="Font family" defaultValue="" onChange={(e) => applyInlineStyle('fontFamily', e.target.value)} className="h-9 max-w-32 rounded border border-gold/20 bg-white px-2 text-sm"><option value="">Font</option><option>Georgia</option><option>Arial</option><option>Verdana</option><option>Tahoma</option><option>Times New Roman</option><option>Trebuchet MS</option><option>Palatino Linotype</option><option>Garamond</option><option>Courier New</option><option>Comic Sans MS</option><option>Impact</option><option>Noto Sans Ethiopic</option><option>Noto Serif Ethiopic</option><option>Abyssinica SIL</option><option>Roboto</option><option>Open Sans</option><option>Lato</option><option>Montserrat</option><option>Merriweather</option><option>Lora</option><option>Ubuntu</option><option>Source Sans 3</option><option>Playfair Display</option><option>Inter</option></select>
-      <select aria-label="Font size" defaultValue="" onChange={(e) => applyInlineStyle('fontSize', e.target.value)} className="h-9 rounded border border-gold/20 bg-white px-2 text-sm"><option value="">Size</option>{['12px','14px','16px','18px','20px','24px','28px','32px','36px'].map(size=><option key={size}>{size}</option>)}</select>
-      <label className="inline-flex h-9 items-center gap-1 rounded px-1 text-xs" title="Custom font size (8–96 px)"><input aria-label="Custom font size in pixels" type="number" min="8" max="96" step="1" value={customFontSize} onMouseDown={rememberSelection} onChange={e=>setCustomFontSize(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();const size=Number(customFontSize);if(Number.isInteger(size)&&size>=8&&size<=96)applyInlineStyle('fontSize',size+'px');}}} className="h-8 w-16 rounded border border-gold/20 bg-white px-2 text-sm"/><span>px</span><button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>{const size=Number(customFontSize);if(Number.isInteger(size)&&size>=8&&size<=96)applyInlineStyle('fontSize',size+'px');}} className="h-8 rounded border border-gold/20 bg-white px-2 text-xs">Apply</button></label>
-      <label title="Text colour" className="inline-flex h-9 items-center gap-1 rounded px-2 text-xs"><Palette size={15}/><input aria-label="Text colour" type="color" defaultValue="#111827" className="h-6 w-6" onChange={e=>applyInlineStyle('color',e.target.value)}/></label>
-      <label title="Highlight colour" className="inline-flex h-9 items-center gap-1 rounded px-2 text-xs">Highlight <input aria-label="Highlight colour" type="color" defaultValue="#fff1a8" className="h-6 w-6" onChange={e=>applyInlineStyle('backgroundColor',e.target.value)}/></label>
+      <label className="inline-flex h-9 items-center gap-1 rounded px-1 text-xs" title="Choose a preset or enter any size from 8 to 96 pixels"><input aria-label="Font size in pixels" type="number" min="8" max="96" step="1" list="blog-font-size-presets" value={customFontSize} onMouseDown={rememberSelection} onChange={e=>setCustomFontSize(e.target.value)} onBlur={()=>{const size=Number(customFontSize);if(customFontSize && Number.isInteger(size)&&size>=8&&size<=96)applyInlineStyle('fontSize',size+'px');}} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();(e.currentTarget as HTMLInputElement).blur();}}} className="h-8 w-16 rounded border border-gold/20 bg-white px-2 text-sm"/><datalist id="blog-font-size-presets">{[8,10,12,14,16,18,20,24,28,32,36,40,48,56,64,72,80,96].map(size=><option key={size} value={size}/>)}</datalist><span>px</span></label>
+      <div className="inline-flex h-9 items-center gap-1 rounded px-1 text-xs" title="Text colour"><Palette size={15}/><input aria-label="Text colour" type="color" defaultValue="#111827" className="h-6 w-6" onMouseDown={rememberSelection} onChange={e=>applyInlineStyle('color',e.target.value)}/><button type="button" onClick={()=>applyInlineStyle('color','')} className="rounded border border-gold/20 bg-white px-1.5 py-1">Default</button></div>
+      <div title="Highlight colour" className="inline-flex h-9 items-center gap-1 rounded px-1 text-xs">Highlight <input aria-label="Highlight colour" type="color" defaultValue="#fff1a8" className="h-6 w-6" onMouseDown={rememberSelection} onChange={e=>applyInlineStyle('backgroundColor',e.target.value)}/><button type="button" onClick={()=>applyInlineStyle('backgroundColor','')} className="rounded border border-gold/20 bg-white px-1.5 py-1">Default</button></div>
       {tool('Bold', <Bold size={16}/>, () => command('bold'))}{tool('Italic', <Italic size={16}/>, () => command('italic'))}{tool('Underline', <Underline size={16}/>, () => command('underline'))}{tool('Strikethrough', <Strikethrough size={16}/>, () => command('strikeThrough'))}
       {tool('Align left', <AlignLeft size={16}/>, () => command('justifyLeft'))}{tool('Center', <AlignCenter size={16}/>, () => command('justifyCenter'))}{tool('Align right', <AlignRight size={16}/>, () => command('justifyRight'))}
-      {tool('Bulleted list', <List size={16}/>, () => command('insertUnorderedList'))}{tool('Numbered list', <ListOrdered size={16}/>, () => command('insertOrderedList'))}{tool('Add link', <Link2 size={16}/>, link)}
+      {tool('Bulleted list', <List size={16}/>, () => command('insertUnorderedList'))}{tool('Numbered list', <ListOrdered size={16}/>, () => command('insertOrderedList'))}{tool('Add link', <Link2 size={16}/>, link)}{tool('Remove link', <Unlink size={16}/>, () => command('unlink'))}
       {tool('Undo', <Undo2 size={16}/>, () => command('undo'))}{tool('Redo', <Redo2 size={16}/>, () => command('redo'))}
     </div>
     <div className="flex flex-wrap gap-2 border-b border-gold/15 px-3 py-2">
       <label className={'btn-secondary inline-flex cursor-pointer items-center gap-1 text-xs ' + (uploading ? 'pointer-events-none opacity-50' : '')}><ImagePlus className="h-3.5 w-3.5"/>{uploading ? 'Uploading…' : 'Image'}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" className="sr-only" disabled={uploading} onChange={(e) => { void uploadImage(e.target.files?.[0]); e.currentTarget.value = ''; }}/></label>
+      <button type="button" onClick={openMediaLibrary} className="btn-secondary inline-flex items-center gap-1 text-xs"><FolderOpen size={14}/> Media library</button>
       <button type="button" onClick={() => embed('youtubeEmbed')} className="btn-secondary inline-flex items-center gap-1 text-xs"><Video size={14}/> YouTube</button>
       <button type="button" onClick={() => embed('calloutBox')} className="btn-secondary inline-flex items-center gap-1 text-xs"><Info size={14}/> Callout</button>
       <button type="button" onClick={() => embed('divider')} className="btn-secondary inline-flex items-center gap-1 text-xs"><Minus size={14}/> Divider</button>
@@ -310,6 +419,32 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
       onDragOver={(event)=>{if(dragged.current){event.preventDefault();event.dataTransfer.dropEffect='move';}}}
       onDrop={(event)=>{if(!dragged.current)return;event.preventDefault();const moving=dragged.current;const doc=document as Document & { caretRangeFromPoint?: (x:number,y:number)=>Range|null; caretPositionFromPoint?: (x:number,y:number)=>{offsetNode:Node;offset:number}|null };let range=doc.caretRangeFromPoint?.(event.clientX,event.clientY) ?? null;if(!range&&doc.caretPositionFromPoint){const pos=doc.caretPositionFromPoint(event.clientX,event.clientY);if(pos){range=document.createRange();range.setStart(pos.offsetNode,pos.offset);range.collapse(true);}}if(range&&editor.current?.contains(range.startContainer)&&!moving.contains(range.startContainer)){let block=range.startContainer instanceof HTMLElement?range.startContainer:range.startContainer.parentElement;const textBlock=block?.closest('p,h2,h3,h4,blockquote');if(textBlock&&editor.current.contains(textBlock)){const tail=range.cloneRange();tail.setEnd(textBlock,textBlock.childNodes.length);const trailing=tail.extractContents();const after=textBlock.cloneNode(false) as HTMLElement;after.appendChild(trailing);textBlock.parentNode?.insertBefore(after,textBlock.nextSibling);textBlock.parentNode?.insertBefore(moving,after);if(!textBlock.textContent?.trim())textBlock.innerHTML='<br>';if(!after.textContent?.trim())after.innerHTML='<br>';}else{const hit=document.elementFromPoint(event.clientX,event.clientY) as HTMLElement|null;const target=hit?.closest('[data-editor-block]') as HTMLElement|null;if(target&&target!==moving){const rect=target.getBoundingClientRect();target.parentElement?.insertBefore(moving,event.clientY<rect.top+rect.height/2?target:target.nextElementSibling);}else editor.current.appendChild(moving);}}else{const hit=document.elementFromPoint(event.clientX,event.clientY) as HTMLElement|null;const target=hit?.closest('[data-editor-block]') as HTMLElement|null;if(target&&target!==moving){const rect=target.getBoundingClientRect();target.parentElement?.insertBefore(moving,event.clientY<rect.top+rect.height/2?target:target.nextElementSibling);}else editor.current?.appendChild(moving);}dragged.current=null;selectItem(null);sync();}} onBlur={sync} data-placeholder="Start writing your article…" className="blog-rich-editor min-h-[520px] px-6 py-6 text-base leading-8 text-charcoal outline-none"/>
     <div className="flex justify-between border-t border-gold/10 bg-cream/40 px-4 py-2 text-xs text-charcoal/45"><span>Click to write · Select text to format · Ctrl/Cmd + Z to undo</span><span>{blocks.length} content items</span></div>
+    {mediaLibraryOpen && <div role="dialog" aria-modal="true" aria-label="Media library" className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-3 sm:p-6">
+      <section className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-brand-md bg-white shadow-2xl">
+        <header className="flex items-center justify-between border-b border-gold/15 px-5 py-4">
+          <div><h2 className="font-serif text-xl text-brown">Media Library</h2><p className="text-xs text-charcoal/50">{mediaTotal} uploaded images · choose one to insert</p></div>
+          <button type="button" aria-label="Close media library" onClick={()=>setMediaLibraryOpen(false)} className="rounded p-2 hover:bg-cream"><X size={20}/></button>
+        </header>
+        <form className="flex gap-2 border-b border-gold/10 p-4" onSubmit={(event)=>{event.preventDefault();setMediaItems([]);setMediaOffset(0);void loadMediaLibrary(true);}}>
+          <input value={mediaSearch} onChange={event=>setMediaSearch(event.target.value)} placeholder="Search file names…" className="min-w-0 flex-1 rounded border border-gold/20 px-3 py-2 text-sm"/>
+          <button type="submit" className="btn-secondary inline-flex items-center gap-2"><Search size={15}/> Search</button>
+          <button type="button" onClick={()=>{setMediaSearch('');setMediaItems([]);setMediaOffset(0);void loadMediaLibrary(true);}} className="rounded border px-3 text-sm">Clear</button>
+        </form>
+        {mediaError && <p role="alert" className="mx-4 mt-3 rounded bg-red-50 p-3 text-sm text-red-700">{mediaError}</p>}
+        <div className="min-h-0 flex-1 overflow-y-auto p-4">
+          {mediaLoading && mediaItems.length===0 ? <p className="py-12 text-center text-sm text-charcoal/50">Loading media…</p> : mediaItems.length===0 ? <p className="py-12 text-center text-sm text-charcoal/50">No uploaded images found.</p> : <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {mediaItems.map(item=><button key={item.id} type="button" onClick={()=>insertLibraryImage(item)} className="overflow-hidden rounded border border-gold/15 text-left transition hover:border-gold hover:shadow-md focus:outline-none focus:ring-2 focus:ring-gold">
+              <div className="aspect-square bg-cream"><img src={item.url} alt={item.alt_text || item.file_name} loading="lazy" className="h-full w-full object-contain"/></div>
+              <div className="p-2"><p className="truncate text-xs font-medium text-charcoal">{item.file_name}</p><p className="mt-1 text-[10px] text-charcoal/45">{Math.max(1,Math.round(item.size_bytes/1024))} KB</p></div>
+            </button>)}
+          </div>}
+        </div>
+        <footer className="flex items-center justify-between border-t border-gold/10 px-4 py-3">
+          <span className="text-xs text-charcoal/50">Select an image to insert it at your saved cursor position.</span>
+          {mediaOffset<mediaTotal && <button type="button" disabled={mediaLoading} onClick={()=>void loadMediaLibrary(false)} className="btn-secondary text-xs disabled:opacity-50">{mediaLoading?'Loading…':'Load more'}</button>}
+        </footer>
+      </section>
+    </div>}
     <style jsx>{`
       .blog-rich-editor:empty:before { content: attr(data-placeholder); color: #9ca3af; pointer-events: none; }
       .blog-rich-editor :global(h2) { font: 600 1.65rem/1.3 Georgia,serif; margin: 1.5rem 0 .6rem; color: #553b2b; }
@@ -326,6 +461,10 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
       .blog-rich-editor :global(.editor-image) { cursor:grab; }
       .blog-rich-editor :global(.editor-image:active) { cursor:grabbing; }
       .blog-rich-editor :global(.editor-embed) { border: 1px dashed #c49a43; background: #faf6ed; padding: .9rem; margin: 1rem 0; color: #765a2b; border-radius: .4rem; cursor:grab; }
+      .blog-rich-editor :global(.editor-embed p) { margin:.35rem 0; }
+      .blog-rich-editor :global(.editor-video-frame) { position:relative; width:100%; aspect-ratio:16/9; margin-bottom:.65rem; background:#1f2937; }
+      .blog-rich-editor :global(.editor-video-frame iframe) { position:absolute; inset:0; width:100%; height:100%; border:0; }
+      .blog-rich-editor :global(.editor-audio audio) { display:block; width:100%; margin-top:.5rem; }
       .blog-rich-editor :global(.editor-divider) { display:block; width:100%; height:0; border:0; border-top:2px solid #c49a43; margin:2rem 0; padding:0; cursor:grab; }
       .blog-rich-editor :global(.editor-divider.editor-item-selected) { outline:2px solid #c49a43; outline-offset:5px; }
       .blog-rich-editor :global(.editor-image) { cursor:grab; }
