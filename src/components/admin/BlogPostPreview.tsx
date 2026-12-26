@@ -17,7 +17,6 @@ type Author = { name: string; image?: string | null; bio?: string | null };
 type Props = {
   title: string;
   slug: string;
-  excerpt: string;
   featuredImageUrl: string;
   featuredImageAlt: string;
   featuredImageCaption: string;
@@ -45,7 +44,7 @@ function estimateReadingTime(blocks: ReturnType<typeof asPortableTextBlocks>): n
 }
 
 export default function BlogPostPreview({
-  title, slug, excerpt, featuredImageUrl, featuredImageAlt, featuredImageCaption, content, author, category, tags, publishedAt, onBack, onPublish, publishing,
+  title, slug, featuredImageUrl, featuredImageAlt, featuredImageCaption, content, author, category, tags, publishedAt, onBack, onPublish, publishing,
 }: Props) {
   const allBlocks = asPortableTextBlocks(content);
   const blocks = featuredImageUrl
