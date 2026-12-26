@@ -10,6 +10,7 @@ function esc(value: string) { return value.replace(/[&<>"']/g, (c) => ({ '&': '&
 function htmlFor(blocks: PortableBlock[]) {
   return blocks.map((block) => {
     if (block._type === 'block') {
+      const markDefs = Array.isArray(block.markDefs) ? block.markDefs as Record<string, unknown>[] : [];
       const children = Array.isArray(block.children) ? block.children.map((raw) => {
         const span = raw as Record<string, unknown>;
         let text = esc(String(span.text ?? ''));
@@ -18,6 +19,11 @@ function htmlFor(blocks: PortableBlock[]) {
         if (marks.includes('em')) text = '<em>' + text + '</em>';
         if (marks.includes('underline')) text = '<u>' + text + '</u>';
         if (marks.includes('strike-through')) text = '<s>' + text + '</s>';
+        if (marks.includes('highlight')) text = '<mark>' + text + '</mark>';
+        for (const mark of marks) {
+          const definition = markDefs.find((item) => item._key === mark && item._type === 'link');
+          if (definition && typeof definition.url === 'string') text = '<a href=\"' + esc(definition.url) + '\" data-open-new-tab=\"' + String(definition.openInNewTab !== false) + '\" data-no-follow=\"' + String(Boolean(definition.noFollow)) + '\">' + text + '</a>';
+        }
         return text;
       }).join('') : '';
       const style = String(block.style ?? 'normal');
@@ -32,7 +38,7 @@ function htmlFor(blocks: PortableBlock[]) {
 }
 function portableFrom(root: HTMLElement): PortableBlock[] {
   const result: PortableBlock[] = [];
-  function spans(node: Node, marks: string[] = []): Span[] {
+  function spans(node: Node, marks: string[] = [], markDefs: Record<string, unknown>[] = []): Span[] {
     if (node.nodeType === Node.TEXT_NODE) return node.textContent ? [{ _type: 'span', _key: key('span'), text: node.textContent, marks }] : [];
     if (!(node instanceof HTMLElement) || node.hasAttribute('data-editor-block')) return [];
     const tag = node.tagName.toLowerCase();
@@ -41,7 +47,16 @@ function portableFrom(root: HTMLElement): PortableBlock[] {
     if (tag === 'i' || tag === 'em') next.push('em');
     if (tag === 'u') next.push('underline');
     if (tag === 's' || tag === 'strike') next.push('strike-through');
-    return Array.from(node.childNodes).flatMap((child) => spans(child, next));
+    if (tag === 'mark') next.push('highlight');
+    if (tag === 'a') {
+      const href = node.getAttribute('href');
+      if (href) {
+        const markKey = key('link');
+        markDefs.push({ _key: markKey, _type: 'link', url: href, openInNewTab: node.getAttribute('data-open-new-tab') !== 'false', noFollow: node.getAttribute('data-no-follow') === 'true' });
+        next.push(markKey);
+      }
+    }
+    return Array.from(node.childNodes).flatMap((child) => spans(child, next, markDefs));
   }
   function visit(node: Node) {
     if (!(node instanceof HTMLElement)) return;
@@ -49,12 +64,13 @@ function portableFrom(root: HTMLElement): PortableBlock[] {
     if (saved) { try { result.push(JSON.parse(saved) as PortableBlock); } catch { /* malformed editor metadata */ } return; }
     const tag = node.tagName.toLowerCase();
     if (tag === 'ul' || tag === 'ol') {
-      Array.from(node.children).forEach((li) => result.push({ _type: 'block', _key: key('block'), style: 'normal', listItem: tag === 'ul' ? 'bullet' : 'number', markDefs: [], children: spans(li) }));
+      Array.from(node.children).forEach((li) => { const markDefs: Record<string, unknown>[] = []; result.push({ _type: 'block', _key: key('block'), style: 'normal', listItem: tag === 'ul' ? 'bullet' : 'number', markDefs, children: spans(li, [], markDefs) }); });
       return;
     }
     if (['p', 'h2', 'h3', 'h4', 'blockquote'].includes(tag)) {
-      const children = spans(node);
-      if (children.length || tag !== 'p') result.push({ _type: 'block', _key: key('block'), style: tag === 'p' ? 'normal' : tag, markDefs: [], children: children.length ? children : [{ _type: 'span', _key: key('span'), text: '', marks: [] }] });
+      const markDefs: Record<string, unknown>[] = [];
+      const children = spans(node, [], markDefs);
+      if (children.length || tag !== 'p') result.push({ _type: 'block', _key: key('block'), style: tag === 'p' ? 'normal' : tag, markDefs, children: children.length ? children : [{ _type: 'span', _key: key('span'), text: '', marks: [] }] });
       return;
     }
     Array.from(node.childNodes).forEach(visit);
