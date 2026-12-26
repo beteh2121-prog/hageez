@@ -227,12 +227,6 @@ export default async function BlogPostPage({ params, searchParams }: { params: {
             )}
           </div>
 
-          {post.tableOfContents && (
-            <div className="hidden lg:block">
-              <TableOfContents blocks={headingBlocks} />
-            </div>
-          )}
-          </div>
         </div>
       </article>
     </>
