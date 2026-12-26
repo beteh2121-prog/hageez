@@ -12,7 +12,7 @@ function esc(value: string) { return value.replace(/[&<>"']/g, (c) => ({ '&': '&
 function youtubeVideoId(value: string): string | null {
   try {
     const url = new URL(value);
-    const host = url.hostname.toLowerCase().replace(/^www\\./, '');
+    const host = url.hostname.toLowerCase().replace(/^www\./, '');
     if (host === 'youtu.be') return url.pathname.split('/').filter(Boolean)[0] ?? null;
     if (!['youtube.com', 'm.youtube.com', 'youtube-nocookie.com'].includes(host)) return null;
     const parts = url.pathname.split('/').filter(Boolean);
