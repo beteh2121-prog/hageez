@@ -59,6 +59,13 @@ function portableFrom(root: HTMLElement): PortableBlock[] {
     return Array.from(node.childNodes).flatMap((child) => spans(child, next, markDefs));
   }
   function visit(node: Node) {
+    // Chromium may create DIVs for Enter in contentEditable. Preserve their text
+    // as normal Portable Text paragraphs instead of silently dropping it.
+    if (node.nodeType === Node.TEXT_NODE) {
+      const text = node.textContent ?? '';
+      if (text.trim()) result.push({ _type: 'block', _key: key('block'), style: 'normal', markDefs: [], children: [{ _type: 'span', _key: key('span'), text, marks: [] }] });
+      return;
+    }
     if (!(node instanceof HTMLElement)) return;
     const saved = node.getAttribute('data-editor-block');
     const tag = node.tagName.toLowerCase();
@@ -69,10 +76,11 @@ function portableFrom(root: HTMLElement): PortableBlock[] {
       Array.from(node.children).forEach((li) => { const markDefs: Record<string, unknown>[] = []; result.push({ _type: 'block', _key: key('block'), style: 'normal', listItem: tag === 'ul' ? 'bullet' : 'number', markDefs, children: spans(li, [], markDefs) }); });
       return;
     }
-    if (['p', 'h2', 'h3', 'h4', 'blockquote'].includes(tag)) {
+    if (['p', 'div', 'h2', 'h3', 'h4', 'blockquote'].includes(tag)) {
       const markDefs: Record<string, unknown>[] = [];
       const children = spans(node, [], markDefs);
-      if (children.length || tag !== 'p') { const align = ['left','center','right','justify'].includes(node.style.textAlign) ? node.style.textAlign : undefined; result.push({ _type: 'block', _key: key('block'), style: tag === 'p' ? 'normal' : tag, ...(align ? { align } : {}), markDefs, children: children.length ? children : [{ _type: 'span', _key: key('span'), text: '', marks: [] }] }); }
+      const style = tag === 'h2' || tag === 'h3' || tag === 'h4' || tag === 'blockquote' ? tag : 'normal';
+      if (children.length || tag !== 'p') { const align = ['left','center','right','justify'].includes(node.style.textAlign) ? node.style.textAlign : undefined; result.push({ _type: 'block', _key: key('block'), style, ...(align ? { align } : {}), markDefs, children: children.length ? children : [{ _type: 'span', _key: key('span'), text: '', marks: [] }] }); }
       return;
     }
     Array.from(node.childNodes).forEach(visit);
@@ -110,7 +118,80 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
   function editTable(action: 'row' | 'column' | 'remove-row' | 'remove-column') { if (!tableSelected) return; const rows = Array.from(tableSelected.rows); if (action === 'row') { const row = tableSelected.insertRow(); for (let i=0;i<(rows[0]?.cells.length ?? 2);i++) { const cell=row.insertCell(); cell.contentEditable='true'; cell.textContent='New cell'; } } else if (action === 'column') rows.forEach(row => { const cell=row.insertCell(); cell.contentEditable='true'; cell.textContent='New cell'; }); else if (action === 'remove-row' && rows.length>1) rows[rows.length-1]?.remove(); else if (action === 'remove-column' && (rows[0]?.cells.length ?? 0)>1) rows.forEach(row=>row.deleteCell(row.cells.length-1)); sync(); }
   function applyInlineStyle(property: 'color' | 'backgroundColor' | 'fontFamily' | 'fontSize', value: string) { restoreSelection(); const selection=window.getSelection(); if (!selection || selection.isCollapsed || !selection.rangeCount) return; const range=selection.getRangeAt(0); const span=document.createElement('span'); span.style[property]=value; try { span.appendChild(range.extractContents()); range.insertNode(span); selection.removeAllRanges(); selection.addRange(range); savedRange.current=range.cloneRange(); sync(); } catch { /* selection changed */ } }
   function command(name: string, val?: string) { restoreSelection(); document.execCommand(name, false, val); rememberSelection(); sync(); }
-  function insert(html: string) { editor.current?.focus(); document.execCommand('insertHTML', false, html); sync(); }
+  function insert(html: string) {
+    const root = editor.current;
+    if (!root) return;
+    const selection = window.getSelection();
+    const activeRange = selection?.rangeCount && root.contains(selection.anchorNode)
+      ? selection.getRangeAt(0).cloneRange()
+      : savedRange.current && root.contains(savedRange.current.commonAncestorContainer)
+        ? savedRange.current.cloneRange()
+        : null;
+    root.focus();
+    const markup = html.replace(/<p><br><\/?p>$/i, '').replace(/<p><br><\/p>$/i, '');
+    if (!activeRange) {
+      root.insertAdjacentHTML('beforeend', markup);
+      const paragraph = document.createElement('p');
+      paragraph.innerHTML = '<br>';
+      root.appendChild(paragraph);
+      const caret = document.createRange();
+      caret.selectNodeContents(paragraph);
+      caret.collapse(true);
+      selection?.removeAllRanges();
+      selection?.addRange(caret);
+      savedRange.current = caret.cloneRange();
+      sync();
+      return;
+    }
+
+    selection?.removeAllRanges();
+    selection?.addRange(activeRange);
+    activeRange.deleteContents();
+    const startNode = activeRange.startContainer instanceof HTMLElement
+      ? activeRange.startContainer
+      : activeRange.startContainer.parentElement;
+    const textBlock = startNode?.closest('p,h2,h3,h4,blockquote,div') as HTMLElement | null;
+
+    if (textBlock && textBlock !== root && root.contains(textBlock) && !textBlock.hasAttribute('data-editor-block')) {
+      // Split the current paragraph at the caret. Insert the media between the
+      // two halves, leaving a fresh editable paragraph immediately afterwards.
+      const tailRange = activeRange.cloneRange();
+      tailRange.setEnd(textBlock, textBlock.childNodes.length);
+      const trailing = tailRange.extractContents();
+      const after = document.createElement('p');
+      after.appendChild(trailing);
+      if (!after.textContent?.trim() && !after.querySelector('img,table,[data-editor-block]')) after.innerHTML = '<br>';
+      const fragment = activeRange.createContextualFragment(markup);
+      const parent = textBlock.parentNode;
+      if (parent) {
+        const anchor = textBlock.nextSibling;
+        parent.insertBefore(fragment, anchor);
+        parent.insertBefore(after, anchor);
+        const caret = document.createRange();
+        caret.selectNodeContents(after);
+        caret.collapse(true);
+        selection?.removeAllRanges();
+        selection?.addRange(caret);
+        savedRange.current = caret.cloneRange();
+      }
+    } else {
+      const fragment = activeRange.createContextualFragment(markup);
+      const last = fragment.lastChild;
+      activeRange.insertNode(fragment);
+      const paragraph = document.createElement('p');
+      paragraph.innerHTML = '<br>';
+      if (last?.parentNode) last.parentNode.insertBefore(paragraph, last.nextSibling);
+      else root.appendChild(paragraph);
+      const caret = document.createRange();
+      caret.selectNodeContents(paragraph);
+      caret.collapse(true);
+      selection?.removeAllRanges();
+      selection?.addRange(caret);
+      savedRange.current = caret.cloneRange();
+    }
+    rememberSelection();
+    sync();
+  }
   async function uploadImage(file?: File) {
     if (!file) return;
     setUploadError('');
@@ -150,7 +231,7 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
   function tool(label: string, icon: React.ReactNode, action: () => void) {
     return <button key={label} type="button" title={label} aria-label={label} onMouseDown={(e) => e.preventDefault()} onClick={action} className="inline-flex h-9 w-9 items-center justify-center rounded text-charcoal/70 hover:bg-white hover:text-brown">{icon}</button>;
   }
-  return <div className="overflow-hidden rounded-brand border border-gold/20 bg-white">
+  return <div onMouseDownCapture={rememberSelection} className="overflow-hidden rounded-brand border border-gold/20 bg-white">
     <div role="toolbar" aria-label="Article formatting" className="flex flex-wrap items-center gap-1 border-b border-gold/15 bg-cream-dark/60 p-2">
       <select aria-label="Text style" defaultValue="P" onChange={(e) => command('formatBlock', e.target.value)} className="h-9 rounded border border-gold/20 bg-white px-2 text-sm"><option value="P">Paragraph</option><option value="H2">Heading 2</option><option value="H3">Heading 3</option><option value="H4">Heading 4</option><option value="BLOCKQUOTE">Quote</option></select>
       <select aria-label="Font family" defaultValue="" onChange={(e) => applyInlineStyle('fontFamily', e.target.value)} className="h-9 max-w-32 rounded border border-gold/20 bg-white px-2 text-sm"><option value="">Font</option><option>Georgia</option><option>Arial</option><option>Verdana</option><option>Tahoma</option><option>Times New Roman</option><option>Trebuchet MS</option><option>Palatino Linotype</option><option>Garamond</option><option>Courier New</option><option>Comic Sans MS</option><option>Impact</option><option>Noto Sans Ethiopic</option><option>Noto Serif Ethiopic</option><option>Abyssinica SIL</option><option>Roboto</option><option>Open Sans</option><option>Lato</option><option>Montserrat</option><option>Merriweather</option><option>Lora</option><option>Ubuntu</option><option>Source Sans 3</option><option>Playfair Display</option><option>Inter</option></select>
