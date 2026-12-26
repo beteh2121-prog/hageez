@@ -179,3 +179,114 @@ h1, h2, h3, h4 {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+
+/* Blog reading contrast: shared by the published article and admin preview. */
+.blog-article-body {
+  color: #1c1410;
+  font-size: 1.125rem;
+  line-height: 1.85;
+}
+
+.blog-article-body p,
+.blog-article-body li,
+.blog-article-body td,
+.blog-article-body figcaption {
+  color: #30251e;
+}
+
+.blog-article-body p {
+  margin-top: 0;
+  margin-bottom: 1.25rem;
+  line-height: 1.85;
+}
+
+.blog-article-body h2,
+.blog-article-body h3,
+.blog-article-body h4 {
+  color: #3d1f0d;
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.blog-article-body h2 { margin-top: 2.5rem; margin-bottom: 1rem; }
+.blog-article-body h3 { margin-top: 2rem; margin-bottom: 0.75rem; }
+.blog-article-body h4 { margin-top: 1.5rem; margin-bottom: 0.625rem; }
+
+.blog-article-body a {
+  color: #692416;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: #975f0c;
+  text-underline-offset: 0.2em;
+}
+
+.blog-article-body a:hover,
+.blog-article-body a:focus-visible {
+  color: #3d1f0d;
+  text-decoration-thickness: 2px;
+}
+
+.blog-article-body a:focus-visible {
+  outline: 2px solid #975f0c;
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.blog-article-body blockquote {
+  color: #30251e;
+  border-left-color: #975f0c;
+  background: #f0e4cc;
+  padding: 1rem 1.25rem;
+  border-radius: 0 0.5rem 0.5rem 0;
+}
+
+.blog-article-body figcaption,
+.blog-article-body > div > p:has(+ audio) {
+  color: #514638;
+}
+
+.blog-article-body table {
+  color: #1c1410;
+  border-color: #b9a98f;
+  border-collapse: collapse;
+}
+
+.blog-article-body th {
+  background: #3d1f0d;
+  color: #fffaf1;
+  border-color: #8b765c;
+}
+
+.blog-article-body td {
+  background: #fffdf9;
+  border-color: #cfc2ae;
+}
+
+.blog-article-body tr:nth-child(even) td {
+  background: #f4eddf;
+}
+
+.blog-article-body strong,
+.blog-article-body b {
+  color: #1c1410;
+  font-weight: 700;
+}
+
+.blog-article-body code {
+  color: #3d1f0d;
+  background: #f0e4cc;
+  border-radius: 0.25rem;
+  padding: 0.1em 0.3em;
+}
+
+.blog-article-body hr {
+  border-color: #b9a98f;
+}
+
+@media (max-width: 640px) {
+  .blog-article-body {
+    font-size: 1.0625rem;
+    line-height: 1.8;
+  }
+}
