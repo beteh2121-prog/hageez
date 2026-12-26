@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Trash2, ArrowUp, ArrowDown, Plus, GripVertical, Palette } from 'lucide-react';
+import { Trash2, ArrowUp, ArrowDown, Plus, GripVertical, Palette, FolderOpen, Search, X } from 'lucide-react';
 import { AlignCenter, AlignLeft, AlignRight, Bold, ImagePlus, Italic, Link2, Unlink, List, ListOrdered, Redo2, Strikethrough, Underline, Undo2, Video, Minus, Info, BookOpen, Table2, Type } from 'lucide-react';
 
 type PortableBlock = Record<string, unknown> & { _type: string; _key?: string };
@@ -74,7 +74,7 @@ function htmlFor(blocks: PortableBlock[]) {
     if (block._type === 'tableBlock') { const rows = Array.isArray(block.rows) ? block.rows as { cells?: string[]; isHeader?: boolean }[] : []; return '<table data-editor-block=\"' + raw + '\" data-editor-table=\"true\" draggable=\"true\" class=\"editor-table\"><tbody>' + rows.map((row) => '<tr>' + (Array.isArray(row.cells) ? row.cells : []).map((cell) => row.isHeader ? '<th contenteditable=\"true\">' + esc(String(cell)) + '</th>' : '<td contenteditable=\"true\">' + esc(String(cell)) + '</td>').join('') + '</tr>').join('') + '</tbody></table><p><br></p>'; }
     if (block._type === 'imageBlock') { const width = /^(?:1\d|[2-9]\d|100)(?:\.\d+)?%$/.test(String(block.width)) ? String(block.width) : '100%'; const align = ['left','center','right'].includes(String(block.alignment)) ? String(block.alignment) : 'center'; return '<figure data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-image" style="width:' + width + ';text-align:' + align + ';"><img src="' + esc(String(block.url ?? '')) + '" alt="' + esc(String(block.alt ?? '')) + '"><figcaption>' + esc(String(block.caption ?? '')) + '</figcaption><span class="editor-image-resize" contenteditable="false" title="Drag to resize" aria-label="Drag to resize image"></span></figure><p><br></p>'; }
     if (block._type === 'divider') return '<hr data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-divider" aria-label="Article divider"><p><br></p>';
-    return '<div data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-embed">▧ ' + esc(block._type) + ' · embedded content preserved</div><p><br></p>';
+    return embeddedBlockHtml(block, raw);
   }).join('') || '<p><br></p>';
 }
 function portableFrom(root: HTMLElement): PortableBlock[] {
@@ -129,6 +129,13 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
   const [uploading, setUploading] = useState(false);
   const [customFontSize, setCustomFontSize] = useState('16');
   const [uploadError, setUploadError] = useState('');
+  const [mediaLibraryOpen, setMediaLibraryOpen] = useState(false);
+  const [mediaItems, setMediaItems] = useState<{ id: string; url: string; file_name: string; mime_type: string; size_bytes: number; width: number | null; height: number | null; alt_text: string | null; caption: string | null; created_at: string }[]>([]);
+  const [mediaLoading, setMediaLoading] = useState(false);
+  const [mediaError, setMediaError] = useState('');
+  const [mediaSearch, setMediaSearch] = useState('');
+  const [mediaOffset, setMediaOffset] = useState(0);
+  const [mediaTotal, setMediaTotal] = useState(0);
   const [selectedItem, setSelectedItem] = useState<HTMLElement | null>(null);
   const [tableSelected, setTableSelected] = useState<HTMLTableElement | null>(null);
   const dragged = useRef<HTMLElement | null>(null);
@@ -274,6 +281,48 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
     } catch { setUploadError('Image upload failed because the server could not be reached.'); }
     finally { setUploading(false); }
   }
+
+  async function loadMediaLibrary(reset = false) {
+    setMediaLoading(true);
+    setMediaError('');
+    const offset = reset ? 0 : mediaOffset;
+    try {
+      const params = new URLSearchParams({ offset: String(offset) });
+      if (mediaSearch.trim()) params.set('search', mediaSearch.trim());
+      const response = await fetch('/api/admin/blog/media?' + params.toString(), { credentials: 'same-origin', cache: 'no-store' });
+      const result = await response.json() as { items?: typeof mediaItems; total?: number; error?: string };
+      if (!response.ok || !Array.isArray(result.items)) throw new Error(result.error || 'Could not load the media library.');
+      setMediaItems((current) => reset ? result.items! : [...current, ...result.items!]);
+      setMediaTotal(result.total ?? 0);
+      setMediaOffset(offset + result.items.length);
+    } catch (error) {
+      setMediaError(error instanceof Error ? error.message : 'Could not load the media library.');
+    } finally {
+      setMediaLoading(false);
+    }
+  }
+
+  function openMediaLibrary() {
+    rememberSelection();
+    setMediaLibraryOpen(true);
+    setMediaSearch('');
+    setMediaItems([]);
+    setMediaOffset(0);
+    void loadMediaLibrary(true);
+  }
+
+  function insertLibraryImage(item: (typeof mediaItems)[number]) {
+    const alt = item.alt_text?.trim() || window.prompt('Describe this image for accessibility (required)');
+    if (!alt?.trim()) { setMediaError('Alternative text is required before inserting an image.'); return; }
+    const caption = window.prompt('Image caption (optional)', item.caption ?? '') ?? '';
+    const block: PortableBlock = {
+      _type: 'imageBlock', _key: key('image'), mediaId: item.id,
+      url: item.url, alt: alt.trim(), caption: caption.trim(), size: 'full', alignment: 'center',
+    };
+    insert('<figure data-editor-block="' + esc(JSON.stringify(block)) + '" contenteditable="false" draggable="true" class="editor-image" style="width:100%;text-align:center;"><img src="' + esc(item.url) + '" alt="' + esc(alt.trim()) + '"><figcaption>' + esc(caption.trim()) + '</figcaption><span class="editor-image-resize" contenteditable="false" title="Drag to resize" aria-label="Drag to resize image"></span></figure><p><br></p>');
+    setMediaLibraryOpen(false);
+  }
+
   function embed(type: string) {
     let block: PortableBlock;
     if (type === 'youtubeEmbed') {
@@ -353,6 +402,7 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
     </div>
     <div className="flex flex-wrap gap-2 border-b border-gold/15 px-3 py-2">
       <label className={'btn-secondary inline-flex cursor-pointer items-center gap-1 text-xs ' + (uploading ? 'pointer-events-none opacity-50' : '')}><ImagePlus className="h-3.5 w-3.5"/>{uploading ? 'Uploading…' : 'Image'}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" className="sr-only" disabled={uploading} onChange={(e) => { void uploadImage(e.target.files?.[0]); e.currentTarget.value = ''; }}/></label>
+      <button type="button" onClick={openMediaLibrary} className="btn-secondary inline-flex items-center gap-1 text-xs"><FolderOpen size={14}/> Media library</button>
       <button type="button" onClick={() => embed('youtubeEmbed')} className="btn-secondary inline-flex items-center gap-1 text-xs"><Video size={14}/> YouTube</button>
       <button type="button" onClick={() => embed('calloutBox')} className="btn-secondary inline-flex items-center gap-1 text-xs"><Info size={14}/> Callout</button>
       <button type="button" onClick={() => embed('divider')} className="btn-secondary inline-flex items-center gap-1 text-xs"><Minus size={14}/> Divider</button>
@@ -369,6 +419,32 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
       onDragOver={(event)=>{if(dragged.current){event.preventDefault();event.dataTransfer.dropEffect='move';}}}
       onDrop={(event)=>{if(!dragged.current)return;event.preventDefault();const moving=dragged.current;const doc=document as Document & { caretRangeFromPoint?: (x:number,y:number)=>Range|null; caretPositionFromPoint?: (x:number,y:number)=>{offsetNode:Node;offset:number}|null };let range=doc.caretRangeFromPoint?.(event.clientX,event.clientY) ?? null;if(!range&&doc.caretPositionFromPoint){const pos=doc.caretPositionFromPoint(event.clientX,event.clientY);if(pos){range=document.createRange();range.setStart(pos.offsetNode,pos.offset);range.collapse(true);}}if(range&&editor.current?.contains(range.startContainer)&&!moving.contains(range.startContainer)){let block=range.startContainer instanceof HTMLElement?range.startContainer:range.startContainer.parentElement;const textBlock=block?.closest('p,h2,h3,h4,blockquote');if(textBlock&&editor.current.contains(textBlock)){const tail=range.cloneRange();tail.setEnd(textBlock,textBlock.childNodes.length);const trailing=tail.extractContents();const after=textBlock.cloneNode(false) as HTMLElement;after.appendChild(trailing);textBlock.parentNode?.insertBefore(after,textBlock.nextSibling);textBlock.parentNode?.insertBefore(moving,after);if(!textBlock.textContent?.trim())textBlock.innerHTML='<br>';if(!after.textContent?.trim())after.innerHTML='<br>';}else{const hit=document.elementFromPoint(event.clientX,event.clientY) as HTMLElement|null;const target=hit?.closest('[data-editor-block]') as HTMLElement|null;if(target&&target!==moving){const rect=target.getBoundingClientRect();target.parentElement?.insertBefore(moving,event.clientY<rect.top+rect.height/2?target:target.nextElementSibling);}else editor.current.appendChild(moving);}}else{const hit=document.elementFromPoint(event.clientX,event.clientY) as HTMLElement|null;const target=hit?.closest('[data-editor-block]') as HTMLElement|null;if(target&&target!==moving){const rect=target.getBoundingClientRect();target.parentElement?.insertBefore(moving,event.clientY<rect.top+rect.height/2?target:target.nextElementSibling);}else editor.current?.appendChild(moving);}dragged.current=null;selectItem(null);sync();}} onBlur={sync} data-placeholder="Start writing your article…" className="blog-rich-editor min-h-[520px] px-6 py-6 text-base leading-8 text-charcoal outline-none"/>
     <div className="flex justify-between border-t border-gold/10 bg-cream/40 px-4 py-2 text-xs text-charcoal/45"><span>Click to write · Select text to format · Ctrl/Cmd + Z to undo</span><span>{blocks.length} content items</span></div>
+    {mediaLibraryOpen && <div role="dialog" aria-modal="true" aria-label="Media library" className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-3 sm:p-6">
+      <section className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-brand-md bg-white shadow-2xl">
+        <header className="flex items-center justify-between border-b border-gold/15 px-5 py-4">
+          <div><h2 className="font-serif text-xl text-brown">Media Library</h2><p className="text-xs text-charcoal/50">{mediaTotal} uploaded images · choose one to insert</p></div>
+          <button type="button" aria-label="Close media library" onClick={()=>setMediaLibraryOpen(false)} className="rounded p-2 hover:bg-cream"><X size={20}/></button>
+        </header>
+        <form className="flex gap-2 border-b border-gold/10 p-4" onSubmit={(event)=>{event.preventDefault();setMediaItems([]);setMediaOffset(0);void loadMediaLibrary(true);}}>
+          <input value={mediaSearch} onChange={event=>setMediaSearch(event.target.value)} placeholder="Search file names…" className="min-w-0 flex-1 rounded border border-gold/20 px-3 py-2 text-sm"/>
+          <button type="submit" className="btn-secondary inline-flex items-center gap-2"><Search size={15}/> Search</button>
+          <button type="button" onClick={()=>{setMediaSearch('');setMediaItems([]);setMediaOffset(0);void loadMediaLibrary(true);}} className="rounded border px-3 text-sm">Clear</button>
+        </form>
+        {mediaError && <p role="alert" className="mx-4 mt-3 rounded bg-red-50 p-3 text-sm text-red-700">{mediaError}</p>}
+        <div className="min-h-0 flex-1 overflow-y-auto p-4">
+          {mediaLoading && mediaItems.length===0 ? <p className="py-12 text-center text-sm text-charcoal/50">Loading media…</p> : mediaItems.length===0 ? <p className="py-12 text-center text-sm text-charcoal/50">No uploaded images found.</p> : <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {mediaItems.map(item=><button key={item.id} type="button" onClick={()=>insertLibraryImage(item)} className="overflow-hidden rounded border border-gold/15 text-left transition hover:border-gold hover:shadow-md focus:outline-none focus:ring-2 focus:ring-gold">
+              <div className="aspect-square bg-cream"><img src={item.url} alt={item.alt_text || item.file_name} loading="lazy" className="h-full w-full object-contain"/></div>
+              <div className="p-2"><p className="truncate text-xs font-medium text-charcoal">{item.file_name}</p><p className="mt-1 text-[10px] text-charcoal/45">{Math.max(1,Math.round(item.size_bytes/1024))} KB</p></div>
+            </button>)}
+          </div>}
+        </div>
+        <footer className="flex items-center justify-between border-t border-gold/10 px-4 py-3">
+          <span className="text-xs text-charcoal/50">Select an image to insert it at your saved cursor position.</span>
+          {mediaOffset<mediaTotal && <button type="button" disabled={mediaLoading} onClick={()=>void loadMediaLibrary(false)} className="btn-secondary text-xs disabled:opacity-50">{mediaLoading?'Loading…':'Load more'}</button>}
+        </footer>
+      </section>
+    </div>}
     <style jsx>{`
       .blog-rich-editor:empty:before { content: attr(data-placeholder); color: #9ca3af; pointer-events: none; }
       .blog-rich-editor :global(h2) { font: 600 1.65rem/1.3 Georgia,serif; margin: 1.5rem 0 .6rem; color: #553b2b; }
