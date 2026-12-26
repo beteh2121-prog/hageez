@@ -90,7 +90,7 @@ const CALLOUT_STYLES: Record<CalloutBoxValue['type'], string> = {
 function extractYoutubeId(value: string): string | null {
   try {
     const url = new URL(value);
-    const host = url.hostname.toLowerCase().replace(/^www\\./, '');
+    const host = url.hostname.toLowerCase().replace(/^www\./, '');
     if (host === 'youtu.be') {
       const id = url.pathname.split('/').filter(Boolean)[0];
       return id && /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
@@ -188,7 +188,7 @@ export function createPortableTextComponents(bookMap: Record<string, KdpBook>): 
         if (!imageUrl) return null;
         return (
           <figure
-            style={{ width: value.width && /^(?:1\\d|[2-9]\\d|100)(?:\\.\\d+)?%$/.test(value.width) ? value.width : undefined, maxWidth: '100%' }}
+            style={{ width: value.width && /^(?:1\d|[2-9]\d|100)(?:\.\d+)?%$/.test(value.width) ? value.width : undefined, maxWidth: '100%' }}
             className={`${IMAGE_SIZE_CLASSES[value.size ?? 'full']} ${IMAGE_ALIGNMENT_CLASSES[value.alignment ?? 'center']} my-6`}
           >
             <Image
