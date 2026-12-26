@@ -187,8 +187,6 @@ export default function BlogPostPreview({
           </button>
         </div>
       </div>
-
-      </div>
     </div>
   );
 }
