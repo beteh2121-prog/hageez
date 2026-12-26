@@ -171,3 +171,11 @@ h1, h2, h3, h4 {
   outline: none;
   box-shadow: 0 0 0 1px var(--gold);
 }
+
+
+/* Keep unbroken text inside the shared public/preview article column. */
+.blog-article-body {
+  display: flow-root;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
