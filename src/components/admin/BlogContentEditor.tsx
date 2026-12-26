@@ -152,11 +152,54 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
   const dragged = useRef<HTMLElement | null>(null);
   const imageResize = useRef<{ figure: HTMLElement; startX: number; startWidth: number; editorWidth: number } | null>(null);
   const savedRange = useRef<Range | null>(null);
+  const historyPast = useRef<string[]>([]);
+  const historyFuture = useRef<string[]>([]);
+  const lastSnapshot = useRef('');
   const blocks = Array.isArray(value) ? value.filter((x): x is PortableBlock => !!x && typeof x === 'object' && typeof (x as { _type?: unknown })._type === 'string') : [];
   useEffect(() => {
-    if (editor.current && !initialized.current) { editor.current.innerHTML = htmlFor(blocks); initialized.current = true; }
+    if (editor.current && !initialized.current) {
+      editor.current.innerHTML = htmlFor(blocks);
+      lastSnapshot.current = editor.current.innerHTML;
+      initialized.current = true;
+    }
   }, [blocks]);
-  function sync() { if (editor.current) onChange(portableFrom(editor.current)); }
+  function sync() {
+    if (!editor.current) return;
+    const snapshot = editor.current.innerHTML;
+    if (snapshot !== lastSnapshot.current) {
+      historyPast.current.push(lastSnapshot.current);
+      if (historyPast.current.length > 100) historyPast.current.shift();
+      historyFuture.current = [];
+      lastSnapshot.current = snapshot;
+    }
+    onChange(portableFrom(editor.current));
+  }
+  function restoreHistory(snapshot: string) {
+    const root = editor.current;
+    if (!root) return;
+    root.innerHTML = snapshot;
+    lastSnapshot.current = snapshot;
+    savedRange.current = null;
+    selectItem(null);
+    onChange(portableFrom(root));
+    root.focus();
+  }
+  function undo() {
+    if (!historyPast.current.length) return;
+    const current = editor.current?.innerHTML ?? lastSnapshot.current;
+    const previous = historyPast.current.pop();
+    if (previous === undefined) return;
+    historyFuture.current.push(current);
+    restoreHistory(previous);
+  }
+  function redo() {
+    if (!historyFuture.current.length) return;
+    const current = editor.current?.innerHTML ?? lastSnapshot.current;
+    const next = historyFuture.current.pop();
+    if (next === undefined) return;
+    historyPast.current.push(current);
+    restoreHistory(next);
+  }
   function rememberSelection() { const selection=window.getSelection(); if (selection?.rangeCount && editor.current?.contains(selection.anchorNode)) savedRange.current=selection.getRangeAt(0).cloneRange(); }
   function restoreSelection() { const root=editor.current; const selection=window.getSelection(); if (!root || !selection) return false; root.focus(); if (savedRange.current && root.contains(savedRange.current.commonAncestorContainer)) { selection.removeAllRanges(); selection.addRange(savedRange.current); return true; } return false; }
   function selectItem(item: HTMLElement | null) { selectedItem?.classList.remove('editor-item-selected'); item?.classList.add('editor-item-selected'); setSelectedItem(item); setTableSelected(item?.tagName.toLowerCase() === 'table' ? item as HTMLTableElement : null); }
@@ -436,7 +479,7 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
       {tool('Bold', <Bold size={16}/>, () => command('bold'))}{tool('Italic', <Italic size={16}/>, () => command('italic'))}{tool('Underline', <Underline size={16}/>, () => command('underline'))}{tool('Strikethrough', <Strikethrough size={16}/>, () => command('strikeThrough'))}
       {tool('Align left', <AlignLeft size={16}/>, () => command('justifyLeft'))}{tool('Center', <AlignCenter size={16}/>, () => command('justifyCenter'))}{tool('Align right', <AlignRight size={16}/>, () => command('justifyRight'))}
       {tool('Bulleted list', <List size={16}/>, () => command('insertUnorderedList'))}{tool('Numbered list', <ListOrdered size={16}/>, () => command('insertOrderedList'))}{tool('Add link', <Link2 size={16}/>, link)}{tool('Remove link', <Unlink size={16}/>, () => command('unlink'))}
-      {tool('Undo', <Undo2 size={16}/>, () => command('undo'))}{tool('Redo', <Redo2 size={16}/>, () => command('redo'))}
+      {tool('Undo', <Undo2 size={16}/>, undo)}{tool('Redo', <Redo2 size={16}/>, redo)}
     </div>
     <div className="flex flex-wrap gap-2 border-b border-gold/15 px-3 py-2">
       <label className={'btn-secondary inline-flex cursor-pointer items-center gap-1 text-xs ' + (uploading ? 'pointer-events-none opacity-50' : '')}><ImagePlus className="h-3.5 w-3.5"/>{uploading ? 'Uploading…' : 'Image'}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" className="sr-only" disabled={uploading} onChange={(e) => { void uploadImage(e.target.files?.[0]); e.currentTarget.value = ''; }}/></label>
@@ -451,7 +494,7 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
     {(selectedItem || tableSelected) && <div className="flex flex-wrap items-center gap-2 border-b border-amber-200 bg-amber-50 px-3 py-2 text-xs"><GripVertical size={15}/><strong>{tableSelected ? 'Table selected' : selectedItem?.classList.contains('editor-image') ? 'Image selected' : 'Content item selected'}</strong>{selectedItem && !selectedItem.classList.contains('editor-divider') && <><span className="text-charcoal/60">Block width</span>{(['25%','33%','50%','66%','75%','100%'] as const).map(width=><button key={width} type="button" onClick={()=>updateSelectedBlockLayout(width)} className="rounded border bg-white px-2 py-1">{width}</button>)}<span className="text-charcoal/60">Text wrap</span>{(['left','center','right'] as const).map(align=><button key={align} type="button" onClick={()=>updateSelectedBlockLayout(undefined,align)} className="rounded border bg-white px-2 py-1 capitalize">{align}</button>)}</>}{tableSelected && <><button type="button" onClick={()=>editTable('row')} className="rounded border bg-white px-2 py-1"><Plus size={12} className="inline"/> Row</button><button type="button" onClick={()=>editTable('column')} className="rounded border bg-white px-2 py-1"><Plus size={12} className="inline"/> Column</button><button type="button" onClick={()=>editTable('remove-row')} className="rounded border bg-white px-2 py-1">Remove last row</button><button type="button" onClick={()=>editTable('remove-column')} className="rounded border bg-white px-2 py-1">Remove last column</button></>}<button type="button" onClick={()=>moveSelected(-1)} className="rounded border bg-white px-2 py-1"><ArrowUp size={12} className="inline"/> Move up</button><button type="button" onClick={()=>moveSelected(1)} className="rounded border bg-white px-2 py-1"><ArrowDown size={12} className="inline"/> Move down</button><button type="button" onClick={deleteSelected} className="rounded border border-red-200 bg-white px-2 py-1 text-red-700"><Trash2 size={12} className="inline"/> Delete selected</button><button type="button" onClick={()=>selectItem(null)} className="ml-auto rounded border bg-white px-2 py-1">Deselect</button></div>}
     {uploadError && <p role="alert" className="border-b border-red-100 bg-red-50 p-3 text-xs text-red-700">{uploadError}</p>}
     <div ref={editor} contentEditable suppressContentEditableWarning role="textbox" aria-label="Article body" aria-multiline="true" onInput={sync} onMouseUp={rememberSelection} onKeyUp={rememberSelection}
-      onKeyDown={(event)=>{if(event.key!=='Backspace'&&event.key!=='Delete')return;const root=editor.current;const selection=window.getSelection();if(!root||!selection?.isCollapsed||!selection.rangeCount)return;const range=selection.getRangeAt(0);if(!root.contains(range.startContainer))return;const node=range.startContainer;const block=node instanceof HTMLElement?node:node.parentElement;const editable=block?.closest('p,h2,h3,h4,blockquote,li');if(!editable||!root.contains(editable))return;const edge=document.createRange();edge.selectNodeContents(editable);edge.collapse(event.key==='Backspace');const atEdge=range.compareBoundaryPoints(Range.START_TO_START,edge)===0;if(!atEdge)return;let adjacent=event.key==='Backspace'?editable.previousElementSibling:editable.nextElementSibling;while(adjacent&&['SCRIPT','STYLE'].includes(adjacent.tagName))adjacent=event.key==='Backspace'?adjacent.previousElementSibling:adjacent.nextElementSibling;if(adjacent?.hasAttribute('data-editor-block')||adjacent?.matches('table.editor-table')){event.preventDefault();rememberSelection();}}
+      onKeyDown={(event)=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'){event.preventDefault();if(event.shiftKey)redo();else undo();return;}if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='y'){event.preventDefault();redo();return;}if(event.key!=='Backspace'&&event.key!=='Delete')return;const root=editor.current;const selection=window.getSelection();if(!root||!selection?.isCollapsed||!selection.rangeCount)return;const range=selection.getRangeAt(0);if(!root.contains(range.startContainer))return;const node=range.startContainer;const block=node instanceof HTMLElement?node:node.parentElement;const editable=block?.closest('p,h2,h3,h4,blockquote,li');if(!editable||!root.contains(editable))return;const edge=document.createRange();edge.selectNodeContents(editable);edge.collapse(event.key==='Backspace');const atEdge=range.compareBoundaryPoints(Range.START_TO_START,edge)===0;if(!atEdge)return;let adjacent=event.key==='Backspace'?editable.previousElementSibling:editable.nextElementSibling;while(adjacent&&['SCRIPT','STYLE'].includes(adjacent.tagName))adjacent=event.key==='Backspace'?adjacent.previousElementSibling:adjacent.nextElementSibling;if(adjacent?.hasAttribute('data-editor-block')||adjacent?.matches('table.editor-table')){event.preventDefault();rememberSelection();}}
       onClick={(event)=>{const target=event.target as HTMLElement;const item=target.closest('[data-editor-block]') as HTMLElement|null;selectItem(item);if(target===editor.current||(item&&item.tagName.toLowerCase()!=='table'&&target.closest('[contenteditable="false"]'))){placeCaretAtPoint(event,item);return;}rememberSelection();}}
       onPointerDown={beginImageResize} onPointerMove={moveImageResize} onPointerUp={endImageResize} onPointerCancel={endImageResize}
       onDragStart={(event)=>{const item=(event.target as HTMLElement).closest('[data-editor-block]') as HTMLElement | null;if(item){dragged.current=item;event.dataTransfer.setData('text/plain','hageez-item');event.dataTransfer.effectAllowed='move';}}}
