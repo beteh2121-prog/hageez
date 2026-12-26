@@ -117,7 +117,7 @@ export default function BlogPostPreview({
           title: post.title,
           excerpt: post.excerpt,
           publishedAt: post.published_at,
-          tags: (post.post_tags ?? []).map((relation) => relation.tag?.name).filter((tag): tag is string => Boolean(tag)),
+          tags: (post.post_tags ?? []).flatMap((relation) => relation.tag?.map((tag) => tag.name) ?? []).filter((tag): tag is string => Boolean(tag)),
         }));
         setLatestPosts(posts);
       });
