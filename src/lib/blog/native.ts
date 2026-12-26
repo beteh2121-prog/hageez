@@ -46,7 +46,8 @@ function mapPost(row: NativePostRow): BlogPost {
   return {
     _id: row.id,
     title: row.title,
-    subtitle: null,
+    // The CMS excerpt is the public article subtitle; keep both model fields aligned.
+    subtitle: row.excerpt,
     slug: row.slug,
     excerpt: row.excerpt,
     body: row.content,
