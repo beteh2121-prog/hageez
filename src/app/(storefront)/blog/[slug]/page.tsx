@@ -117,7 +117,7 @@ export default async function BlogPostPage({
   }
 
   let productCategories: import('@/types').Category[] = [];
-  let productImages: { merch?: string | null; books?: string | null; downloads?: string | null; ebooks?: string | null } = {};
+  let productImages: { merch?: string[]; books?: string[]; downloads?: string[]; ebooks?: string[] } = {};
   try {
     const [{ getCatalog }, { createStaticClient }] = await Promise.all([
       import('@/lib/supabase/catalog'),
@@ -125,7 +125,7 @@ export default async function BlogPostPage({
     ]);
     const [catalog, { data: books }] = await Promise.all([
       getCatalog(),
-      createStaticClient().from('kdp_books').select('cover_image_url').eq('is_published', true).order('sort_order', { ascending: true }).limit(1),
+      createStaticClient().from('kdp_books').select('cover_image_url').eq('is_published', true).order('sort_order', { ascending: true }),
     ]);
     productCategories = catalog.categories;
     const merchRoot = catalog.categories.find((category) => category.slug === 'merch');
@@ -134,35 +134,29 @@ export default async function BlogPostPage({
     const merchIds = merchRoot ? descendantIds(catalog.categories, merchRoot.id) : new Set<string>();
     const ebookIds = ebookRoot ? descendantIds(catalog.categories, ebookRoot.id) : new Set<string>();
     const downloadIds = downloadRoot ? descendantIds(catalog.categories, downloadRoot.id) : new Set<string>();
-
-    // Storefront sections are category-driven; a row in the merch table is not
-    // necessarily a Merch product (some Fourthwall products belong to eBooks).
-    const merch = catalog.items.find((item) =>
+    const merchItems = catalog.items.filter((item) =>
       item.kind === 'merch' && Boolean(item.category_id && merchIds.has(item.category_id)) &&
       Boolean(item.merch.images?.[0]?.url),
     );
     const ebookItems = catalog.items.filter((item) => Boolean(item.category_id && ebookIds.has(item.category_id)));
-    // Prefer a reading-oriented title over office/workbook products accidentally
-    // assigned to eBooks, while retaining a category-based fallback.
-    const ebook = ebookItems.find((item) =>
+    const usableEbooks = ebookItems.filter((item) =>
       !/construction|spreadsheet|tracker|template|budget|calculator/i.test(item.title) &&
       (item.kind === 'merch' ? Boolean(item.merch.images?.[0]?.url) : Boolean(item.download.preview_url || item.download.cover_path)),
-    ) ?? ebookItems.find((item) =>
+    );
+    const ebookFallback = ebookItems.filter((item) =>
       item.kind === 'merch' ? Boolean(item.merch.images?.[0]?.url) : Boolean(item.download.preview_url || item.download.cover_path),
     );
-    const download = catalog.items.find((item) =>
+    const downloadItems = catalog.items.filter((item) =>
       item.kind === 'download' && Boolean(item.category_id && downloadIds.has(item.category_id)) &&
       item.download.kind !== 'ebook' && Boolean(item.download.preview_url || item.download.cover_path),
     );
     productImages = {
-      merch: merch?.kind === 'merch' ? merch.merch.images[0]?.url ?? null : null,
-      books: books?.[0]?.cover_image_url ?? null,
-      downloads: download?.kind === 'download' ? download.download.preview_url || download.download.cover_path : null,
-      ebooks: ebook?.kind === 'merch'
-        ? ebook.merch.images?.[0]?.url ?? null
-        : ebook?.kind === 'download'
-          ? ebook.download.preview_url || ebook.download.cover_path
-          : null,
+      merch: merchItems.map((item) => item.kind === 'merch' ? item.merch.images[0]?.url : null).filter((url): url is string => Boolean(url)),
+      books: (books ?? []).map((book) => book.cover_image_url).filter((url): url is string => Boolean(url)),
+      downloads: downloadItems.map((item) => item.kind === 'download' ? item.download.preview_url || item.download.cover_path : null).filter((url): url is string => Boolean(url)),
+      ebooks: (usableEbooks.length ? usableEbooks : ebookFallback).map((item) =>
+        item.kind === 'merch' ? item.merch.images?.[0]?.url : item.download.preview_url || item.download.cover_path,
+      ).filter((url): url is string => Boolean(url)),
     };
   } catch (error) {
     console.error('[blog] promotional category lookup failed', error);
@@ -194,7 +188,7 @@ export default async function BlogPostPage({
         >
           <ArrowLeft className="h-4 w-4" /> Back to Blog
         </Link>
-        <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[220px_minmax(0,760px)_260px] xl:justify-center xl:gap-8 2xl:gap-10">
+        <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[280px_minmax(0,760px)_260px] xl:justify-center xl:gap-8 2xl:gap-10">
           <BlogProductAds categories={productCategories} images={productImages} />
           <BlogArticleContent post={post} blocks={blocks} components={components} />
           <BlogArticleSidebar posts={sidebarPosts} initialQuery={searchParams?.q ?? ''} />
