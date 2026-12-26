@@ -85,18 +85,6 @@ function safeBlockLayout(value: { width?: string; alignment?: string }): React.C
   return { width, maxWidth: '100%', float: alignment === 'left' ? 'left' : alignment === 'right' ? 'right' : 'none', margin: alignment === 'left' ? '1rem 1rem 1rem 0' : alignment === 'right' ? '1rem 0 1rem 1rem' : '1.25rem auto' };
 }
 
-const IMAGE_SIZE_CLASSES: Record<string, string> = {
-  small: 'max-w-[40%]',
-  medium: 'max-w-[70%]',
-  full: 'w-full',
-};
-
-const IMAGE_ALIGNMENT_CLASSES: Record<string, string> = {
-  left: 'float-left mr-4',
-  right: 'float-right ml-4',
-  center: 'mx-auto',
-};
-
 const CALLOUT_STYLES: Record<CalloutBoxValue['type'], string> = {
   info: 'bg-blue-50 border-blue-400',
   warning: 'bg-amber-50 border-amber-400',
