@@ -15,6 +15,7 @@ interface ImageBlockValue {
   caption?: string;
   size?: 'small' | 'medium' | 'full';
   width?: string;
+  height?: string;
   alignment?: 'left' | 'center' | 'right';
 }
 
@@ -22,6 +23,7 @@ interface YoutubeEmbedValue {
   url: string;
   caption?: string;
   width?: string;
+  height?: string;
   alignment?: 'left' | 'center' | 'right';
 }
 
@@ -30,6 +32,7 @@ interface AudioEmbedValue {
   title: string;
   description?: string;
   width?: string;
+  height?: string;
   alignment?: 'left' | 'center' | 'right';
 }
 
@@ -38,12 +41,14 @@ interface CalloutBoxValue {
   title?: string;
   body: string;
   width?: string;
+  height?: string;
   alignment?: 'left' | 'center' | 'right';
 }
 
 interface KdpBookEmbedValue {
   bookAsin: string;
   width?: string;
+  height?: string;
   alignment?: 'left' | 'center' | 'right';
 }
 
@@ -56,6 +61,7 @@ interface TableBlockValue {
   caption?: string;
   rows: TableRow[];
   width?: string;
+  height?: string;
   alignment?: 'left' | 'center' | 'right';
 }
 
@@ -79,10 +85,11 @@ function safeTextStyle(value: TextStyleMarkValue | undefined): React.CSSProperti
   return { ...(textColor ? { color: textColor } : {}), ...(highlightColor ? { backgroundColor: highlightColor } : {}), ...(value?.fontFamily && fonts.has(value.fontFamily) ? { fontFamily: value.fontFamily } : {}), ...(safeFontSize(value?.fontSize) ? { fontSize: value?.fontSize } : {}) };
 }
 function safeAlign(value: unknown): React.CSSProperties { return typeof value === 'string' && ['left','center','right','justify'].includes(value) ? { textAlign: value as React.CSSProperties['textAlign'] } : {}; }
-function safeBlockLayout(value: { width?: string; alignment?: string }): React.CSSProperties {
-  const width = value.width && /^(?:[1-9]|[1-9]\d|100)(?:\.\d+)?%$/.test(value.width) ? value.width : '100%';
+function safeBlockLayout(value: { width?: string; height?: string; alignment?: string }): React.CSSProperties {
+  const width = value.width && /^(?:[1-9]|[1-9]\\d|100)(?:\\.\\d+)?%$/.test(value.width) ? value.width : '100%';
+  const height = value.height && /^(?:[6-9]\\d|[1-9]\\d{2}|1[01]\\d{2}|1200)px$/.test(value.height) ? value.height : undefined;
   const alignment = ['left','right','center'].includes(value.alignment ?? '') ? value.alignment : 'center';
-  return { width, maxWidth: '100%', float: alignment === 'left' ? 'left' : alignment === 'right' ? 'right' : 'none', margin: alignment === 'left' ? '1rem 1rem 1rem 0' : alignment === 'right' ? '1rem 0 1rem 1rem' : '1.25rem auto' };
+  return { width, ...(height ? { height } : {}), maxWidth: '100%', boxSizing: 'border-box', float: alignment === 'left' ? 'left' : alignment === 'right' ? 'right' : 'none', margin: alignment === 'left' ? '1rem 1rem 1rem 0' : alignment === 'right' ? '1rem 0 1rem 1rem' : '1.25rem auto' };
 }
 
 const CALLOUT_STYLES: Record<CalloutBoxValue['type'], string> = {
@@ -202,7 +209,7 @@ export function createPortableTextComponents(bookMap: Record<string, KdpBook>): 
               width={1200}
               height={800}
               sizes="(max-width: 768px) 100vw, 800px"
-              className="w-full rounded-brand-md"
+              className="w-full rounded-brand-md" style={value.height && /^(?:[6-9]\\d|[1-9]\\d{2}|1[01]\\d{2}|1200)px$/.test(value.height) ? { height: value.height, objectFit: 'contain' } : undefined}
             />
             {value.caption && (
               <figcaption className="mt-2 text-center text-sm italic text-gold">{value.caption}</figcaption>
@@ -215,7 +222,7 @@ export function createPortableTextComponents(bookMap: Record<string, KdpBook>): 
         if (!videoId) return null;
         return (
           <figure className="my-6" style={safeBlockLayout(value)}>
-            <div className="aspect-video overflow-hidden rounded-brand-md">
+            <div className="overflow-hidden rounded-brand-md" style={value.height && /^(?:[6-9]\\d|[1-9]\\d{2}|1[01]\\d{2}|1200)px$/.test(value.height) ? { height: value.height } : { aspectRatio: '16 / 9' }}>
               <iframe
                 src={`https://www.youtube.com/embed/${videoId}`}
                 title="YouTube video"
@@ -273,7 +280,7 @@ export function createPortableTextComponents(bookMap: Record<string, KdpBook>): 
       tableBlock: ({ value }: { value: TableBlockValue }) => (
         <div style={safeBlockLayout(value)} className="my-6 overflow-x-auto">
           {value.caption && <p className="mb-2 text-sm italic text-charcoal/60">{value.caption}</p>}
-          <table className="w-full border border-gray-200">
+          <table className="h-full w-full border border-gray-200">
             <tbody>
               {value.rows.map((row, rowIndex) => (
                 <tr
