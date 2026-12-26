@@ -55,7 +55,7 @@ export default function BlogPostPreview({
   }, [content, featuredImageUrl]);
   const [bookMap, setBookMap] = useState<Record<string, KdpBook>>({});
   const [latestPosts, setLatestPosts] = useState<BlogSidebarPost[]>([]);
-  const [productImages, setProductImages] = useState<{ merch?: string | null; books?: string | null; downloads?: string | null; ebooks?: string | null }>({});
+  const [productImages, setProductImages] = useState<{ merch?: string[]; books?: string[]; downloads?: string[]; ebooks?: string[] }>({});
   const [siteShell, setSiteShell] = useState<{
     site: SiteSettings;
     footer: FooterSettings;
@@ -98,7 +98,7 @@ export default function BlogPostPreview({
     const supabase = createClient();
     void Promise.all([
       supabase.from('merch').select('title,category_id,images,featured,created_at').eq('status', 'active').order('featured', { ascending: false }).order('created_at', { ascending: false }),
-      supabase.from('kdp_books').select('cover_image_url').eq('is_published', true).order('sort_order', { ascending: true }).limit(1),
+      supabase.from('kdp_books').select('cover_image_url').eq('is_published', true).order('sort_order', { ascending: true }),
       supabase.from('downloads').select('title,category_id,preview_url,cover_path,kind,created_at').order('created_at', { ascending: false }),
     ]).then(([merchResult, booksResult, downloadsResult]) => {
       if (!active) return;
@@ -111,16 +111,17 @@ export default function BlogPostPreview({
       const downloadIds = downloadRoot ? descendantIds(categories, downloadRoot.id) : new Set<string>();
       const merchRows = merchResult.data ?? [];
       const downloadRows = downloadsResult.data ?? [];
-      const merch = merchRows.find((item) => item.category_id && merchIds.has(item.category_id) && (item.images as { url?: string }[] | null)?.[0]?.url);
-      const ebookMerch = merchRows.find((item) => item.category_id && ebookIds.has(item.category_id) && !/construction|spreadsheet|tracker|template|budget|calculator/i.test(item.title) && (item.images as { url?: string }[] | null)?.[0]?.url)
-        ?? merchRows.find((item) => item.category_id && ebookIds.has(item.category_id) && (item.images as { url?: string }[] | null)?.[0]?.url);
-      const ebookDownload = downloadRows.find((item) => item.category_id && ebookIds.has(item.category_id) && (item.preview_url || item.cover_path));
-      const download = downloadRows.find((item) => item.category_id && downloadIds.has(item.category_id) && item.kind !== 'ebook' && (item.preview_url || item.cover_path));
+      const merchItems = merchRows.filter((item) => item.category_id && merchIds.has(item.category_id) && (item.images as { url?: string }[] | null)?.[0]?.url);
+      const ebookMerch = merchRows.filter((item) => item.category_id && ebookIds.has(item.category_id) && (item.images as { url?: string }[] | null)?.[0]?.url);
+      const ebookDownloads = downloadRows.filter((item) => item.category_id && ebookIds.has(item.category_id) && (item.preview_url || item.cover_path));
+      const usableEbookMerch = ebookMerch.filter((item) => !/construction|spreadsheet|tracker|template|budget|calculator/i.test(item.title));
+      const downloadItems = downloadRows.filter((item) => item.category_id && downloadIds.has(item.category_id) && item.kind !== 'ebook' && (item.preview_url || item.cover_path));
       setProductImages({
-        merch: (merch?.images as { url?: string }[] | null)?.[0]?.url ?? null,
-        books: booksResult.data?.[0]?.cover_image_url ?? null,
-        downloads: download?.preview_url || download?.cover_path || null,
-        ebooks: (ebookMerch?.images as { url?: string }[] | null)?.[0]?.url || ebookDownload?.preview_url || ebookDownload?.cover_path || null,
+        merch: merchItems.map((item) => (item.images as { url?: string }[])[0]?.url).filter(Boolean) as string[],
+        books: (booksResult.data ?? []).map((book) => book.cover_image_url).filter(Boolean) as string[],
+        downloads: downloadItems.map((item) => item.preview_url || item.cover_path).filter(Boolean) as string[],
+        ebooks: (usableEbookMerch.length ? usableEbookMerch : ebookMerch).map((item) => (item.images as { url?: string }[])[0]?.url)
+          .concat(ebookDownloads.map((item) => item.preview_url || item.cover_path)).filter(Boolean) as string[],
       });
     });
     return () => { active = false; };
@@ -200,7 +201,7 @@ export default function BlogPostPreview({
             <ArrowLeft className="h-4 w-4" /> Back to Blog
           </Link>
 
-          <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[220px_minmax(0,760px)_260px] xl:justify-center xl:gap-8 2xl:gap-10">
+          <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[280px_minmax(0,760px)_260px] xl:justify-center xl:gap-8 2xl:gap-10">
             <BlogProductAds categories={siteShell.categories} images={productImages} />
             <BlogArticleContent post={previewPost} blocks={blocks} components={components} preview />
             <BlogArticleSidebar posts={latestPosts} preview />
