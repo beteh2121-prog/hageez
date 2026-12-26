@@ -28,8 +28,8 @@ export default function BlogProductAds({ categories, images }: Props) {
         const children = root?.children ?? [];
         return (
           <section key={slug} className="group overflow-hidden rounded-xl border border-[#d8c6a5] bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
-            <div className="relative aspect-[16/10] overflow-hidden bg-[#f2eadb]">
-              {images[slug as keyof typeof images] ? <Image src={images[slug as keyof typeof images]!} alt={`${title} product`} fill sizes="220px" className="object-cover transition-transform duration-300 group-hover:scale-105" /> : <div className="flex h-full items-center justify-center bg-[#e9dfcc]"><Icon aria-hidden="true" className="h-12 w-12 text-[#55402b]" strokeWidth={1.4} /></div>}
+            <div className="relative aspect-[4/3] overflow-hidden bg-[#f8f5ef]">
+              {images[slug as keyof typeof images] ? <Image src={images[slug as keyof typeof images]!} alt={`${title} product`} fill sizes="220px" className="object-contain p-3 transition-transform duration-300 group-hover:scale-[1.02]" /> : <div className="flex h-full items-center justify-center bg-[#e9dfcc]"><Icon aria-hidden="true" className="h-12 w-12 text-[#55402b]" strokeWidth={1.4} /></div>}
               <span className="absolute left-3 top-3 rounded-full border border-white/90 bg-white px-2.5 py-1 text-[10px] font-bold tracking-[0.12em] text-[#342315] shadow-sm">{eyebrow}</span>
             </div>
             <div className="bg-white p-4">
