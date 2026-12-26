@@ -163,8 +163,8 @@ export default function BlogPostPreview({
           </Link>
 
           <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,760px)_260px] lg:justify-center xl:gap-12">
-            <BlogArticleSidebar posts={latestPosts} preview />
             <BlogArticleContent post={previewPost} blocks={blocks} components={components} preview />
+            <BlogArticleSidebar posts={latestPosts} preview />
           </div>
         </article>
       </main>
