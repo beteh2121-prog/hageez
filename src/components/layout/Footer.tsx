@@ -1,3 +1,5 @@
+'use client';
+
 import Link from 'next/link';
 import { Facebook, Instagram, Youtube } from 'lucide-react';
 import NewsletterForm from '@/components/shared/NewsletterForm';
