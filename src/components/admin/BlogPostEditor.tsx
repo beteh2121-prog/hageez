@@ -338,6 +338,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
     return (
       <BlogPostPreview
         title={title}
+        excerpt={excerpt}
         slug={slug}
         featuredImageUrl={featuredImageUrl}
         featuredImageAlt={featuredImageAlt}
