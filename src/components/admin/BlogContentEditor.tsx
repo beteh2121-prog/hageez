@@ -23,7 +23,9 @@ function htmlFor(blocks: PortableBlock[]) {
         if (marks.includes('highlight')) text = '<mark>' + text + '</mark>';
         for (const mark of marks) {
           const definition = markDefs.find((item) => item._key === mark && item._type === 'link');
-          if (definition && typeof definition.url === 'string') text = '<a href=\"' + esc(definition.url) + '\" data-open-new-tab=\"' + String(definition.openInNewTab !== false) + '\" data-no-follow=\"' + String(Boolean(definition.noFollow)) + '\">' + text + '</a>';
+          if (definition && typeof definition.url === 'string' && /^(https?:|mailto:)/i.test(definition.url)) text = '<a href=\"' + esc(definition.url) + '\" data-open-new-tab=\"' + String(definition.openInNewTab !== false) + '\" data-no-follow=\"' + String(Boolean(definition.noFollow)) + '\">' + text + '</a>';
+          const textStyle = markDefs.find((item) => item._key === mark && item._type === 'textStyle');
+          if (textStyle) { const css = [textStyle.color && 'color:' + textStyle.color, textStyle.backgroundColor && 'background-color:' + textStyle.backgroundColor, textStyle.fontFamily && 'font-family:' + textStyle.fontFamily, textStyle.fontSize && 'font-size:' + textStyle.fontSize].filter(Boolean).join(';'); if (css) text = '<span style=\"' + esc(css) + '\">' + text + '</span>'; }
         }
         return text;
       }).join('') : '';
@@ -34,8 +36,8 @@ function htmlFor(blocks: PortableBlock[]) {
     }
     const raw = esc(JSON.stringify(block));
     if (block._type === 'tableBlock') { const rows = Array.isArray(block.rows) ? block.rows as { cells?: string[]; isHeader?: boolean }[] : []; return '<table data-editor-block=\"' + raw + '\" data-editor-table=\"true\" class=\"editor-table\"><tbody>' + rows.map((row) => '<tr>' + (Array.isArray(row.cells) ? row.cells : []).map((cell) => row.isHeader ? '<th contenteditable=\"true\">' + esc(String(cell)) + '</th>' : '<td contenteditable=\"true\">' + esc(String(cell)) + '</td>').join('') + '</tr>').join('') + '</tbody></table><p><br></p>'; }
-    if (block._type === 'imageBlock') return '<figure data-editor-block="' + raw + '" contenteditable="false" class="editor-image"><img src="' + esc(String(block.url ?? '')) + '" alt="' + esc(String(block.alt ?? '')) + '"><figcaption>' + esc(String(block.caption ?? '')) + '</figcaption></figure><p><br></p>';
-    return '<div data-editor-block="' + raw + '" contenteditable="false" class="editor-embed">▧ ' + esc(block._type) + ' · embedded content preserved</div><p><br></p>';
+    if (block._type === 'imageBlock') return '<figure data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-image"><img src="' + esc(String(block.url ?? '')) + '" alt="' + esc(String(block.alt ?? '')) + '"><figcaption>' + esc(String(block.caption ?? '')) + '</figcaption></figure><p><br></p>';
+    return '<div data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-embed">▧ ' + esc(block._type) + ' · embedded content preserved</div><p><br></p>';
   }).join('') || '<p><br></p>';
 }
 function portableFrom(root: HTMLElement): PortableBlock[] {
@@ -50,22 +52,16 @@ function portableFrom(root: HTMLElement): PortableBlock[] {
     if (tag === 'u') next.push('underline');
     if (tag === 's' || tag === 'strike') next.push('strike-through');
     if (tag === 'mark') next.push('highlight');
-    if (tag === 'a') {
-      const href = node.getAttribute('href');
-      if (href) {
-        const markKey = key('link');
-        markDefs.push({ _key: markKey, _type: 'link', url: href, openInNewTab: node.getAttribute('data-open-new-tab') !== 'false', noFollow: node.getAttribute('data-no-follow') === 'true' });
-        next.push(markKey);
-      }
-    }
+    if (tag === 'a') { const href = node.getAttribute('href'); if (href && /^(https?:|mailto:)/i.test(href)) { const markKey = key('link'); markDefs.push({ _key: markKey, _type: 'link', url: href, openInNewTab: node.getAttribute('data-open-new-tab') !== 'false', noFollow: node.getAttribute('data-no-follow') === 'true' }); next.push(markKey); } }
+    if (tag === 'span') { const css = node.style; const mark: Record<string, unknown> = { _key: key('textstyle'), _type: 'textStyle' }; const color = css.color.match(/^rgb\\((\\d+),\\s*(\\d+),\\s*(\\d+)\\)$/); if (color) mark.color = '#' + color.slice(1).map(v=>Number(v).toString(16).padStart(2,'0')).join(''); else if (/^#[0-9a-f]{6}$/i.test(css.color)) mark.color = css.color; const bg = css.backgroundColor.match(/^rgb\\((\\d+),\\s*(\\d+),\\s*(\\d+)\\)$/); if (bg) mark.backgroundColor = '#' + bg.slice(1).map(v=>Number(v).toString(16).padStart(2,'0')).join(''); else if (/^#[0-9a-f]{6}$/i.test(css.backgroundColor)) mark.backgroundColor = css.backgroundColor; const font = css.fontFamily.replace(/[\"']/g,'').split(',')[0].trim(); if (['Georgia','Arial','Verdana','Tahoma','Times New Roman'].includes(font)) mark.fontFamily=font; if (/^(12|14|16|18|20|24|28|32|36)px$/.test(css.fontSize)) mark.fontSize=css.fontSize; if (Object.keys(mark).length>2) { markDefs.push(mark); next.push(String(mark._key)); } }
     return Array.from(node.childNodes).flatMap((child) => spans(child, next, markDefs));
   }
   function visit(node: Node) {
     if (!(node instanceof HTMLElement)) return;
     const saved = node.getAttribute('data-editor-block');
-    if (saved) { try { result.push(JSON.parse(saved) as PortableBlock); } catch { /* malformed editor metadata */ } return; }
     const tag = node.tagName.toLowerCase();
-    if (tag === 'table' && node.hasAttribute('data-editor-table')) { const saved = node.getAttribute('data-editor-block'); if (saved) { try { const block = JSON.parse(saved) as PortableBlock; block.rows = Array.from((node as HTMLTableElement).rows).map((row) => ({ cells: Array.from(row.cells).map((cell) => cell.textContent ?? ''), isHeader: row.querySelector('th') !== null })); result.push(block); } catch { /* malformed table metadata */ } } return; }
+    if (tag === 'table' && node.hasAttribute('data-editor-table')) { const savedTable = node.getAttribute('data-editor-block'); if (savedTable) { try { const block = JSON.parse(savedTable) as PortableBlock; block.rows = Array.from((node as HTMLTableElement).rows).map((row) => ({ cells: Array.from(row.cells).map((cell) => cell.textContent ?? ''), isHeader: row.querySelector('th') !== null })); result.push(block); } catch { /* malformed table metadata */ } } return; }
+    if (saved) { try { result.push(JSON.parse(saved) as PortableBlock); } catch { /* malformed editor metadata */ } return; }
     if (tag === 'ul' || tag === 'ol') {
       Array.from(node.children).forEach((li) => { const markDefs: Record<string, unknown>[] = []; result.push({ _type: 'block', _key: key('block'), style: 'normal', listItem: tag === 'ul' ? 'bullet' : 'number', markDefs, children: spans(li, [], markDefs) }); });
       return;
