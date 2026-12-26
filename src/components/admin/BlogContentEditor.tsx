@@ -8,6 +8,41 @@ type PortableBlock = Record<string, unknown> & { _type: string; _key?: string };
 type Span = { _type: 'span'; _key: string; text: string; marks: string[] };
 const key = (prefix: string) => prefix + '-' + Math.random().toString(36).slice(2, 10);
 function esc(value: string) { return value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c); }
+
+function youtubeVideoId(value: string): string | null {
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase().replace(/^www\\./, '');
+    if (host === 'youtu.be') return url.pathname.split('/').filter(Boolean)[0] ?? null;
+    if (!['youtube.com', 'm.youtube.com', 'youtube-nocookie.com'].includes(host)) return null;
+    const parts = url.pathname.split('/').filter(Boolean);
+    const id = url.pathname === '/watch' ? url.searchParams.get('v') : ['embed', 'shorts', 'live'].includes(parts[0] ?? '') ? parts[1] : null;
+    return id && /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+  } catch { return null; }
+}
+function embeddedBlockHtml(block: PortableBlock, raw: string) {
+  const type = block._type;
+  if (type === 'youtubeEmbed') {
+    const id = youtubeVideoId(String(block.url ?? ''));
+    const preview = id
+      ? '<div class="editor-video-frame"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '" title="YouTube video preview" loading="lazy" allowfullscreen></iframe></div>'
+      : '<p>Invalid YouTube URL</p>';
+    return '<div data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-embed editor-youtube">' + preview + '<strong>YouTube video</strong><p>' + esc(String(block.caption || block.url || '')) + '</p></div><p><br></p>';
+  }
+  if (type === 'calloutBox') {
+    return '<div data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-embed editor-callout"><strong>' + esc(String(block.title || 'Information callout')) + '</strong><p>' + esc(String(block.body ?? '')) + '</p></div><p><br></p>';
+  }
+  if (type === 'kdpBookEmbed') {
+    return '<div data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-embed editor-book"><strong>Book promotion</strong><p>ASIN: ' + esc(String(block.bookAsin ?? '')) + '</p></div><p><br></p>';
+  }
+  if (type === 'audioEmbed') {
+    const audioUrl = String((block.audioFile as { asset?: { url?: string } } | undefined)?.asset?.url ?? '');
+    const player = /^https:\/\//i.test(audioUrl) ? '<audio controls preload="metadata" src="' + esc(audioUrl) + '"></audio>' : '';
+    return '<div data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-embed editor-audio"><strong>' + esc(String(block.title || 'Audio')) + '</strong><p>' + esc(String(block.description ?? '')) + '</p>' + player + '</div><p><br></p>';
+  }
+  return '<div data-editor-block="' + raw + '" contenteditable="false" draggable="true" class="editor-embed"><strong>' + esc(type.replace(/([A-Z])/g, ' $1').replace(/Block$/, '').replace(/Embed$/, '')) + '</strong><p>Existing content block preserved.</p></div><p><br></p>';
+}
+
 function htmlFor(blocks: PortableBlock[]) {
   return blocks.map((block) => {
     if (block._type === 'block') {
@@ -236,9 +271,21 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
   }
   function embed(type: string) {
     let block: PortableBlock;
-    if (type === 'youtubeEmbed') { const url = window.prompt('Paste the YouTube URL'); if (!url) return; block = { _type: type, _key: key('youtube'), url, caption: '' }; }
+    if (type === 'youtubeEmbed') {
+      const url = window.prompt('Paste a YouTube video URL');
+      if (!url) return;
+      if (!youtubeVideoId(url.trim())) { setUploadError('Please enter a valid YouTube video URL.'); return; }
+      setUploadError('');
+      block = { _type: type, _key: key('youtube'), url: url.trim(), caption: '' };
+    }
     else if (type === 'calloutBox') { const body = window.prompt('Callout text'); if (!body) return; block = { _type: type, _key: key('callout'), type: 'info', title: '', body }; }
-    else if (type === 'kdpBookEmbed') { const asin = window.prompt('Enter the 10-character book ASIN'); if (!asin) return; block = { _type: type, _key: key('book'), bookAsin: asin.trim().toUpperCase().slice(0, 10) }; }
+    else if (type === 'kdpBookEmbed') {
+      const asin = window.prompt('Enter the 10-character book ASIN');
+      if (!asin) return;
+      if (!/^[A-Z0-9]{10}$/i.test(asin.trim())) { setUploadError('A book ASIN must contain exactly 10 letters or numbers.'); return; }
+      setUploadError('');
+      block = { _type: type, _key: key('book'), bookAsin: asin.trim().toUpperCase() };
+    }
     else if (type === 'tableBlock') block = { _type: type, _key: key('table'), caption: '', rows: [{ cells: ['Heading 1', 'Heading 2'], isHeader: true }, { cells: ['Cell 1', 'Cell 2'], isHeader: false }] };
     else block = { _type: 'divider', _key: key('divider'), style: 'gold' };
     if (block._type === 'tableBlock') {
@@ -248,7 +295,7 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
       return;
     }
     if (block._type === 'divider') { insert('<hr data-editor-block="' + esc(JSON.stringify(block)) + '" contenteditable="false" draggable="true" class="editor-divider" aria-label="Article divider"><p><br></p>'); return; }
-    insert('<div data-editor-block="' + esc(JSON.stringify(block)) + '" contenteditable="false" draggable="true" class="editor-embed">▧ ' + esc(type) + ' · embedded content</div><p><br></p>');
+    insert(embeddedBlockHtml(block, esc(JSON.stringify(block))));
   }
   function link() { const url = window.prompt('Enter link URL'); if (url) command('createLink', url); }
   function tool(label: string, icon: React.ReactNode, action: () => void) {
@@ -283,10 +330,9 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
     <div role="toolbar" aria-label="Article formatting" className="flex flex-wrap items-center gap-1 border-b border-gold/15 bg-cream-dark/60 p-2">
       <select aria-label="Text style" defaultValue="P" onChange={(e) => command('formatBlock', e.target.value)} className="h-9 rounded border border-gold/20 bg-white px-2 text-sm"><option value="P">Paragraph</option><option value="H2">Heading 2</option><option value="H3">Heading 3</option><option value="H4">Heading 4</option><option value="BLOCKQUOTE">Quote</option></select>
       <select aria-label="Font family" defaultValue="" onChange={(e) => applyInlineStyle('fontFamily', e.target.value)} className="h-9 max-w-32 rounded border border-gold/20 bg-white px-2 text-sm"><option value="">Font</option><option>Georgia</option><option>Arial</option><option>Verdana</option><option>Tahoma</option><option>Times New Roman</option><option>Trebuchet MS</option><option>Palatino Linotype</option><option>Garamond</option><option>Courier New</option><option>Comic Sans MS</option><option>Impact</option><option>Noto Sans Ethiopic</option><option>Noto Serif Ethiopic</option><option>Abyssinica SIL</option><option>Roboto</option><option>Open Sans</option><option>Lato</option><option>Montserrat</option><option>Merriweather</option><option>Lora</option><option>Ubuntu</option><option>Source Sans 3</option><option>Playfair Display</option><option>Inter</option></select>
-      <select aria-label="Font size" defaultValue="" onChange={(e) => applyInlineStyle('fontSize', e.target.value)} className="h-9 rounded border border-gold/20 bg-white px-2 text-sm"><option value="">Size</option>{['12px','14px','16px','18px','20px','24px','28px','32px','36px'].map(size=><option key={size}>{size}</option>)}</select>
-      <label className="inline-flex h-9 items-center gap-1 rounded px-1 text-xs" title="Custom font size (8–96 px)"><input aria-label="Custom font size in pixels" type="number" min="8" max="96" step="1" value={customFontSize} onMouseDown={rememberSelection} onChange={e=>setCustomFontSize(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();const size=Number(customFontSize);if(Number.isInteger(size)&&size>=8&&size<=96)applyInlineStyle('fontSize',size+'px');}}} className="h-8 w-16 rounded border border-gold/20 bg-white px-2 text-sm"/><span>px</span><button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>{const size=Number(customFontSize);if(Number.isInteger(size)&&size>=8&&size<=96)applyInlineStyle('fontSize',size+'px');}} className="h-8 rounded border border-gold/20 bg-white px-2 text-xs">Apply</button></label>
-      <label title="Text colour" className="inline-flex h-9 items-center gap-1 rounded px-2 text-xs"><Palette size={15}/><input aria-label="Text colour" type="color" defaultValue="#111827" className="h-6 w-6" onChange={e=>applyInlineStyle('color',e.target.value)}/></label>
-      <label title="Highlight colour" className="inline-flex h-9 items-center gap-1 rounded px-2 text-xs">Highlight <input aria-label="Highlight colour" type="color" defaultValue="#fff1a8" className="h-6 w-6" onChange={e=>applyInlineStyle('backgroundColor',e.target.value)}/></label>
+      <label className="inline-flex h-9 items-center gap-1 rounded px-1 text-xs" title="Choose a preset or enter any size from 8 to 96 pixels"><input aria-label="Font size in pixels" type="number" min="8" max="96" step="1" list="blog-font-size-presets" value={customFontSize} onMouseDown={rememberSelection} onChange={e=>{const value=e.target.value;setCustomFontSize(value);const size=Number(value);if(value && Number.isInteger(size)&&size>=8&&size<=96)applyInlineStyle('fontSize',size+'px');}} className="h-8 w-16 rounded border border-gold/20 bg-white px-2 text-sm"/><datalist id="blog-font-size-presets">{[8,10,12,14,16,18,20,24,28,32,36,40,48,56,64,72,80,96].map(size=><option key={size} value={size}/>)}</datalist><span>px</span></label>
+      <div className="inline-flex h-9 items-center gap-1 rounded px-1 text-xs" title="Text colour"><Palette size={15}/><input aria-label="Text colour" type="color" defaultValue="#111827" className="h-6 w-6" onMouseDown={rememberSelection} onChange={e=>applyInlineStyle('color',e.target.value)}/><button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyInlineStyle('color','')} className="rounded border border-gold/20 bg-white px-1.5 py-1">Default</button></div>
+      <div title="Highlight colour" className="inline-flex h-9 items-center gap-1 rounded px-1 text-xs">Highlight <input aria-label="Highlight colour" type="color" defaultValue="#fff1a8" className="h-6 w-6" onMouseDown={rememberSelection} onChange={e=>applyInlineStyle('backgroundColor',e.target.value)}/><button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>applyInlineStyle('backgroundColor','')} className="rounded border border-gold/20 bg-white px-1.5 py-1">Default</button></div>
       {tool('Bold', <Bold size={16}/>, () => command('bold'))}{tool('Italic', <Italic size={16}/>, () => command('italic'))}{tool('Underline', <Underline size={16}/>, () => command('underline'))}{tool('Strikethrough', <Strikethrough size={16}/>, () => command('strikeThrough'))}
       {tool('Align left', <AlignLeft size={16}/>, () => command('justifyLeft'))}{tool('Center', <AlignCenter size={16}/>, () => command('justifyCenter'))}{tool('Align right', <AlignRight size={16}/>, () => command('justifyRight'))}
       {tool('Bulleted list', <List size={16}/>, () => command('insertUnorderedList'))}{tool('Numbered list', <ListOrdered size={16}/>, () => command('insertOrderedList'))}{tool('Add link', <Link2 size={16}/>, link)}
@@ -326,6 +372,10 @@ export default function BlogContentEditor({ value, onChange }: { value: unknown;
       .blog-rich-editor :global(.editor-image) { cursor:grab; }
       .blog-rich-editor :global(.editor-image:active) { cursor:grabbing; }
       .blog-rich-editor :global(.editor-embed) { border: 1px dashed #c49a43; background: #faf6ed; padding: .9rem; margin: 1rem 0; color: #765a2b; border-radius: .4rem; cursor:grab; }
+      .blog-rich-editor :global(.editor-embed p) { margin:.35rem 0; }
+      .blog-rich-editor :global(.editor-video-frame) { position:relative; width:100%; aspect-ratio:16/9; margin-bottom:.65rem; background:#1f2937; }
+      .blog-rich-editor :global(.editor-video-frame iframe) { position:absolute; inset:0; width:100%; height:100%; border:0; }
+      .blog-rich-editor :global(.editor-audio audio) { display:block; width:100%; margin-top:.5rem; }
       .blog-rich-editor :global(.editor-divider) { display:block; width:100%; height:0; border:0; border-top:2px solid #c49a43; margin:2rem 0; padding:0; cursor:grab; }
       .blog-rich-editor :global(.editor-divider.editor-item-selected) { outline:2px solid #c49a43; outline-offset:5px; }
       .blog-rich-editor :global(.editor-image) { cursor:grab; }
