@@ -27,7 +27,8 @@ export default function BlogPostPreview({
   const [bookMap, setBookMap] = useState<Record<string, KdpBook>>({});
 
   useEffect(() => {
-    const asins = [...new Set(blocks
+    const previewBlocks = asPortableTextBlocks(content);
+    const asins = [...new Set(previewBlocks
       .filter((block) => block._type === 'kdpBookEmbed' && typeof block.bookAsin === 'string')
       .map((block) => String(block.bookAsin)))];
     if (!asins.length) { setBookMap({}); return; }
