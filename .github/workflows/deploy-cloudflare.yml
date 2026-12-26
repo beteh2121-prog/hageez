@@ -84,7 +84,7 @@ jobs:
           trap cleanup EXIT
 
           # Attach a short-lived error-only tail before making the real request.
-          timeout 40s npx wrangler tail ethio-orthodox-store --format json --status error >"$tail_log" 2>&1 &
+          timeout 40s npx wrangler tail ethio-orthodox-store --format json --ip self --method GET >"$tail_log" 2>&1 &
           tail_pid=$!
           sleep 6
 
