@@ -9,6 +9,14 @@ import { createClient } from '@/lib/supabase/client';
 import BlogArticleSidebar, { type BlogSidebarPost } from '@/features/blog/components/BlogArticleSidebar';
 import type { BlogPost, KdpBook } from '@/types';
 import BlogArticleContent from '@/features/blog/components/BlogArticleContent';
+import Navbar from '@/components/layout/Navbar';
+import Footer from '@/components/layout/Footer';
+import ReadingProgress from '@/features/blog/components/ReadingProgress';
+import { DEFAULT_SITE, DEFAULT_FOOTER, type SitePage, type SiteSettings, type FooterSettings } from '@/lib/supabase/settings';
+import type { NavSection } from '@/lib/supabase/catalog';
+import type { Category } from '@/types';
+import { CORE_SECTION_SLUGS } from '@/lib/supabase/catalog';
+import { childrenOf, publicCategories } from '@/lib/categories';
 
 type Author = { name: string; image?: string | null; bio?: string | null };
 
@@ -46,6 +54,39 @@ export default function BlogPostPreview({
   }, [content, featuredImageUrl]);
   const [bookMap, setBookMap] = useState<Record<string, KdpBook>>({});
   const [latestPosts, setLatestPosts] = useState<BlogSidebarPost[]>([]);
+  const [siteShell, setSiteShell] = useState<{
+    site: SiteSettings;
+    footer: FooterSettings;
+    pages: SitePage[];
+    sections: NavSection[];
+  }>({ site: DEFAULT_SITE, footer: DEFAULT_FOOTER, pages: [], sections: [] });
+
+  // Load the same public site settings and navigation data used by the
+  // storefront layout so the preview includes the real site chrome.
+  useEffect(() => {
+    let active = true;
+    const supabase = createClient();
+    void Promise.all([
+      supabase.from('site_settings').select('key,value'),
+      supabase.from('site_pages').select('*').eq('published', true).order('sort_order', { ascending: true }),
+      supabase.from('categories').select('*').order('sort_order', { ascending: true }).order('name', { ascending: true }),
+    ]).then(([settingsResult, pagesResult, categoriesResult]) => {
+      if (!active) return;
+      const values = Object.fromEntries((settingsResult.data ?? []).map((row) => [row.key, row.value]));
+      const categories = (categoriesResult.data ?? []) as Category[];
+      setSiteShell({
+        site: { ...DEFAULT_SITE, ...((values.site ?? {}) as Partial<SiteSettings>) },
+        footer: { ...DEFAULT_FOOTER, ...((values.footer ?? {}) as Partial<FooterSettings>) },
+        pages: (pagesResult.data ?? []) as SitePage[],
+        sections: childrenOf(publicCategories(categories), null)
+          .filter((item) => !(CORE_SECTION_SLUGS as readonly string[]).includes(item.slug))
+          .map((item) => ({ slug: item.slug, name: item.name })),
+      });
+    }).catch(() => {
+      // Keep the public defaults if optional navigation/settings data is unavailable.
+    });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     const asins = [...new Set(blocks
@@ -113,7 +154,23 @@ export default function BlogPostPreview({
 
   return (
     <div className="fixed inset-0 z-[100] overflow-y-auto bg-cream">
-      <div className="sticky top-0 z-20 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-amber-300 bg-amber-50 px-4 py-2 shadow-sm">
+      <Navbar siteSettings={siteShell.site} extraPages={siteShell.pages} extraSections={siteShell.sections} />
+      <ReadingProgress />
+      <main className="flex min-h-screen flex-col pt-16">
+        <article className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
+          <Link href="/blog" className="mb-8 inline-flex items-center gap-1 text-sm text-charcoal/50 transition-colors hover:text-brown">
+            <ArrowLeft className="h-4 w-4" /> Back to Blog
+          </Link>
+
+          <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,760px)_260px] lg:justify-center xl:gap-12">
+            <BlogArticleSidebar posts={latestPosts} preview />
+            <BlogArticleContent post={previewPost} blocks={blocks} components={components} preview />
+          </div>
+        </article>
+      </main>
+      <Footer siteSettings={siteShell.site} footerSettings={siteShell.footer} extraPages={siteShell.pages} extraSections={siteShell.sections} />
+
+      <div className="fixed inset-x-0 bottom-0 z-[110] flex min-h-16 flex-wrap items-center justify-between gap-3 border-t border-amber-300 bg-amber-50/95 px-4 py-2 shadow-lg backdrop-blur">
         <div className="flex items-start gap-3">
           <Eye className="mt-0.5 h-5 w-5 shrink-0 text-amber-800" />
           <div>
@@ -131,17 +188,7 @@ export default function BlogPostPreview({
         </div>
       </div>
 
-      <article className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
-        <Link href="/blog" className="mb-8 inline-flex items-center gap-1 text-sm text-charcoal/50 transition-colors hover:text-brown">
-          <ArrowLeft className="h-4 w-4" /> Back to Blog
-        </Link>
-
-        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,760px)_260px] lg:justify-center xl:gap-12">
-          <BlogArticleSidebar posts={latestPosts} preview />
-
-          <BlogArticleContent post={previewPost} blocks={blocks} components={components} preview />
-        </div>
-      </article>
+      </div>
     </div>
   );
 }
