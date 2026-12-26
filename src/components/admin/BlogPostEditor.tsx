@@ -22,6 +22,8 @@ type ExistingPost = {
   seo_title: string | null;
   seo_description: string | null;
   featured_image_url: string | null;
+  featured_image_alt: string | null;
+  featured_image_caption: string | null;
   social_image_url: string | null;
 };
 
@@ -93,7 +95,8 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
         setSlug(post.slug);
         setExcerpt(post.excerpt ?? '');
         setFeaturedImageUrl(post.featured_image_url ?? post.social_image_url ?? '');
-        setFeaturedImageAlt(post.title);
+        setFeaturedImageAlt(post.featured_image_alt ?? post.title);
+        setFeaturedImageCaption(post.featured_image_caption ?? '');
         const loadedContent = Array.isArray(post.content) ? post.content : [];
         contentRef.current = loadedContent;
         setContent(loadedContent);
@@ -184,6 +187,12 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
       return;
     }
 
+    if (featuredImageUrl.trim() && !featuredImageAlt.trim()) {
+      setError('Please add alternative text for the featured image before saving.');
+      setSaving(false);
+      return;
+    }
+
     const imageMissingAlt = latestContent.some((block) => {
       if (typeof block !== 'object' || block === null) return false;
       const item = block as Record<string, unknown>;
@@ -201,6 +210,8 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
       slug: slugify(slug),
       excerpt: excerpt.trim() || null,
       featured_image_url: featuredImageUrl.trim() || null,
+      featured_image_alt: featuredImageUrl.trim() ? featuredImageAlt.trim() : null,
+      featured_image_caption: featuredImageUrl.trim() ? featuredImageCaption.trim() || null : null,
       social_image_url: featuredImageUrl.trim() || null,
       content: latestContent,
       status: publish ? 'published' : status === 'published' ? 'published' : 'draft',
