@@ -31,6 +31,56 @@ async function cancelReservation(mediaId: string): Promise<void> {
   if (error || data !== true) throw new Error('The storage reservation could not be confirmed as released.');
 }
 
+
+export async function GET(request: NextRequest) {
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) {
+    return NextResponse.json({ error: 'Please sign in again.' }, { status: 401 });
+  }
+
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', user.id)
+    .single();
+
+  if (profileError || !profile || (profile.role !== 'admin' && profile.role !== 'editor')) {
+    return NextResponse.json({ error: 'You are not allowed to browse blog media.' }, { status: 403 });
+  }
+
+  const rawOffset = Number(request.nextUrl.searchParams.get('offset') ?? '0');
+  const offset = Number.isSafeInteger(rawOffset) && rawOffset >= 0 ? Math.min(rawOffset, 100000) : 0;
+  const search = (request.nextUrl.searchParams.get('search') ?? '').trim().slice(0, 100);
+  const service = createServiceClient();
+  let query = service
+    .from('blog_media')
+    .select('id, public_url, file_name, mime_type, size_bytes, width, height, alt_text, caption, created_at', { count: 'exact' })
+    .eq('upload_status', 'ready')
+    .order('created_at', { ascending: false })
+    .range(offset, offset + 49);
+
+  if (search) {
+    const safeSearch = search.replace(/[%,()]/g, ' ').trim();
+    if (safeSearch) query = query.ilike('file_name', '%' + safeSearch + '%');
+  }
+
+  const { data, error, count } = await query;
+  if (error) {
+    return NextResponse.json({ error: 'The media library could not be loaded.' }, { status: 503 });
+  }
+
+  return NextResponse.json({
+    items: (data ?? []).map((item) => ({
+      ...item,
+      url: item.public_url || '/api/blog-media/' + item.id,
+    })),
+    total: count ?? 0,
+    offset,
+    limit: 50,
+  }, { headers: { 'Cache-Control': 'private, no-store' } });
+}
+
 export async function POST(request: NextRequest) {
   const origin = request.headers.get('origin');
   if (!origin || origin !== new URL(request.url).origin) {
