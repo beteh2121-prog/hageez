@@ -14,6 +14,7 @@ type Props = {
   featuredImageUrl: string;
   featuredImageAlt: string;
   featuredImageCaption: string;
+  featuredImageCaption: string;
   content: unknown;
   author: string;
   category: string;
