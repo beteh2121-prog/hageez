@@ -40,7 +40,13 @@ export function absoluteSeoImage(value: string | null | undefined): string {
   if (!value) return '';
   try {
     const parsed = new URL(value.trim());
-    if ((parsed.protocol !== 'https:' && parsed.protocol !== 'http:') || parsed.username || parsed.password) return '';
+    if (
+      (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') ||
+      parsed.username ||
+      parsed.password ||
+      parsed.hostname === 'localhost' ||
+      parsed.hostname === '127.0.0.1'
+    ) return '';
     return parsed.toString();
   } catch {
     return '';
