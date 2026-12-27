@@ -1,0 +1,248 @@
+# AI-Powered SEO & AI-Search Blogging Assistant
+
+> **Document type:** Product and technical blueprint  
+> **Status:** Proposal/reference specification — this document does not mean the features are already implemented.  
+> **Goal:** Build an end-to-end content intelligence and AI writing platform (inspired by Surfer SEO) that takes a user from a single target keyword to a fully optimized, published article engineered to rank on **Traditional Search (Google)** and get cited in **AI Search (ChatGPT, Perplexity, Gemini, Google AI Overviews)**.
+
+## Reference
+
+- **Surfer SEO YouTube channel:** [https://youtube.com/@surferseo](https://youtube.com/@surferseo)
+- The supplied reference URL includes a tracking parameter; the canonical channel link above is used here.
+
+---
+
+## 1. Core Philosophy & Video Breakdown
+
+The workflow described in the supplied blueprint follows a repeatable six-stage pipeline (Steps 0–5):
+
+1. **Step 0 — Search Intent Gut-Check (Pre-Tool Validation):** Before writing, inspect the live Google SERP to verify content format (How-to guide vs. Listicle vs. Product page). Never fight search intent.
+2. **Setup Wizard & Deep Analysis:** Input target keyword, locale, and device. The backend simultaneously scrapes live Google SERPs and queries major AI models to extract structural benchmarks, entities, and citation facts.
+3. **#1 Research & Create Outline:** Inspect competitor H1/H2/H3 structures, insert an AI-synthesized outline, and apply the **70/30 Rule** (70% table-stakes competitor coverage + 30% unique angles, community pain points, and real-world examples).
+4. **#2 Write & Optimize:** Write section-by-section using a real-time dual scoring engine (**SEO Score** via NLP Entities + **AI Search Score** via Verifiable Facts), backed by a one-click **Auto-Optimize** agent.
+5. **#3 Internal Linking:** Connect Google Search Console (GSC) / site index to insert **bidirectional** contextual links (3–5 outgoing links + 3–5 incoming links from existing pages).
+6. **#4 Pre-Publish Review:** Run a 3-part quality gate: **Human Readability** (6th–8th grade target), **Plagiarism Check**, and **AI Readability Analysis** (formatting check for LLM extraction).
+7. **#5 Publish or Export & Post-Publish Loop:** Generate meta tags with character counters, export via CMS/Markdown/HTML, generate social posts, and monitor GSC at 30/60/90 days for live SERP refreshes.
+
+## 2. System Architecture & UI/UX Specification
+
+### Phase A: Project Creation Wizard (5-Step Onboarding)
+
+#### Screen 1: Target Keyword & Parameters
+
+- `Keyword` input field with live autocomplete dropdown showing **Keyword Difficulty** badge and **Search Volume**.
+- `Folder` assignment dropdown.
+- `Location` (e.g., United States) and `Device` (`Desktop` / `Mobile`) selectors.
+- Primary CTA: `Create - Deep Analysis`.
+
+#### Screen 2: Deep Analysis (Async Loading State)
+
+Split progress tracker showing real-time scraping:
+
+- **AI Search Track:**
+  - Generating prompts based on target keyword.
+  - Scraping/querying answers from ChatGPT, Google AI Overviews, Gemini, AI Mode, and Perplexity.
+  - Calculating AI Search guidelines (Facts).
+- **Google Search Results Track:**
+  - Fetching top 10–18 organic search results.
+  - Crawling pages and extracting DOM headings/text.
+  - Calculating Content Score targets & SEO guidelines (Entities).
+- **UX note:** Allow background processing (“You can close the page if you want—we will continue in the background”).
+
+#### Screen 3: Select Content Type (Templates)
+
+- **Custom Templates Grid:** User-saved templates (e.g., “Tone of Voice article”, “Long Blog Post”, “YT Video Script”) with a `Create template` modal.
+  - Template modal fields: Template Name, Reference Text / Style Instructions (rich text), and `Set as default` toggle.
+- **System Templates Grid:**
+  - `SERP Based` (auto-detects format from SERP — recommended fallback)
+  - `Blog Post` (Long-form), `Landing Page` (Long-form), `Comparison` (Long-form), `Listicle` (Long-form)
+  - `Product Page` (E-commerce), `Category Page` (E-commerce), `Service Page` (Local business), `LLM Optimized` (General)
+
+#### Screen 4: Add Context & Instructions
+
+- **Already Included toggles:**
+  - `Ranking content`: Shows source count (e.g., “10 sources from Google Search results and AI Search”).
+  - `Brand Knowledge` (toggle + slide-over drawer): Stores persistent company data:
+    - Business Type (e.g., SaaS, B2B)
+    - Industry
+    - Products/Services Description, Target Audience, Competing Brands.
+- **Configuration inputs:**
+  - `Voice` dropdown (Default: `SERP based`, or custom brand voice).
+  - `Word count` numeric input (auto-populated based on top competitors, e.g., `2204`).
+  - `Add context & instructions (optional)` textarea for prompt-specific rules (product description, target personas, problems solved, non-negotiable talking points).
+
+#### Screen 5: Select Writing Mode
+
+- **Write it yourself:** Opens a blank editor with real-time scoring and inline AI assistance.
+- **Generate content:** Generates a complete, SEO + AI-Search optimized draft using Brand Knowledge + Deep Analysis. Includes a toggle: `Review outline before generating content`.
+
+### Phase B: Main Content Editor Workspace
+
+#### 1. Top Navigation & Editor Canvas (Left/Center Pane)
+
+- **Top bar:** Breadcrumb (`Content Editor > [Keyword]`), Undo/Redo, Version History, Dark/Light mode or Focus settings, `Share` button.
+- **Formatting toolbar:** Block type (`h1`, `h2`, `h3`, `p`), Bold, Italic, Underline, Strikethrough, Alignment, Bullet/Numbered Lists, Insert Link, Insert Image/Chart, Clear Formatting, `Ask Surfy` (inline AI chat assistant).
+- **Canvas features:**
+  - Slash commands (`/` to insert blocks or trigger AI).
+  - Inline ghost-text autocomplete (confirm suggestion by pressing Tab).
+  - Visual element placeholders (charts, before/after graphs, screenshots).
+  - Live inline entity highlighting (hovering over text shows usage count vs. target, e.g., “Use 21–41 times. Currently used 6 times.”).
+
+#### 2. Right Sidebar: Command Center & 5-Step Checklist
+
+**Top dashboard (always visible):**
+
+- **Main gauge:** `Content Score` (`0–100`) with color-coded arc (Red → Orange → Green), plus competitor benchmarks (e.g., `Avg: 53 | Top: 58`).
+- **Sub-scores:**
+  - `SEO` gauge (`X/81` entities)
+  - `AI Search` gauge (`Y/24` facts)
+- **Structural metrics:** Words (current / target range), Headings (current / target range), and Paragraphs (current / target minimum).
+- **Primary action:** `Auto-Optimize` (triggers automated optimization agent).
+
+**Collapsible 5-step navigation:**
+
+1. `#1 Research & Create Outline`
+2. `#2 Write & Optimize`
+3. `#3 Internal Links`
+4. `#4 Pre-Publish Review`
+5. `#5 Publish or Export`
+
+### Phase C: Deep Dive into the 5 Sidebar Modules
+
+#### Module #1: Research & Create Outline
+
+- **Sub-tabs:** `Competitors` | `Questions` | `Notes`
+- **AI-generated outline:** Prominent `Insert Outline` button that inserts a complete H1/H2/H3 skeleton with bulleted writing prompts under each heading.
+- **Competitors' outlines accordion:** Lists top-ranking competitor URLs with title and favicon. Expanding a competitor reveals its heading hierarchy (`h1`, `h2`, `h3`) and an `Insert outline` action.
+- **Questions tab:** People Also Ask (PAA) and forum questions related to the keyword.
+- **Notes tab:** Scratchpad for user research, quotes, and links.
+
+#### Module #2: Write & Optimize
+
+Two side-by-side optimization tracks:
+
+1. **Optimize for SEO (Entities):**
+   - Header count (e.g., `64/81 entities`) + `Adjust` action to disable irrelevant entities.
+   - Search bar and filters: `All (81)` | `Headings (5)`.
+   - Entity chips display `[Term] [Current]/[Min]-[Max]` (e.g., `case study 75/55-93`).
+   - Color states: Gray/Red (0 used), Yellow/Orange (under-optimized), Green (within target range).
+   - Track **Body** usage and **Headings** usage separately.
+
+2. **Optimize for AI Search (Facts):**
+   - Sources header displays scanned AI model icons (ChatGPT, Gemini, Perplexity) and web-page favicons.
+   - Facts progress (e.g., `Facts 14 / 17`).
+   - Topic accordions group facts semantically (e.g., Audience analysis, Writing tips, Data collection, Case study structure).
+   - Fact cards include user-intent context, an individual fact statement, source citation badges, and a status: `Covered` when semantic matching confirms coverage, otherwise a `Copy` action.
+
+3. **Auto-Optimize feature (modal / live drawer):**
+   - Runs an autonomous pass over the draft.
+   - Visual feedback shows changing SEO, Content Score, and AI Search gauges.
+   - Summary cards report score improvements, optimized sections, and added entities.
+   - Adjustments feed logs exact edits (e.g., added entities, added an H2 section) with diff highlights so users can review and accept changes.
+
+#### Module #3: Internal Links
+
+- **Setup:** Domain selector / Google Search Console (GSC) connection (`Sites to add links from`).
+- **Action:** `Request links` button.
+- **Functionality:** Uses semantic embedding matching across the indexed site to suggest:
+  1. **Outgoing links** to insert inside the current draft with suggested anchor text.
+  2. **Incoming link opportunities** from existing pages that should link to the new post.
+
+#### Module #4: Pre-Publish Review
+
+- **Readability score:** Numeric score plus grade/education-level summary.
+- **Plagiarism check:** `Run Plagiarism Checker` action, followed by either a no-match result or matched passages with source URLs.
+- **AI readability:** `Analyze Content` evaluates clear definitions, BLUF structure, factual context, and formatting for LLM extraction. Suggestions can be applied individually or together.
+
+#### Module #5: Publish or Export
+
+- **Meta tags:** Generated title and description with live character counters and copy actions.
+- **Direct CMS export:** WordPress integration (`Manage` / `Publish`).
+- **Copy options:** Rich-text content and Markdown.
+- **Download options:** HTML and Markdown.
+- **Distribution:** `Create Social Media Post` generator.
+
+## 3. Technical Implementation & Scoring Engine Blueprint
+
+Engineer the backend around four core services.
+
+### A. Ingestion & Deep Analysis Pipeline
+
+1. **SERP scraper:** Query a Google Search API (e.g., Serper.dev, DataForSEO, or BrightData) for top organic results and People Also Ask (PAA). Fetch raw HTML, strip boilerplate using Readability/Trafilatura, and preserve heading and paragraph structure.
+2. **AI Search prober:** Query supported AI search/model providers using fan-out queries derived from the target keyword. Capture synthesized text and cited URLs.
+3. **NLP & entity extractor:** Run competitor texts through TF-IDF + NER/LLM clustering to extract multi-word entities and calculate percentile frequency ranges for body text and headings.
+4. **Fact distiller:** Decompose AI Search responses and top web pages into atomic, verifiable facts grouped by subtopic. Store facts as vector embeddings for semantic matching.
+
+### B. Real-Time Dual Scoring Algorithm
+
+- **SEO Score (0–100):** Weighted calculation:
+  - Entity coverage & frequency (60%): reward target ranges and gently penalize over-stuffing.
+  - Structural alignment (25%): word count, heading count, and paragraph count vs. competitor benchmarks.
+  - Keyword placement (15%): title/H1, first 100 words, and H2s.
+- **AI Search Score (0–100):** Use cosine similarity plus NLI (Natural Language Inference) entailment checks between user paragraphs and extracted fact embeddings. A similarity threshold (example: `0.78`) can flag a fact for review as potentially covered; semantic similarity alone should not be treated as proof of factual correctness.
+- **Overall Content Score:** `0.5 * SEO_Score + 0.5 * AI_Search_Score` (or configurable weighting by template).
+
+### C. Editor Writing & Optimization Agents
+
+- **Outline synthesis agent:** Compare competitor heading trees, cluster common themes (table stakes), and identify sparse topics that may represent content gaps.
+- **Full-draft generator agent:** Follow stylistic constraints:
+  - **BLUF (Bottom Line Up Front):** Answer the core query in the first sentence/paragraph under each heading.
+  - **Mobile-first paragraphs:** Aim for 2–3 sentences per paragraph.
+  - **Scannable subheadings:** Insert H2/H3 headings every 200–300 words where useful, phrased as user questions when appropriate.
+  - **Clarity target:** Flesch-Kincaid Grade Level 6–8 as a guideline, not a rigid rule.
+- **Auto-Optimize agent:** Takes the current Markdown AST plus missing entities and uncovered facts, then performs localized paragraph rewrites or appends targeted sections while preserving user tone. Return diff-based output so existing links and media are not destroyed.
+
+## 4. High-Value Engineering Suggestions
+
+The reference workflow uses external tools such as Google Search, Claude Deep Research, Reddit, and YouTube. The following ideas could bring useful research workflows into the product.
+
+### 1. Built-In “Step 0: Search Intent Validator”
+
+Before Deep Analysis, run a fast SERP check and display a Search Intent Breakdown Card (e.g., “90% Informational How-To Guides | 10% Listicles — Recommended Format: Long-Form Guide”). Warn users if they choose a blog post format for a keyword dominated by e-commerce product pages.
+
+### 2. Native “70/30 Gap & Community Pain-Point Agent”
+
+Add a **Unique Angles & Community Signals** tab next to `Competitors` in Module #1. Query relevant public discussions (such as Reddit, YouTube comments, and other supported sources) for real-world pain points missing from competitor coverage. Surface a small set of high-signal angles and underserved questions with one-click `Add as H2` actions. Respect source access rules, API terms, and rate limits.
+
+### 3. Automated “Concrete Examples & Media Hunter”
+
+Build an **Evidence & Media** drawer in the editor that:
+
+- Fetches real-world, verifiable case studies/examples with statistics and source URLs.
+- Queries the YouTube API for relevant explainer videos and allows users to embed selected videos into an article.
+
+### 4. Interactive “Hook Generator” with Angle Presets
+
+Add an inline `Generate Hook` action at the top of the editor with style presets: Contrarian, Data-Backed, Storytelling, or BLUF Direct Answer.
+
+### 5. True Bidirectional Internal Linker + Anchor Manager
+
+In Module #3, create two sub-tabs: **Add Links Here** (outgoing) and **Link To This Post** (incoming). For incoming links, show the exact existing blog post, suggested sentence, and a reviewable action to add a backlink after the new article is published.
+
+### 6. Post-Publish GSC 30/60/90-Day Refresh Loop
+
+Build a **Post-Publish Tracker**. Track GSC impressions, clicks, and average position at Days 30, 60, and 90. Re-run SERP and AI Search analysis when scheduled, alert users when the competitive landscape changes, and highlight new entities/facts worth reviewing.
+
+## 5. Recommended Tech Stack
+
+- **Frontend:** Next.js (App Router), TypeScript, Tailwind CSS, Shadcn/UI, and Tiptap or Lexical for the rich-text editor.
+- **Backend / Workflows:** Python (FastAPI) or Node.js with Inngest / Trigger.dev / Temporal for long-running analysis, scraping, and optimization jobs.
+- **SERP & Web Scraping:** DataForSEO or Serper.dev (SERPs) + Firecrawl / Playwright / Trafilatura (clean page extraction).
+- **AI & Embeddings:**
+  - Reasoning/drafting/Auto-Optimize: evaluate available model providers against quality, latency, cost, and data-handling requirements.
+  - Fast inline autocomplete: use a smaller, lower-latency model where quality is sufficient.
+  - Fact matching & internal linking: embeddings plus pgvector on Supabase/PostgreSQL.
+- **Integrations:** Google Search Console API (OAuth2), WordPress REST API, and Webflow/Shopify APIs.
+
+---
+
+## Implementation Notes for HaGeez
+
+This is a **planning reference**, not an instruction to copy Surfer SEO's interface or proprietary implementation. Before implementation:
+
+1. Audit the existing native Supabase Blog CMS, editor, SEO fields, article renderer, and deployment architecture.
+2. Map each proposed capability to existing HaGeez features so working functionality is extended rather than duplicated.
+3. Prioritize an incremental MVP: search-intent validation, keyword research, competitor outline analysis, practical SEO guidance, and safe Markdown export.
+4. Keep AI Search/fact coverage separate from verified factual accuracy; show citations and let editors inspect sources.
+5. Check current provider pricing, free-tier limits, API terms, privacy requirements, and operational costs before selecting integrations.
+6. Preserve draft/preview/published parity and all existing blog media, links, and editor behavior during implementation.
+7. Add automated tests for scoring, content transformations, links/media preservation, and published rendering before deployment.
