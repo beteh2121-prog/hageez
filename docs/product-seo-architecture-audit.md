@@ -69,3 +69,41 @@ File: src/lib/utils/buildSchemaOrg.ts
 The upgrade should deliver unique metadata, stable canonical URLs, intentional indexability, accurate Open Graph/Twitter previews, validated schema.org data, quality image/alt handling, useful category metadata, internal linking, and deterministic editorial diagnostics. Product SEO and blog SEO should share reusable technical conventions but retain separate content-specific schema and validation rules.
 
 The core must work without paid SEO APIs. Google Search Console or Merchant Center may be considered later as optional integrations after reviewing free access, permissions, privacy, and data terms. SEO scores are diagnostics, not ranking predictions or guarantees.
+
+
+## 8. Detailed route and editor verification — 2026-12-28
+
+The follow-up source audit located the exact Fourthwall merchandise detail route and confirmed the shared product SEO editor is already wired into all three product admin forms.
+
+### Exact product route wiring
+
+- Merchandise detail route: src/app/(storefront)/[currency]/product/[handle]/page.tsx.
+  - It loads Fourthwall data and the matching active Supabase merch row.
+  - It already exports generateMetadata() and uses buildMerchSeo().
+  - Currency variants are intended to canonicalize to the default USD product path through productPath().
+  - Before the SEO implementation PR, Open Graph output only included an image; it omitted explicit title, description, URL, site name, Twitter metadata, and the optional keyword field. The route used a localhost fallback for NEXT_PUBLIC_SITE_URL.
+  - The public route also uses live Fourthwall variant prices and stock to render Product JSON-LD; a catalog-backed fallback is used when Fourthwall cannot be loaded.
+- Book detail route: src/app/(storefront)/books/[asin]/page.tsx. It already uses buildBookSeo() and Book schema. The previous schema incorrectly labelled an Amazon ASIN as an ISBN; this is corrected in the implementation PR. Public detail lookup now also filters to is_published=true.
+- Digital download detail route: src/app/(storefront)/downloads/[slug]/page.tsx. It already uses buildDownloadSeo() and DigitalDocument schema, but before the implementation PR it omitted Open Graph/Twitter metadata and emitted raw file-type labels as encodingFormat.
+- Collection pages /shop, /books, /ebooks, /downloads and /blog had static title/description only. Dynamic /c/[slug] metadata contained only a title. The home page relied on root defaults.
+- The shared SEO editor is already rendered by BookForm, DownloadForm, and MerchForm. Existing Zod schemas already validate SEO title/description lengths and social image URLs; no new product editor or product SEO database columns are needed.
+
+### Live aggregate SEO coverage (read-only)
+
+Supabase project ppyvxclxdyyvtrmeklqq, aggregate counts only; no product or article content was read.
+
+| Content type | Total | SEO title | SEO description | Social image | Focus keyword |
+|---|---:|---:|---:|---:|---:|
+| merch | 13 | 0 | 0 | 0 | 0 |
+| downloads | 2 | 0 | 0 | 0 | 0 |
+| kdp_books | 2 | 0 | 0 | 0 | 0 |
+| blog_posts | 2 | 1 | 1 | 2 | not a blog_posts column |
+
+The blog_posts table has canonical_url and social_image_url fields. No noindex field exists in the current native CMS model. The current public blog query returns published posts only; unpublished/draft posts are excluded from public detail lookup and sitemap generation.
+
+### Implementation PR #88
+
+PR #88 is implementing the first technical SEO release:
+https://github.com/beteh2121-prog/hageez/pull/88
+
+The implementation reuses existing SEO columns and forms, adds safe metadata fallbacks and social metadata, connects blog canonical/social-image controls, adds BlogPosting schema, adds sitemap/robots routes, and adds focused unit tests. No database migration or production data update is planned. CI and deployment verification remain pending until the PR checks complete.
