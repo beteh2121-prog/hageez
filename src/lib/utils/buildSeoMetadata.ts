@@ -125,3 +125,26 @@ export function buildBookSeo(book: KdpBook, siteUrl: string): SeoMetadata {
     focusKeyword: cleanSeoText(book.focus_keyword),
   };
 }
+
+
+/** Shared metadata for stable public collection and category landing pages. */
+export function buildCollectionSeo(title: string, description: string, path: string, siteUrl?: string) {
+  const canonicalUrl = resolveCanonical(path, siteUrl ?? normalizeSiteUrl());
+  return {
+    title,
+    description: cleanSeoText(description).slice(0, 160),
+    alternates: { canonical: canonicalUrl },
+    openGraph: {
+      type: 'website' as const,
+      siteName: SITE_NAME,
+      title,
+      description: cleanSeoText(description).slice(0, 160),
+      url: canonicalUrl,
+    },
+    twitter: {
+      card: 'summary_large_image' as const,
+      title,
+      description: cleanSeoText(description).slice(0, 160),
+    },
+  };
+}
