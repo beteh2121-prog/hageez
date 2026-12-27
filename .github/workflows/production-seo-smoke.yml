@@ -69,7 +69,7 @@ jobs:
             fi
             body="$(cat "/tmp/seo-${safe_label}.html")"
 
-            printf '%s' "$body" | grep -Eiq '<link[^>]*rel="canonical"[^>]*href="https?://'
+            printf '%s' "$body" | grep -Eiq '<link[^>]*(rel="canonical"[^>]*href="https?://|href="https?://[^>]*rel="canonical")'
             printf '%s' "$body" | grep -Eiq '<meta[^>]+property="og:title"'
             printf '%s' "$body" | grep -Eiq '<meta[^>]+name="twitter:card"'
             printf '%s' "$body" | grep -Eiq 'type="application/ld\+json"'
