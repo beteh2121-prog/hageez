@@ -12,6 +12,7 @@ type NativePostRow = {
   featured_image_alt: string | null;
   featured_image_caption: string | null;
   published_at: string | null;
+  updated_at: string | null;
   seo_title: string | null;
   seo_description: string | null;
   canonical_url: string | null;
@@ -37,6 +38,7 @@ function mapPost(row: NativePostRow): BlogPost {
     coverImageAlt: row.featured_image_alt ?? row.title,
     coverImageCaption: row.featured_image_caption, 
     publishedAt: row.published_at ?? new Date().toISOString(),
+    updatedAt: row.updated_at,
     tags,
     featured: false,
     categories: row.category ? [{ _id: row.category.id, title: row.category.name, slug: row.category.slug }] : [],
@@ -59,7 +61,7 @@ function mapPost(row: NativePostRow): BlogPost {
 }
 
 const postSelection = `
-  id,title,slug,excerpt,content,featured_image_url,featured_image_alt,featured_image_caption,published_at,
+  id,title,slug,excerpt,content,featured_image_url,featured_image_alt,featured_image_caption,published_at,updated_at,
   seo_title,seo_description,canonical_url,social_image_url,
   author:blog_authors(id,display_name,bio,avatar_url),
   category:blog_categories(id,name,slug),
