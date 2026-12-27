@@ -169,7 +169,7 @@ export default async function ProductPage({ params }: { params: PageParams }) {
 
   if (fw && fw.slug !== handle) permanentRedirect(productPath(fw.slug));
 
-  let view = null;
+  let view: ReturnType<typeof buildProductView> | null = null;
   if (fw) {
     try {
       view = buildProductView(fw);
