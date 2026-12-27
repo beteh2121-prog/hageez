@@ -70,7 +70,7 @@
   }
 
   /* Wide comparison tables scroll inside the article, never the whole page. */
-  .article :global(.blog-article-body > div:has(> table)) {
+  .article :global(.blog-article-body > div:has(table)) {
     display: block;
     overflow-x: auto;
     overscroll-behavior-inline: contain;
