@@ -32,6 +32,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   add('/books', 0.8, 'weekly');
   add('/blog', 0.8, 'daily');
   add('/about', 0.5, 'yearly');
+  add('/contact', 0.4, 'yearly');
 
   const digitalProductIds = new Set(catalog.items
     .filter((item) => item.kind === 'download' && item.download.fourthwall_product_id)
