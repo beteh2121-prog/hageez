@@ -1,6 +1,6 @@
 # HaGeez SEO & AI-Search Blogging Assistant — Implementation Roadmap
 
-**Status:** Proposed implementation plan; feature implementation has not started  
+**Status:** Phase 0 audit complete; feature implementation has not started  
 **Repository:** https://github.com/beteh2121-prog/hageez  
 **Product reference:** [SEO & AI-Search Product Blueprint](seo-ai-search-blogging-assistant-blueprint.md)  
 **Inspiration/reference:** [Surfer SEO YouTube channel](https://youtube.com/@surferseo)
@@ -200,9 +200,15 @@ Only after authorization and integration review, connect Search Console and trac
 - Update project documentation with actual status, evidence, and limitations.
 - Do not merge or deploy a phase based only on a successful local build.
 
-## 8. Immediate next action
+## 8. Implementation order after the Phase 0 audit
 
-Start with **Phase 0: a read-only architecture audit**. Do not create tables, migrations, provider integrations, new editors, or production changes until the audit maps the current implementation and confirms what can be safely reused.
+The read-only audit is complete. See [Phase 0 Architecture Audit](seo-ai-search-phase-0-audit.md).
+
+**First implementation priority — Phase 1A: existing-CMS technical SEO.** Connect the SEO fields already stored on blog posts to the public article metadata, then add canonical/social-image controls, article structured data, sitemap/robots behavior, and metadata tests. This closes the existing technical SEO gap without creating a second CMS.
+
+**Second priority — Phase 1B: research-assistant foundation.** Add a small authenticated workspace for topic/keyword input, research job state, editor-provided sources, and content briefs. Reuse current Supabase auth/RLS patterns.
+
+Do not add database columns or external providers until the exact need is established. The MVP should remain useful without paid SERP metrics or paid AI APIs.
 
 ## 9. Status log
 
@@ -210,7 +216,9 @@ Start with **Phase 0: a read-only architecture audit**. Do not create tables, mi
 |---|---|---|
 | Product blueprint | Documented | `docs/seo-ai-search-blogging-assistant-blueprint.md` |
 | Implementation roadmap | Documented | This file |
-| Phase 0 audit | Not started | Awaiting the next implementation task |
-| Phases 1–7 | Not started | No feature implementation is claimed |
+| Phase 0 audit | Complete | [Read-only architecture audit](seo-ai-search-phase-0-audit.md), 2026-12-28 |
+| Phase 1A technical SEO | Not started | Recommended first implementation; no code changes yet |
+| Phase 1B research foundation | Not started | No feature implementation is claimed |
+| Phases 2–7 | Not started | No feature implementation is claimed |
 
 Update this table only when work and verification have actually occurred.
