@@ -79,7 +79,7 @@ export default async function BookPage({ params }: { params: { asin: string } })
 
   return (
     <div className="mx-auto max-w-5xl px-6 py-16">
-      <SchemaScript schema={buildBookSchema(book)} />
+      <SchemaScript schema={buildBookSchema(book, buildBookSeo(book, SITE_URL).canonicalUrl)} />
 
       <Link
         href="/books"
