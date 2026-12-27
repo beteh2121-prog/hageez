@@ -38,7 +38,7 @@ export default function BlogProductAds({ categories, images }: Props) {
   }, [images]);
 
   return (
-    <aside aria-label="Featured HaGeez collections" className="order-1 min-w-0 space-y-4 xl:sticky xl:top-8">
+    <aside aria-label="Featured HaGeez collections" className="order-2 min-w-0 space-y-4 xl:order-1 xl:sticky xl:top-8">
       <div className="px-1">
         <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#5a4631]">Explore HaGeez</p>
         <h2 className="mt-1 font-serif text-lg font-semibold text-brown">Featured collections</h2>

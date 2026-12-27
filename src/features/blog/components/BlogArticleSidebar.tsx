@@ -31,7 +31,7 @@ export default function BlogArticleSidebar({ posts, initialQuery = '', preview =
   }, [posts, query]);
 
   return (
-    <aside className="order-2 space-y-6 lg:order-2 lg:sticky lg:top-8">
+    <aside className="order-3 space-y-6 xl:order-3 xl:sticky lg:top-8">
       <section className="rounded-brand-md border border-gold/20 bg-white/70 p-4">
         <h2 className="font-serif text-lg font-semibold text-brown">Advertisement</h2>
         <div className="mt-3 flex min-h-[250px] items-center justify-center rounded border border-dashed border-gold/30 bg-cream-dark/40 px-4 text-center text-xs text-charcoal/45">
