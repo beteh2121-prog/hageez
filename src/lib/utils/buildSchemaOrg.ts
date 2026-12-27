@@ -55,12 +55,18 @@ export function buildBookSchema(book: KdpBook): Record<string, unknown> {
 }
 
 export function buildDigitalDocumentSchema(download: Download): Record<string, unknown> {
+  const formats: Record<string, string> = {
+    pdf: 'application/pdf',
+    epub: 'application/epub+zip',
+    mp3: 'audio/mpeg',
+  };
+
   return {
     '@context': 'https://schema.org',
     '@type': 'DigitalDocument',
     name: download.title,
     description: download.description ?? undefined,
-    encodingFormat: download.file_type,
+    encodingFormat: download.file_type ? formats[download.file_type] : undefined,
     offers: {
       '@type': 'Offer',
       price: (download.price_cents / 100).toFixed(2),
