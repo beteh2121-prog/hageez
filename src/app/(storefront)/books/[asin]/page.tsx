@@ -30,7 +30,7 @@ async function getBook(asin: string): Promise<KdpBook | null> {
 
 export async function generateMetadata({ params }: { params: { asin: string } }): Promise<Metadata> {
   const book = await getBook(params.asin);
-  if (!book) return { title: 'Book not found' };
+  if (!book) return { title: 'Book not found', robots: { index: false, follow: false } };
 
   const seo = buildBookSeo(book, SITE_URL);
   return {
