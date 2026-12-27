@@ -214,7 +214,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
       if (!value.trim()) continue;
       try {
         const parsed = new URL(value.trim());
-        if ((parsed.protocol !== 'https:' && parsed.protocol !== 'http:') || parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') {
+        if ((parsed.protocol !== 'https:' && parsed.protocol !== 'http:') || parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.username || parsed.password || (label === 'Canonical URL' && (parsed.search || parsed.hash))) {
           throw new Error('Use a public HTTP(S) URL.');
         }
       } catch {
