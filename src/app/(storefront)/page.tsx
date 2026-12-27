@@ -1,4 +1,6 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import { buildCollectionSeo } from '@/lib/utils/buildSeoMetadata';
 import { ArrowRight, BookOpen, Download, ShoppingBag } from 'lucide-react';
 import { createStaticClient } from '@/lib/supabase/static';
 import { getAllSettings } from '@/lib/supabase/settings';
@@ -8,6 +10,12 @@ import MerchCard from '@/features/merch/components/MerchCard';
 import type { Merch, KdpBook } from '@/types';
 
 export const revalidate = 300;
+
+export const metadata: Metadata = buildCollectionSeo(
+  'Ethiopian Orthodox Heritage | Books, Resources & Gifts',
+  'Explore Ethiopian Orthodox books, eBooks, prayers, liturgical resources, heritage articles, and faith-inspired merchandise.',
+  '/',
+);
 
 const CATEGORY_SHORTCUTS = [
   { icon: BookOpen, label: 'Physical Books', sub: 'via Amazon KDP', href: '/books' },
