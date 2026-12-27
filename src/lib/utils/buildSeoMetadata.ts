@@ -95,7 +95,7 @@ export function buildMerchSeo(
       `Discover ${title} from ${SITE_NAME}.`,
     ),
     keywords: cleanKeywords(product.seo_keywords?.length ? product.seo_keywords : product.tags),
-    ogImage: absoluteSeoImage(product.og_image_url) || absoluteSeoImage(product.images[0]?.url),
+    ogImage: absoluteSeoImage(product.og_image_url) || absoluteSeoImage((Array.isArray(product.images) ? product.images : [])[0]?.url),
     canonicalUrl: resolveCanonical(productPath(product.slug), siteUrl),
     focusKeyword: cleanSeoText(product.focus_keyword),
   };
@@ -126,7 +126,7 @@ export function buildBookSeo(book: KdpBook, siteUrl: string): SeoMetadata {
       description,
       `Explore ${title} by ${book.author} from ${SITE_NAME}.`,
     ),
-    keywords: cleanKeywords(book.seo_keywords?.length ? book.seo_keywords : [...book.tags, ...book.categories]),
+    keywords: cleanKeywords(book.seo_keywords?.length ? book.seo_keywords : [...(Array.isArray(book.tags) ? book.tags : []), ...(Array.isArray(book.categories) ? book.categories : [])]),
     ogImage: absoluteSeoImage(book.og_image_url) || absoluteSeoImage(book.cover_image_url),
     canonicalUrl: resolveCanonical(`/books/${encodeURIComponent(book.asin)}`, siteUrl),
     focusKeyword: cleanSeoText(book.focus_keyword),
