@@ -5,10 +5,8 @@ import Link from 'next/link';
 import {
   AlertCircle,
   ArrowUpRight,
-  BookOpen,
   CheckCircle2,
   Copy,
-  Download,
   Image as ImageIcon,
   Package,
   Search,
@@ -44,6 +42,9 @@ type KindFilter = 'All content' | SeoAuditKind;
 const KIND_FILTERS: KindFilter[] = ['All content', 'Merchandise', 'Download', 'Book', 'Blog article'];
 
 function SeoAuditCard({ item }: { item: SeoAuditItem }) {
+  const titleNeedsSuggestion = !item.seoTitle || item.seoTitle.length > 60 || item.duplicateTitle;
+  const descriptionNeedsSuggestion = !item.seoDescription || item.seoDescription.length > 160 || item.duplicateDescription;
+
   async function copy(value: string, label: string) {
     try {
       await navigator.clipboard.writeText(value);
@@ -86,8 +87,11 @@ function SeoAuditCard({ item }: { item: SeoAuditItem }) {
             <p className="text-xs font-semibold text-charcoal/65">SEO title</p>
             <span className="text-[11px] tabular-nums text-charcoal/45">{item.seoTitle.length || '—'}/60</span>
           </div>
-          <p className="mt-2 break-words text-sm text-charcoal">{item.seoTitle || item.suggestedTitle}</p>
-          {!item.seoTitle && (
+          <p className="mt-2 break-words text-sm text-charcoal">{item.seoTitle || 'No custom SEO title saved.'}</p>
+          {titleNeedsSuggestion && (
+            <div className="mt-2 rounded border border-gold/20 bg-white p-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-charcoal/45">Suggested draft</p>
+              <p className="mt-1 text-sm text-charcoal">{item.suggestedTitle}</p>
             <button
               type="button"
               onClick={() => copy(item.suggestedTitle, 'Suggested title')}
@@ -95,6 +99,7 @@ function SeoAuditCard({ item }: { item: SeoAuditItem }) {
             >
               <Copy className="h-3.5 w-3.5" /> Copy suggestion
             </button>
+            </div>
           )}
         </section>
 
@@ -103,8 +108,11 @@ function SeoAuditCard({ item }: { item: SeoAuditItem }) {
             <p className="text-xs font-semibold text-charcoal/65">SEO description</p>
             <span className="text-[11px] tabular-nums text-charcoal/45">{item.seoDescription.length || '—'}/160</span>
           </div>
-          <p className="mt-2 break-words text-sm leading-relaxed text-charcoal">{item.seoDescription || item.suggestedDescription}</p>
-          {!item.seoDescription && (
+          <p className="mt-2 break-words text-sm leading-relaxed text-charcoal">{item.seoDescription || 'No custom SEO description saved.'}</p>
+          {descriptionNeedsSuggestion && (
+            <div className="mt-2 rounded border border-gold/20 bg-white p-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-charcoal/45">Suggested draft</p>
+              <p className="mt-1 text-sm leading-relaxed text-charcoal">{item.suggestedDescription}</p>
             <>
               {item.descriptionSuggestionIsGeneric && (
                 <p className="mt-2 text-[11px] leading-relaxed text-amber-800">
@@ -128,6 +136,7 @@ function SeoAuditCard({ item }: { item: SeoAuditItem }) {
           <ImageIcon className="h-3.5 w-3.5" />
           Social image: {item.socialImageStatus}
         </p>
+        {item.canonicalUrl && <p className="max-w-full break-all text-xs text-charcoal/45">Canonical override: {item.canonicalUrl}</p>}
         <div className="flex flex-wrap items-center gap-3 text-xs font-medium">
           <Link href={item.publicPath} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-charcoal/60 hover:text-brown">
             View page <ArrowUpRight className="h-3.5 w-3.5" />
