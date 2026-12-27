@@ -160,11 +160,14 @@ export async function findFourthwallProduct(params: {
 
 /** Lowest variant price in cents; bundles (no variants) use their own price. */
 export function lowestPriceCents(product: FourthwallStorefrontProduct): number {
-  const variantPrices = (product.variants ?? []).map((variant) => variant.unitPrice.value);
+  const variantPrices = (Array.isArray(product.variants) ? product.variants : [])
+    .filter((variant) => typeof variant.unitPrice?.value === 'number' && Number.isFinite(variant.unitPrice.value))
+    .map((variant) => variant.unitPrice.value);
   if (variantPrices.length > 0) {
     return Math.round(Math.min(...variantPrices) * 100);
   }
-  return Math.round((product.price?.value ?? 0) * 100);
+  const bundlePrice = product.price?.value;
+  return Math.round((typeof bundlePrice === 'number' && Number.isFinite(bundlePrice) ? bundlePrice : 0) * 100);
 }
 
 export function isSoldOut(product: FourthwallStorefrontProduct): boolean {
