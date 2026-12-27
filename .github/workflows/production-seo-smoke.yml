@@ -1,0 +1,87 @@
+name: Production SEO smoke
+
+on:
+  workflow_run:
+    workflows: ["Deploy to Cloudflare"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-public-seo:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify robots and sitemap endpoints
+        env:
+          WORKER_URL: https://ethio-orthodox-store.beteh2121.workers.dev
+        run: |
+          set -euo pipefail
+
+          curl --fail --silent --show-error --location --max-time 30 "$WORKER_URL/robots.txt" -o /tmp/robots.txt
+          curl --fail --silent --show-error --location --max-time 30 "$WORKER_URL/sitemap.xml" -o /tmp/sitemap.xml
+
+          grep -Eiq '^Sitemap: https?://' /tmp/robots.txt
+          grep -Eiq '^Disallow: /admin' /tmp/robots.txt
+          grep -q '<urlset' /tmp/sitemap.xml
+
+          tr -d '\n' < /tmp/sitemap.xml \
+            | grep -oE '<loc>https?://[^<]+' \
+            | sed -E 's#<loc>https?://[^/]+##' \
+            > /tmp/sitemap-paths.txt
+
+          for required_path in '/blog/' '/USD/product/' '/books/' '/downloads/'; do
+            if ! grep -Fq "$required_path" /tmp/sitemap-paths.txt; then
+              echo "Sitemap is missing expected public path: $required_path"
+              exit 1
+            fi
+          done
+
+          echo "robots.txt and sitemap.xml returned HTTP 200 and include expected crawl directives and content families."
+
+      - name: Verify canonical, social, and structured metadata for each product family
+        env:
+          WORKER_URL: https://ethio-orthodox-store.beteh2121.workers.dev
+        run: |
+          set -euo pipefail
+
+          get_first_path() {
+            local pattern="$1"
+            awk -v needle="$pattern" 'index($0, needle) { print; exit }' /tmp/sitemap-paths.txt
+          }
+
+          check_page() {
+            local path="$1"
+            local schema_type="$2"
+            local label="$3"
+            local body
+            body="$(curl --fail --silent --show-error --location --max-time 30 "$WORKER_URL$path")"
+
+            printf '%s' "$body" | grep -Eiq '<link[^>]+rel="canonical"[^>]+href="https?://'
+            printf '%s' "$body" | grep -Eiq '<meta[^>]+property="og:title"'
+            printf '%s' "$body" | grep -Eiq '<meta[^>]+name="twitter:card"'
+            printf '%s' "$body" | grep -Eiq 'type="application/ld\+json"'
+            printf '%s' "$body" | grep -Eiq '"@type"[[:space:]]*:[[:space:]]*"'$schema_type'"'
+
+            echo "$label metadata and $schema_type structured data verified."
+          }
+
+          blog_path="$(get_first_path '/blog/')"
+          product_path="$(get_first_path '/USD/product/')"
+          book_path="$(get_first_path '/books/')"
+          download_path="$(get_first_path '/downloads/')"
+
+          for value in "$blog_path" "$product_path" "$book_path" "$download_path"; do
+            if [ -z "$value" ]; then
+              echo "Unable to select a public detail path from sitemap.xml."
+              exit 1
+            fi
+          done
+
+          check_page "$blog_path" 'BlogPosting' 'Blog article'
+          check_page "$product_path" 'Product' 'Merchandise'
+          check_page "$book_path" 'Book' 'KDP book'
+          check_page "$download_path" 'DigitalDocument' 'Digital download'
