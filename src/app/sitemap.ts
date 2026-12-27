@@ -6,6 +6,7 @@ import { createStaticClient } from '@/lib/supabase/static';
 import { descendantIds, publicCategories } from '@/lib/categories';
 import { productPath } from '@/lib/fourthwall/routes';
 import { normalizeSiteUrl } from '@/lib/utils/buildSeoMetadata';
+import { parseSitemapLastModified } from '@/lib/seo/sitemap';
 
 export const revalidate = 3600;
 
@@ -15,14 +16,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const catalogPromise: Promise<CatalogData> = getCatalog().catch(
     (): CatalogData => ({ categories: [], items: [] }),
   );
-  const booksPromise: Promise<{ asin: string }[]> = (async () => {
+  const booksPromise: Promise<{ asin: string; updated_at: string | null }[]> = (async () => {
     try {
       const supabase = createStaticClient();
       const { data, error } = await supabase
         .from('kdp_books')
-        .select('asin')
+        .select('asin,updated_at')
         .eq('is_published', true);
-      return error ? [] : (data ?? []) as { asin: string }[];
+      return error ? [] : (data ?? []) as { asin: string; updated_at: string | null }[];
     } catch {
       return [];
     }
@@ -31,11 +32,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [catalog, books, posts] = await Promise.all([catalogPromise, booksPromise, postsPromise]);
 
   const entries = new Map<string, MetadataRoute.Sitemap[number]>();
-  const addUrl = (url: string, priority: number, changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency'] = 'monthly') => {
-    entries.set(url, { url, priority, changeFrequency });
+  const addUrl = (
+    url: string,
+    priority: number,
+    changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency'] = 'monthly',
+    lastModified?: string | null,
+  ) => {
+    const date = parseSitemapLastModified(lastModified);
+    entries.set(url, {
+      url,
+      priority,
+      changeFrequency,
+      ...(date ? { lastModified: date } : {}),
+    });
   };
-  const add = (path: string, priority: number, changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency'] = 'monthly') => {
-    addUrl(new URL(path, siteUrl).toString(), priority, changeFrequency);
+  const add = (
+    path: string,
+    priority: number,
+    changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency'] = 'monthly',
+    lastModified?: string | null,
+  ) => {
+    addUrl(new URL(path, siteUrl).toString(), priority, changeFrequency, lastModified);
   };
 
   add('/', 1, 'weekly');
@@ -53,20 +70,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   for (const item of catalog.items) {
     if (item.kind === 'merch') {
-      if (!digitalProductIds.has(item.merch.fourthwall_id)) add(productPath(item.merch.slug), 0.7, 'weekly');
+      if (!digitalProductIds.has(item.merch.fourthwall_id)) add(productPath(item.merch.slug), 0.7, 'weekly', item.merch.updated_at);
     } else {
-      add(`/downloads/${encodeURIComponent(item.download.slug)}`, 0.7, 'monthly');
+      add(`/downloads/${encodeURIComponent(item.download.slug)}`, 0.7, 'monthly', item.download.updated_at);
     }
   }
 
   for (const book of books) {
-    add(`/books/${encodeURIComponent(book.asin)}`, 0.7, 'monthly');
+    add(`/books/${encodeURIComponent(book.asin)}`, 0.7, 'monthly', book.updated_at);
   }
 
   for (const post of posts) {
     const seo = buildBlogSeo(post, siteUrl);
     if (new URL(seo.canonicalUrl).origin === siteUrl) {
-      addUrl(seo.canonicalUrl, 0.7, 'weekly');
+      addUrl(seo.canonicalUrl, 0.7, 'weekly', post.updatedAt ?? post.publishedAt);
     }
   }
 
