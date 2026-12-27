@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { createStaticClient } from '@/lib/supabase/static';
-import { buildDownloadSeo } from '@/lib/utils/buildSeoMetadata';
+import { buildDownloadSeo, normalizeSiteUrl } from '@/lib/utils/buildSeoMetadata';
 import { buildDigitalDocumentSchema } from '@/lib/utils/buildSchemaOrg';
 import SchemaScript from '@/components/shared/SchemaScript';
 import DownloadCta from '@/features/downloads/components/DownloadCta';
@@ -10,7 +10,7 @@ import type { Download } from '@/types';
 
 export const revalidate = 1800;
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
+const SITE_URL = normalizeSiteUrl();
 const FOURTHWALL_STORE_URL = process.env.FOURTHWALL_STORE_URL ?? '';
 
 export async function generateStaticParams() {
@@ -37,8 +37,22 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   return {
     title: seo.title,
     description: seo.description,
-    keywords: seo.keywords,
+    keywords: seo.keywords.length ? seo.keywords : undefined,
     alternates: { canonical: seo.canonicalUrl },
+    openGraph: {
+      type: 'website',
+      siteName: 'Ethiopian Orthodox Heritage',
+      title: seo.title,
+      description: seo.description,
+      url: seo.canonicalUrl,
+      images: seo.ogImage ? [{ url: seo.ogImage, alt: download.title }] : undefined,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: seo.title,
+      description: seo.description,
+      images: seo.ogImage ? [seo.ogImage] : undefined,
+    },
   };
 }
 
