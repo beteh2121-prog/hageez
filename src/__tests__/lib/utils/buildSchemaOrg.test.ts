@@ -20,10 +20,12 @@ describe('book structured data identifiers', () => {
       price_usd: null,
     } as unknown as KdpBook;
 
-    const schema = buildBookSchema(book);
+    const schema = buildBookSchema(book, 'https://store.example/books/B012345678');
 
     expect(schema).toMatchObject({
       '@type': 'Book',
+      url: 'https://store.example/books/B012345678',
+      image: 'https://cdn.example/book.jpg',
       identifier: { '@type': 'PropertyValue', propertyID: 'ASIN', value: 'B012345678' },
     });
     expect(schema).not.toHaveProperty('isbn');
@@ -60,13 +62,16 @@ describe('merchandise and digital resource structured data', () => {
       title: 'Prayer Guide',
       description: 'A digital prayer resource.',
       file_type: 'pdf',
+      og_image_url: 'https://cdn.example/prayer-guide.jpg',
       price_cents: 0,
     } as unknown as Download;
 
-    const schema = buildDigitalDocumentSchema(download);
+    const schema = buildDigitalDocumentSchema(download, 'https://store.example/downloads/prayer-guide');
 
     expect(schema).toMatchObject({
       '@type': 'DigitalDocument',
+      url: 'https://store.example/downloads/prayer-guide',
+      image: 'https://cdn.example/prayer-guide.jpg',
       encodingFormat: 'application/pdf',
       offers: { price: '0.00', priceCurrency: 'USD' },
     });
