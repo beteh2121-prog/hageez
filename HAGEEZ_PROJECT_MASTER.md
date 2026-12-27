@@ -616,3 +616,16 @@ When verified architecture, decisions, project identifiers, operational procedur
 - No source code, live database object, RLS policy, secret, or Cloudflare setting was changed during Phase 0.
 - **Phase 0 is complete.** The recommended first implementation is Phase 1A: connect existing CMS fields to article-specific metadata, add canonical/social-image controls, structured data, sitemap/robots behavior, and tests. Phase 1B is the authenticated research-assistant foundation. See the roadmap for acceptance criteria.
 - The SEO/AI assistant itself is not implemented yet. No SERP/AI provider has been selected or connected.
+
+
+## 26. Expanded professional SEO scope — products and blog — 2026-12-28
+
+- The SEO roadmap now covers the full HaGeez catalog and the native Blog CMS as separate content families sharing technical SEO conventions.
+- Product families in scope: Fourthwall merchandise, digital downloads/eBooks, and Amazon KDP books, plus public collection/category pages.
+- A read-only product architecture audit is recorded in [docs/product-seo-architecture-audit.md](docs/product-seo-architecture-audit.md). It confirms existing SEO fields and reusable metadata/schema helpers for merchandise, downloads, and books. Book and download detail routes already use dynamic metadata and structured data; the exact currency-aware merchandise detail route and its SEO wiring still require location and verification before code changes.
+- The product audit also identifies collection/category metadata as an improvement area. Do not duplicate existing SEO columns or helpers; inspect production schema and actual admin editor persistence before proposing migrations.
+- Blog SEO remains a separate track: article-specific public metadata is incomplete, and the blog editor's canonical/social image controls need to be completed using existing CMS fields.
+- Professional acceptance includes unique metadata, stable canonical URLs, explicit indexability, accurate Open Graph/Twitter previews, valid content-matched structured data, sitemap/robots behavior, category metadata, internal discovery, and deterministic editor diagnostics.
+- Core SEO must not depend on paid SERP APIs. Optional Search Console or Merchant Center integrations require a separate free-tier, permissions, privacy, and terms review.
+- This is planning/audit documentation only. No application code, database schema, RLS, secrets, external integrations, or production settings were changed by this scope expansion.
+- Product SEO and blog SEO implementation have not started. Follow the phased roadmap and preserve existing checkout, affiliate, media, and blog preview/publishing behavior.
