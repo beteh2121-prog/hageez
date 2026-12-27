@@ -189,14 +189,18 @@ export default async function ProductPage({ params }: { params: PageParams }) {
   let taggedRelated: Merch[] = [];
   const merchTags = Array.isArray(merch?.tags) ? merch.tags : [];
   if (merch && merchTags.length > 0) {
-    const { data } = await createStaticClient()
-      .from('merch')
-      .select('*')
-      .eq('status', 'active')
-      .overlaps('tags', merchTags)
-      .neq('id', merch.id)
-      .limit(8);
-    taggedRelated = (data as Merch[] | null) ?? [];
+    try {
+      const { data } = await createStaticClient()
+        .from('merch')
+        .select('*')
+        .eq('status', 'active')
+        .overlaps('tags', merchTags)
+        .neq('id', merch.id)
+        .limit(8);
+      taggedRelated = (data as Merch[] | null) ?? [];
+    } catch {
+      taggedRelated = [];
+    }
   }
 
   // Fetch extra, then drop digital items so "Related products" shows merch only.
