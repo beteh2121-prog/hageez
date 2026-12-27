@@ -652,3 +652,19 @@ This section supersedes the interim implementation statuses recorded in Sections
 - Direct external retrieval of Worker `sitemap.xml` and `robots.txt` was not available during this verification. The deployment workflow did verify the published article route and diagnostics. Add explicit sitemap/robots deployment smoke assertions in a follow-up.
 - **Technical product/blog SEO phases 1A–1C are complete.** Phase 1D is the next priority: authenticated SEO health dashboard, missing/duplicate metadata checks, and editor-approved suggestions. The audit found custom SEO fields empty on all 13 merchandise, 2 downloads, and 2 KDP book records; one of 2 published blog posts has a custom SEO title/description, both have social images, and neither has a canonical override. The technical layer provides safe fallbacks, but genuinely unique editorial copy remains to be written and approved.
 - The separate research-assistant foundation is not implemented. Keep the core SEO system free of paid SERP/AI API dependencies.
+
+
+## 30. SEO health dashboard — PR #90 merged and deployed — 2026-12-28
+
+This section supersedes the Phase 1D status in Section 28, which listed the SEO health dashboard as the next task before PR #90 was merged and deployed.
+
+- PR #90: https://github.com/beteh2121-prog/hageez/pull/90 — merged at 2b8d72c13fd4f9b98026292bfc4e5c573e3c4603.
+- Final PR CI passed all five jobs: lint/TypeScript, Blog CMS RLS, isolated B2 diagnostic Worker build, 146 unit tests across 24 files, and production/Cloudflare Worker build verification.
+- Cloudflare production deployment run #158 completed successfully. The published blog route and static/plain/article/sidebar diagnostics returned HTTP 200.
+- The authenticated admin SEO dashboard is deployed at /admin/seo and appears in the admin navigation. It audits active merch, public downloads, published KDP books, and published blog articles.
+- Dashboard checks include missing custom titles/descriptions, duplicate/overlong metadata, missing social images, and short source descriptions. It provides locally generated suggestions and copy actions only; it does not write to the database, overwrite existing fields, or publish content.
+- No migration, RLS change, secret change, paid API, or external integration was required.
+- Authenticated visual acceptance of the admin dashboard is not independently verified because no authenticated browser session was available. The route compiled and deployed successfully.
+- Product/blog technical SEO phases 1A–1D are implemented. Editorial completion remains: 13 merch, 2 downloads, and 2 KDP books still need unique, editor-approved custom metadata; one of two published blog posts has a custom SEO title/description. The dashboard exposes this work for review.
+- Direct external retrieval of Worker sitemap.xml and robots.txt remains unverified; add explicit deployment smoke assertions in a follow-up.
+- The separate research-assistant foundation remains unimplemented and should continue to avoid paid SERP/AI API dependencies.

@@ -210,7 +210,9 @@ The read-only Phase 0 audit is complete. The first technical SEO release was imp
 
 **Phase 1C — blog SEO: complete (technical layer).** Public articles now use article-specific metadata and canonical URLs, BlogPosting structured data, independent canonical/social-image editor controls, and a live search preview. Published-only sitemap behavior and diagnostic-route isolation are preserved.
 
-**Phase 1D — SEO quality dashboard and editorial completion: next.** The live aggregate audit found that custom SEO metadata is still empty on all 13 merchandise, 2 download, and 2 KDP book records. Of 2 published blog posts, one has SEO title/description, both have social images, and neither has a canonical override. The technical fallback layer is live, but the editorial metadata still needs to be written and reviewed. Build deterministic diagnostics and suggested drafts; never auto-overwrite or auto-publish editorial metadata.
+**Phase 1D — SEO quality dashboard: implemented and deployed.** PR #90 adds the authenticated read-only `/admin/seo` dashboard with missing/duplicate/overlong metadata checks, social-image availability checks, short-source-description warnings, and locally generated draft suggestions. It covers active merchandise, public downloads, published KDP books, and published blog articles. Suggestions are copied for editor review; no metadata is saved or published automatically. The underlying editorial completion work remains: custom SEO fields are still empty on all 13 merchandise, 2 downloads, and 2 KDP book records. Of 2 published blog posts, one has SEO title/description, both have social images, and neither has a canonical override.
+
+**Phase 1D implementation PR #90:** https://github.com/beteh2121-prog/hageez/pull/90 — merged at `2b8d72c13fd4f9b98026292bfc4e5c573e3c4603`. Final PR CI passed all five jobs, including 146 unit tests across 24 files. Cloudflare deployment run #158 succeeded; the published blog route and all existing diagnostic modes returned HTTP 200. The admin dashboard is deployed at `/admin/seo`. Its route compiled and deployed, but authenticated visual acceptance is not independently verified because no authenticated browser session was available. Main-branch post-merge CI run #569 was still completing its unit-test job at the time of this update.
 
 **Later research-assistant foundation:** authenticated topic/keyword research, editor-provided sources, and traceable content briefs remain a separate phase. Keep the core SEO system independent of paid SERP or AI APIs.
 
@@ -220,7 +222,7 @@ The read-only Phase 0 audit is complete. The first technical SEO release was imp
 - Merge commit: ce73a448ac518ab91fdeb3ec503ecac4cec7f48a
 - Final PR CI: all five jobs passed, including 140 unit tests across 23 files.
 - Cloudflare deployment run #156 succeeded; the published blog route and its static/plain/article/sidebar diagnostics returned HTTP 200.
-- Direct external retrieval of Worker sitemap.xml and robots.txt was unavailable during this verification. Add explicit deployment smoke checks for those endpoints before claiming their live HTTP behavior independently verified.
+- Direct external retrieval of Worker sitemap.xml and robots.txt was unavailable during that verification. Add explicit deployment smoke checks for those endpoints before claiming their live HTTP behavior independently verified.
 - No production database migration or content update was made.
 
 ## 10. Expanded scope — professional product SEO and blog SEO
@@ -260,7 +262,7 @@ Implemented in PR #88 using the existing native blog_posts SEO columns and edito
 - **Phase 1A — shared technical foundation:** site metadata/base URL validation, canonical/robots conventions, reusable metadata helpers, sitemap/robots, structured-data validation utilities, and tests.
 - **Phase 1B — product SEO:** audit and complete merchandise detail route; harden book/download metadata and schemas; improve collection/category metadata; verify product editor controls and image/price/availability correctness.
 - **Phase 1C — blog SEO:** article-specific metadata, canonical and social image controls, Article schema, published sitemap entries, and editor search/social preview.
-- **Phase 1D — SEO quality dashboard:** deterministic checks for missing/duplicate titles, descriptions, images/alt text, canonical/indexability issues, schema completeness, broken internal links, and thin metadata. Scores must expose checks and must not claim to predict rankings.
+- **Phase 1D — SEO quality dashboard:** the first read-only diagnostic release is implemented in PR #90. Current checks cover missing custom titles/descriptions, duplicate and overlong metadata, missing social images, and short source descriptions. Future iterations may add alt-text, canonical/indexability, schema, and internal-link checks. The dashboard has no ranking score and makes no ranking predictions.
 - **Later research assistant:** keyword/intent research, source-backed briefs, AI-search readiness and editorial assistance remain separate from the technical SEO foundation.
 
 ### Acceptance gates
