@@ -638,3 +638,17 @@ When verified architecture, decisions, project identifiers, operational procedur
 - PR #88: https://github.com/beteh2121-prog/hageez/pull/88 — Upgrade product and blog SEO foundation. It adds safer shared metadata helpers, product/book/download Open Graph and Twitter metadata, article-specific blog metadata and BlogPosting schema, canonical/social image controls in the blog editor, improved product schema, category/collection metadata, and dynamic sitemap/robots routes with focused tests.
 - The implementation uses existing Supabase fields and does not add a database migration or change production content. It excludes unpublished books and articles from public indexation and avoids publishing unsupported stock/review facts in structured data.
 - PR #88 CI, merge, Cloudflare deployment, and live metadata/sitemap smoke tests are pending. Do not claim production SEO is complete until these gates pass.
+
+
+## 28. Professional product and blog SEO — PR #88 merged and deployed — 2026-12-28
+
+This section supersedes the interim implementation statuses recorded in Sections 25–27, which are historical snapshots from before PR #88 was merged and deployed.
+
+- PR #88: https://github.com/beteh2121-prog/hageez/pull/88 — merged at `ce73a448ac518ab91fdeb3ec503ecac4cec7f48a`.
+- Final PR CI passed all five jobs: lint/TypeScript, Blog CMS RLS, isolated B2 diagnostic Worker build, 140 unit tests across 23 files, and production/Cloudflare Worker build verification.
+- Cloudflare production deployment run #156 completed successfully. The published blog article route and static/plain/article/sidebar diagnostic modes returned HTTP 200; middleware and Worker health checks passed.
+- The implementation delivers shared metadata-base/canonical/image validation; merchandise, book, and download metadata and social previews; accurate Product/Book/DigitalDocument structured data; article-specific blog metadata and BlogPosting schema; canonical/social-image controls in the native Blog editor; collection/category metadata; and sitemap/robots routes.
+- No database migration, production content write, secret change, or paid provider integration was required. Existing checkout, affiliate, blog rendering, and preview workflows were not intentionally changed.
+- Direct external retrieval of Worker `sitemap.xml` and `robots.txt` was not available during this verification. The deployment workflow did verify the published article route and diagnostics. Add explicit sitemap/robots deployment smoke assertions in a follow-up.
+- **Technical product/blog SEO phases 1A–1C are complete.** Phase 1D is the next priority: authenticated SEO health dashboard, missing/duplicate metadata checks, and editor-approved suggestions. The audit found custom SEO fields empty on all 13 merchandise, 2 downloads, and 2 KDP book records; one of 2 published blog posts has a custom SEO title/description, both have social images, and neither has a canonical override. The technical layer provides safe fallbacks, but genuinely unique editorial copy remains to be written and approved.
+- The separate research-assistant foundation is not implemented. Keep the core SEO system free of paid SERP/AI API dependencies.

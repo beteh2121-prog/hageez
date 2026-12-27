@@ -200,29 +200,28 @@ Only after authorization and integration review, connect Search Console and trac
 - Update project documentation with actual status, evidence, and limitations.
 - Do not merge or deploy a phase based only on a successful local build.
 
-## 8. Implementation order after the Phase 0 audit
+## 8. Implementation order and current phase status
 
-The read-only audit is complete. See [Phase 0 Architecture Audit](seo-ai-search-phase-0-audit.md).
+The read-only Phase 0 audit is complete. The first technical SEO release was implemented in PR #88 and merged/deployed on 2026-12-28.
 
-**First implementation priority — Phase 1A: existing-CMS technical SEO.** Connect the SEO fields already stored on blog posts to the public article metadata, then add canonical/social-image controls, article structured data, sitemap/robots behavior, and metadata tests. This closes the existing technical SEO gap without creating a second CMS.
+**Phase 1A — shared technical SEO foundation: complete.** Shared production metadata base, canonical URL conventions, URL/image validation, sitemap and robots routes, metadata helpers, and unit coverage are deployed.
 
-**Second priority — Phase 1B: research-assistant foundation.** Add a small authenticated workspace for topic/keyword input, research job state, editor-provided sources, and content briefs. Reuse current Supabase auth/RLS patterns.
+**Phase 1B — product SEO: complete (technical layer).** Fourthwall merchandise, KDP books, digital downloads/eBooks, and public collection/category pages now have route-specific metadata, canonical behavior, social previews, and appropriate structured data. Existing product SEO fields and forms were reused; no database migration was needed.
 
-Do not add database columns or external providers until the exact need is established. The MVP should remain useful without paid SERP metrics or paid AI APIs.
+**Phase 1C — blog SEO: complete (technical layer).** Public articles now use article-specific metadata and canonical URLs, BlogPosting structured data, independent canonical/social-image editor controls, and a live search preview. Published-only sitemap behavior and diagnostic-route isolation are preserved.
 
-## 9. Status log
+**Phase 1D — SEO quality dashboard and editorial completion: next.** The live aggregate audit found that custom SEO metadata is still empty on all 13 merchandise, 2 download, and 2 KDP book records. Of 2 published blog posts, one has SEO title/description, both have social images, and neither has a canonical override. The technical fallback layer is live, but the editorial metadata still needs to be written and reviewed. Build deterministic diagnostics and suggested drafts; never auto-overwrite or auto-publish editorial metadata.
 
-| Phase | Status | Evidence |
-|---|---|---|
-| Product blueprint | Documented | `docs/seo-ai-search-blogging-assistant-blueprint.md` |
-| Implementation roadmap | Documented | This file |
-| Phase 0 audit | Complete | [Read-only architecture audit](seo-ai-search-phase-0-audit.md), 2026-12-28 |
-| Phase 1A technical SEO | Not started | Recommended first implementation; no code changes yet |
-| Phase 1B research foundation | Not started | No feature implementation is claimed |
-| Phases 2–7 | Not started | No feature implementation is claimed |
+**Later research-assistant foundation:** authenticated topic/keyword research, editor-provided sources, and traceable content briefs remain a separate phase. Keep the core SEO system independent of paid SERP or AI APIs.
 
-Update this table only when work and verification have actually occurred.
+### Verification evidence
 
+- Implementation PR #88: https://github.com/beteh2121-prog/hageez/pull/88
+- Merge commit: ce73a448ac518ab91fdeb3ec503ecac4cec7f48a
+- Final PR CI: all five jobs passed, including 140 unit tests across 23 files.
+- Cloudflare deployment run #156 succeeded; the published blog route and its static/plain/article/sidebar diagnostics returned HTTP 200.
+- Direct external retrieval of Worker sitemap.xml and robots.txt was unavailable during this verification. Add explicit deployment smoke checks for those endpoints before claiming their live HTTP behavior independently verified.
+- No production database migration or content update was made.
 
 ## 10. Expanded scope — professional product SEO and blog SEO
 
@@ -238,11 +237,11 @@ Cover every product family:
 
 The current type definitions already include SEO fields for merchandise, downloads, and KDP books: SEO title, description, keywords, Open Graph image, and focus keyword. Merchandise and downloads also include Google product category. Existing helpers include buildMerchSeo, buildDownloadSeo, and buildBookSeo; structured-data helpers include Product, DigitalDocument, and Book schemas. Individual book and download routes already call their metadata/schema helpers. This is an extension and quality-hardening task, not a greenfield SEO system.
 
-The merchandise detail route and its metadata/schema wiring still require a precise route-path audit before implementation. Merchandise canonical URLs are currently derived through the Fourthwall currency-aware productPath helper; ensure the canonical is stable and does not create duplicate indexable URLs for currency variants.
+The follow-up audit identified the currency-aware merchandise detail route and PR #88 now applies stable default-currency canonical URLs, complete social metadata, and accurate Product structured data. The audit evidence and route details are recorded in [the product SEO architecture audit](product-seo-architecture-audit.md).
 
 ### Blog SEO scope
 
-Use the existing native blog_posts SEO columns and editor. Complete article-specific public metadata, canonical handling, social image controls, Article/BlogPosting structured data, and published/indexable sitemap behavior. Keep draft/preview access private and never expose drafts in public metadata or sitemap output.
+Implemented in PR #88 using the existing native blog_posts SEO columns and editor: article-specific public metadata, canonical handling, independent social image controls, BlogPosting structured data, and published-only sitemap behavior. Drafts remain excluded from public metadata and sitemap output.
 
 ### Professional SEO requirements
 
