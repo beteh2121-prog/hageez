@@ -99,7 +99,6 @@ export async function generateMetadata({ params }: { params: PageParams }): Prom
     return {
       title: seo.title,
       description: seo.description,
-      keywords: seo.keywords.length ? seo.keywords : undefined,
       alternates: { canonical },
       openGraph: {
         type: 'website',
