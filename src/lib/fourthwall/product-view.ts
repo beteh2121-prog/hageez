@@ -89,7 +89,7 @@ export function buildProductView(product: FourthwallStorefrontProduct): ProductV
   if (sizeValues.size > 0) options.push({ key: 'size', name: 'Size', values: [...sizeValues.values()] });
 
   const labelOf = (variant: (typeof rawVariants)[number]): string =>
-    variant.attributes?.description || variant.name;
+    variant.attributes?.description || variant.name || 'Standard';
 
   // Unexpected attribute shape: fall back to one plain "Option" group so the
   // product can still be bought.
