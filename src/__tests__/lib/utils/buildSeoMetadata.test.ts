@@ -3,6 +3,7 @@ import type { Download, KdpBook, Merch } from '@/types';
 import {
   absoluteSeoImage,
   buildBookSeo,
+  buildCollectionSeo,
   buildDownloadSeo,
   buildMerchSeo,
   cleanSeoText,
@@ -90,5 +91,29 @@ describe('shared SEO metadata helpers', () => {
     expect(seo.ogImage).toBe('https://cdn.example/book.jpg');
     expect(seo.keywords).toEqual(['saints', 'Orthodox Books']);
     expect(seo.canonicalUrl).toBe('https://store.example/books/B012345678');
+  });
+});
+
+
+describe('collection page SEO', () => {
+  it('provides stable canonical, Open Graph, and Twitter metadata', () => {
+    const seo = buildCollectionSeo(
+      'Orthodox Books',
+      'Explore Ethiopian Orthodox books.',
+      '/books',
+      'https://store.example',
+    );
+
+    expect(seo).toMatchObject({
+      title: 'Orthodox Books',
+      description: 'Explore Ethiopian Orthodox books.',
+      alternates: { canonical: 'https://store.example/books' },
+      openGraph: {
+        type: 'website',
+        siteName: 'Ethiopian Orthodox Heritage',
+        url: 'https://store.example/books',
+      },
+      twitter: { card: 'summary_large_image' },
+    });
   });
 });
