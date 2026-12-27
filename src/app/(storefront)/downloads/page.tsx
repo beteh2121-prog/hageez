@@ -1,13 +1,11 @@
 import type { Metadata } from 'next';
+import { buildCollectionSeo } from '@/lib/utils/buildSeoMetadata';
 import SectionPage from '@/components/shared/SectionPage';
 import { isPlainDownload } from '@/lib/catalog';
 import { getCatalog } from '@/lib/supabase/catalog';
 
 export const revalidate = 1800;
-export const metadata: Metadata = {
-  title: 'Downloads',
-  description: 'Free and paid digital resources — prayers, guides, liturgical texts.',
-};
+export const metadata: Metadata = buildCollectionSeo('Free Resources & Downloads', 'Prayers, liturgical guides, calendars, and study materials in digital formats.', '/downloads');
 
 export default async function DownloadsPage() {
   const data = await getCatalog();
