@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildProductJsonLd, type ProductView } from '@/lib/fourthwall/product-view';
+import { buildProductJsonLd, buildProductView, type ProductView } from '@/lib/fourthwall/product-view';
+import type { FourthwallStorefrontProduct } from '@/lib/fourthwall/client';
 
 const baseView: ProductView = {
   id: 'fw-product-1',
@@ -39,6 +40,26 @@ describe('Fourthwall Product JSON-LD', () => {
         availability: 'https://schema.org/InStock',
       },
     });
+  });
+
+  it('falls back safely when the Fourthwall API returns incomplete image or variant data', () => {
+    const malformed = {
+      id: 'fw-product-2',
+      slug: 'incomplete-product',
+      name: 'Incomplete Product',
+      images: null,
+      variants: [
+        { id: 'broken', name: 'Broken', unitPrice: null },
+        { id: 'valid', name: 'Standard', unitPrice: { value: 19.99, currency: 'USD' }, images: null },
+      ],
+    } as unknown as FourthwallStorefrontProduct;
+
+    const view = buildProductView(malformed);
+
+    expect(view.name).toBe('Incomplete Product');
+    expect(view.images).toEqual([]);
+    expect(view.variants).toHaveLength(1);
+    expect(view.variants[0]?.id).toBe('valid');
   });
 
   it('omits invalid empty aggregate offers when a product has no variants', () => {
