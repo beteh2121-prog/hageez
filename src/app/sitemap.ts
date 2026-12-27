@@ -3,7 +3,7 @@ import { CORE_SECTION_SLUGS, getCatalog } from '@/lib/supabase/catalog';
 import { getNativeBlogPosts } from '@/lib/blog/native';
 import { buildBlogSeo } from '@/lib/blog/seo';
 import { createStaticClient } from '@/lib/supabase/static';
-import { publicCategories } from '@/lib/categories';
+import { descendantIds, publicCategories } from '@/lib/categories';
 import { productPath } from '@/lib/fourthwall/routes';
 import { normalizeSiteUrl } from '@/lib/utils/buildSeoMetadata';
 
@@ -20,9 +20,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]);
 
   const entries = new Map<string, MetadataRoute.Sitemap[number]>();
-  const add = (path: string, priority: number, changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency'] = 'monthly') => {
-    const url = new URL(path, siteUrl).toString();
+  const addUrl = (url: string, priority: number, changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency'] = 'monthly') => {
     entries.set(url, { url, priority, changeFrequency });
+  };
+  const add = (path: string, priority: number, changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency'] = 'monthly') => {
+    addUrl(new URL(path, siteUrl).toString(), priority, changeFrequency);
   };
 
   add('/', 1, 'weekly');
@@ -53,14 +55,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const post of posts) {
     const seo = buildBlogSeo(post, siteUrl);
     if (new URL(seo.canonicalUrl).origin === siteUrl) {
-      add(`/blog/${encodeURIComponent(post.slug)}`, 0.7, 'weekly');
+      addUrl(seo.canonicalUrl, 0.7, 'weekly');
     }
   }
 
   for (const category of publicCategories(catalog.categories)) {
-    if (!(CORE_SECTION_SLUGS as readonly string[]).includes(category.slug)) {
-      add(`/c/${encodeURIComponent(category.slug)}`, 0.6, 'weekly');
-    }
+    if ((CORE_SECTION_SLUGS as readonly string[]).includes(category.slug)) continue;
+    const categoryIds = descendantIds(catalog.categories, category.id);
+    const hasPublicItems = catalog.items.some((item) => item.category_id && categoryIds.has(item.category_id));
+    if (hasPublicItems) add(`/c/${encodeURIComponent(category.slug)}`, 0.6, 'weekly');
   }
 
   return [...entries.values()];
