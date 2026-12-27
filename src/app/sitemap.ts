@@ -11,13 +11,13 @@ export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = normalizeSiteUrl();
-  const supabase = createStaticClient();
 
   const catalogPromise: Promise<CatalogData> = getCatalog().catch(
     (): CatalogData => ({ categories: [], items: [] }),
   );
   const booksPromise: Promise<{ asin: string }[]> = (async () => {
     try {
+      const supabase = createStaticClient();
       const { data, error } = await supabase
         .from('kdp_books')
         .select('asin')
