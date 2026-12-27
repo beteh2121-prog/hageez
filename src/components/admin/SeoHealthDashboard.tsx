@@ -324,7 +324,7 @@ export default function SeoHealthDashboard() {
         <div className="rounded-brand border border-charcoal/10 bg-white p-10 text-center text-sm text-charcoal/55">Loading public SEO metadata…</div>
       ) : errorMessage ? (
         <div role="alert" className="rounded-brand border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-          Unable to load the full SEO audit: {errorMessage}. Check the admin role's read permissions and refresh.
+          Unable to load the full SEO audit: {errorMessage}. Check the admin role&apos;s read permissions and refresh.
         </div>
       ) : filteredItems.length === 0 ? (
         <div className="rounded-brand border border-charcoal/10 bg-white p-10 text-center">
