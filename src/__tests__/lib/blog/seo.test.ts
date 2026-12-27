@@ -51,3 +51,14 @@ describe('native blog SEO', () => {
     expect(schema).not.toHaveProperty('aggregateRating');
   });
 });
+
+
+  it('removes tracking query strings and fragments from canonical URLs', () => {
+    const customPost = {
+      ...post,
+      canonicalUrl: 'https://publisher.example/original-article?utm_source=social#section',
+    } as BlogPost;
+    expect(buildBlogSeo(customPost, 'https://store.example').canonicalUrl).toBe(
+      'https://publisher.example/original-article',
+    );
+  });
