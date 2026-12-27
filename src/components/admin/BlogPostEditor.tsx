@@ -99,7 +99,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
         setSlug(post.slug);
         setExcerpt(post.excerpt ?? '');
         setFeaturedImageUrl(post.featured_image_url ?? '');
-        setSocialImageUrl(post.social_image_url ?? post.featured_image_url ?? '');
+        setSocialImageUrl(post.social_image_url && post.social_image_url !== post.featured_image_url ? post.social_image_url : '');
         setCanonicalUrl(post.canonical_url ?? '');
         setFeaturedImageAlt(post.featured_image_alt ?? post.title);
         setFeaturedImageCaption(post.featured_image_caption ?? '');
