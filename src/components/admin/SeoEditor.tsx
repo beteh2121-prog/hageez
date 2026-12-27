@@ -103,7 +103,7 @@ export default function SeoEditor<T extends FieldValues & SeoEditableFields>({
             {(seoTitle || seoDescription) && (
               <div className="mt-2 rounded border border-gray-200 bg-white p-3">
                 <p className="truncate text-sm text-blue-700">{seoTitle || 'Page title'}</p>
-                <p className="text-xs text-green-700">yourdomain.com</p>
+                <p className="text-xs text-green-700">{previewHost}</p>
                 <p className="mt-1 text-xs text-charcoal/60">{seoDescription}</p>
               </div>
             )}
