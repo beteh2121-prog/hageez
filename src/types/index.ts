@@ -203,6 +203,7 @@ export interface BlogPost {
   coverImageAlt: string | null;
   coverImageCaption: string | null;
   publishedAt: string;
+  updatedAt?: string | null;
   tags: string[];
   featured: boolean;
   categories: { _id: string; title: string; slug: string }[];
