@@ -1,6 +1,6 @@
 # HaGeez Website — Project Master & Handover Guide
 
-**Last updated:** 2026-12-26  
+**Last updated:** 2026-12-28  
 **Repository:** https://github.com/beteh2121-prog/hageez  
 **Default branch:** `main`
 
@@ -599,6 +599,20 @@ This section supersedes earlier status statements in Sections 2, 12, 15, 16, and
 
 Before every HaGeez development task, the AI assistant must follow the repository's [AI Working Protocol](docs/AI_ASSISTANT_WORKING_PROTOCOL.md). This applies across conversations and tools; do not rely on chat history or assumed memory as the source of truth.
 
-For the SEO and AI-search Blogging Assistant, use the [SEO & AI-Search Implementation Roadmap](docs/seo-ai-search-implementation-roadmap.md) together with the existing [Product and Technical Blueprint](docs/seo-ai-search-blogging-assistant-blueprint.md). These documents describe planned work; they do not prove that any proposed feature has been implemented.
+For the SEO and AI-search Blogging Assistant, use the [SEO & AI-Search Implementation Roadmap](docs/seo-ai-search-implementation-roadmap.md), the [Phase 0 Architecture Audit](docs/seo-ai-search-phase-0-audit.md), and the existing [Product and Technical Blueprint](docs/seo-ai-search-blogging-assistant-blueprint.md). These documents describe planned work; they do not prove that any proposed feature has been implemented.
 
 When verified architecture, decisions, project identifiers, operational procedures, or phase status change, update this master guide and the relevant detailed document in the same task. Keep dates and verification evidence current. Never overwrite newer facts with older handover notes.
+
+
+## 25. SEO & AI-Search Assistant — Phase 0 audit completed — 2026-12-28
+
+- The read-only architecture audit is complete. Full findings and evidence are recorded in [docs/seo-ai-search-phase-0-audit.md](docs/seo-ai-search-phase-0-audit.md).
+- Verified current `main` commit at audit time: `a3d6862a4d79cba49131c25c8cb09fc273c7a5d4`. Current stack: Next.js 14.2.35, Supabase/Postgres 17.6, and Cloudflare Workers/OpenNext.
+- The native CMS is live in the authoritative Supabase project `ppyvxclxdyyvtrmeklqq`. Live introspection confirmed blog editorial tables, RLS enabled, and five applied migrations through `20261226133118_blog_featured_image_metadata`. The older statement in `docs/native-blog-cms.md` that the initial schema was still unapplied is superseded; that file is being corrected in the SEO documentation PR.
+- Aggregate-only live post summary: 2 published posts, no drafts or scheduled posts; one post has SEO title and description, none has a canonical URL, and both have a social image URL.
+- The blog editor currently exposes SEO title and description only. The public article route still exports generic static metadata rather than article-specific `generateMetadata()`. Existing database fields for canonical URL and social image are not fully editable/used in public metadata. The generic SEO editor component is not wired into the blog editor.
+- Main CI run #530 (ID `52168725398`) passed all five jobs. Cloudflare deployment run #154 (ID `52168725282`) succeeded; its workflow's published article smoke test requires HTTP 200 and passed. This does not prove metadata correctness or authenticated visual acceptance.
+- Supabase advisor review found two existing critical SECURITY DEFINER view findings (`public.affiliate_stats`, `public.featured_content`) outside the blog scope, plus warnings involving the blog `is_blog_editor()` helper and multiple permissive read policies. No security changes were made; handle those findings in a separate review.
+- No source code, live database object, RLS policy, secret, or Cloudflare setting was changed during Phase 0.
+- **Phase 0 is complete.** The recommended first implementation is Phase 1A: connect existing CMS fields to article-specific metadata, add canonical/social-image controls, structured data, sitemap/robots behavior, and tests. Phase 1B is the authenticated research-assistant foundation. See the roadmap for acceptance criteria.
+- The SEO/AI assistant itself is not implemented yet. No SERP/AI provider has been selected or connected.
