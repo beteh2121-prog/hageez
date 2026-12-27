@@ -97,13 +97,12 @@ export async function fetchAllFourthwallProducts(
   while (hasNextPage) {
     const currencyParam = options.currency ? `&currency=${encodeURIComponent(options.currency)}` : '';
     const url = `${STOREFRONT_API_BASE}/collections/all/products?storefront_token=${token}&page=${page}&size=50${currencyParam}`;
-    const response = await fetch(
-      url,
-      options.revalidate
+    const response = await fetch(url, {
+      ...(options.revalidate
         ? { next: { revalidate: options.revalidate, tags: ['fw-products'] } }
-        : { cache: 'no-store' },
+        : { cache: 'no-store' as const }),
       signal: AbortSignal.timeout(8_000),
-    );
+    });
 
     if (!response.ok) {
       throw new FourthwallApiError(
