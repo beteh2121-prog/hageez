@@ -92,13 +92,13 @@ function SeoAuditCard({ item }: { item: SeoAuditItem }) {
             <div className="mt-2 rounded border border-gold/20 bg-white p-2">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-charcoal/45">Suggested draft</p>
               <p className="mt-1 text-sm text-charcoal">{item.suggestedTitle}</p>
-            <button
-              type="button"
-              onClick={() => copy(item.suggestedTitle, 'Suggested title')}
-              className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-brown hover:text-gold"
-            >
-              <Copy className="h-3.5 w-3.5" /> Copy suggestion
-            </button>
+              <button
+                type="button"
+                onClick={() => copy(item.suggestedTitle, 'Suggested title')}
+                className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-brown hover:text-gold"
+              >
+                <Copy className="h-3.5 w-3.5" /> Copy suggestion
+              </button>
             </div>
           )}
         </section>
@@ -113,7 +113,6 @@ function SeoAuditCard({ item }: { item: SeoAuditItem }) {
             <div className="mt-2 rounded border border-gold/20 bg-white p-2">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-charcoal/45">Suggested draft</p>
               <p className="mt-1 text-sm leading-relaxed text-charcoal">{item.suggestedDescription}</p>
-            <>
               {item.descriptionSuggestionIsGeneric && (
                 <p className="mt-2 text-[11px] leading-relaxed text-amber-800">
                   Generic draft only: add accurate, product-specific details before using it.
@@ -126,7 +125,7 @@ function SeoAuditCard({ item }: { item: SeoAuditItem }) {
               >
                 <Copy className="h-3.5 w-3.5" /> Copy suggestion
               </button>
-            </>
+            </div>
           )}
         </section>
       </div>
@@ -136,7 +135,9 @@ function SeoAuditCard({ item }: { item: SeoAuditItem }) {
           <ImageIcon className="h-3.5 w-3.5" />
           Social image: {item.socialImageStatus}
         </p>
-        {item.canonicalUrl && <p className="max-w-full break-all text-xs text-charcoal/45">Canonical override: {item.canonicalUrl}</p>}
+        {item.canonicalUrl && (
+          <p className="max-w-full break-all text-xs text-charcoal/45">Canonical override: {item.canonicalUrl}</p>
+        )}
         <div className="flex flex-wrap items-center gap-3 text-xs font-medium">
           <Link href={item.publicPath} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-charcoal/60 hover:text-brown">
             View page <ArrowUpRight className="h-3.5 w-3.5" />
