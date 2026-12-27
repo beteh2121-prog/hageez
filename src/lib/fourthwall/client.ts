@@ -131,7 +131,11 @@ export async function fetchFourthwallProductBySlug(
       { next: { revalidate: 300, tags: [`product-${slug}`, 'fw-products'] }, signal: AbortSignal.timeout(5_000) }
     );
     if (!response.ok) return null;
-    return (await response.json()) as FourthwallStorefrontProduct;
+    const payload: unknown = await response.json();
+    if (!payload || typeof payload !== 'object') return null;
+    const candidate = payload as Partial<FourthwallStorefrontProduct>;
+    if (typeof candidate.id !== 'string' || typeof candidate.slug !== 'string') return null;
+    return candidate as FourthwallStorefrontProduct;
   } catch {
     return null;
   }
@@ -161,7 +165,7 @@ export async function findFourthwallProduct(params: {
 /** Lowest variant price in cents; bundles (no variants) use their own price. */
 export function lowestPriceCents(product: FourthwallStorefrontProduct): number {
   const variantPrices = (Array.isArray(product.variants) ? product.variants : [])
-    .filter((variant) => typeof variant.unitPrice?.value === 'number' && Number.isFinite(variant.unitPrice.value))
+    .filter((variant) => Boolean(variant && typeof variant.unitPrice?.value === 'number' && Number.isFinite(variant.unitPrice.value)))
     .map((variant) => variant.unitPrice.value);
   if (variantPrices.length > 0) {
     return Math.round(Math.min(...variantPrices) * 100);
