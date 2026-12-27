@@ -27,6 +27,7 @@ describe('shared SEO metadata helpers', () => {
     expect(absoluteSeoImage('/private/storage/image.jpg')).toBe('');
     expect(absoluteSeoImage('javascript:alert(1)')).toBe('');
     expect(absoluteSeoImage('https://user:pass@cdn.example/image.jpg')).toBe('');
+    expect(absoluteSeoImage('http://localhost:3000/image.jpg')).toBe('');
   });
 
   it('uses a non-empty fallback when custom merchandise SEO fields are blank', () => {
