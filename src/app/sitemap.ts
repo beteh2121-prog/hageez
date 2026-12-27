@@ -7,6 +7,8 @@ import { publicCategories } from '@/lib/categories';
 import { productPath } from '@/lib/fourthwall/routes';
 import { normalizeSiteUrl } from '@/lib/utils/buildSeoMetadata';
 
+export const revalidate = 3600;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = normalizeSiteUrl();
   const supabase = createStaticClient();
