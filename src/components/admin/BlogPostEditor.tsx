@@ -501,7 +501,7 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
             <div className="mt-4 rounded-brand border border-gold/15 bg-cream-dark/40 p-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-charcoal/50">Search result preview</p>
               <p className="mt-2 line-clamp-2 text-sm font-medium text-blue-800">{seoTitle.trim() || title || 'Article title'}</p>
-              <p className="mt-1 truncate text-xs text-green-800">/blog/{slugify(slug) || 'your-article'}</p>
+              <p className="mt-1 truncate text-xs text-green-800">{canonicalUrl.trim() || `/blog/${slugify(slug) || 'your-article'}`}</p>
               <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-charcoal/65">{seoDescription.trim() || excerpt || 'Your article summary will appear here.'}</p>
               <p className="mt-3 text-xs text-charcoal/45">Social image: {socialImageUrl.trim() ? 'Custom social image selected' : featuredImageUrl ? 'Featured image fallback' : 'No image selected'}</p>
             </div>
