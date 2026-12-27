@@ -12,7 +12,7 @@ import type { Merch, KdpBook } from '@/types';
 export const revalidate = 300;
 
 export const metadata: Metadata = buildCollectionSeo(
-  'Ethiopian Orthodox Heritage | Books, Resources & Gifts',
+  'Books, Resources & Orthodox Gifts',
   'Explore Ethiopian Orthodox books, eBooks, prayers, liturgical resources, heritage articles, and faith-inspired merchandise.',
   '/',
 );
