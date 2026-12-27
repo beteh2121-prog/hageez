@@ -40,7 +40,7 @@ File: src/lib/utils/buildSchemaOrg.ts
 - Digital downloads use Schema.org DigitalDocument with name, description, encoding format, and offer.
 - These schemas need validation against actual visible content and source data. Do not emit unsupported review/rating data or infer inventory values.
 
-## 4. Verified route usage
+## 4. Initial route baseline before PR #88
 
 - src/app/(storefront)/books/[asin]/page.tsx has generateMetadata(), canonical metadata, Open Graph image, and buildBookSchema().
 - src/app/(storefront)/downloads/[slug]/page.tsx has generateMetadata(), canonical metadata, and buildDigitalDocumentSchema().
@@ -49,20 +49,22 @@ File: src/lib/utils/buildSchemaOrg.ts
 - src/lib/fourthwall/routes.ts constructs merchandise links as /{CURRENCY}/product/{slug}. The exact route file serving this path and its metadata/schema wiring must be located and inspected before changing merchandise SEO.
 - The homepage currently relies on root layout defaults and does not have a page-specific metadata export in the inspected source.
 
-## 5. Blog gap confirmed alongside product audit
+## 5. Initial blog SEO gap — resolved by PR #88
 
 - src/app/(storefront)/blog/[slug]/page.tsx exports generic static metadata (Blog | Ethiopian Orthodox Heritage) rather than article-specific generateMetadata().
 - src/lib/blog/native.ts maps stored SEO title, description, canonical URL, and social image into the BlogPost model.
 - src/components/admin/BlogPostEditor.tsx currently exposes SEO title and description. The save payload ties social_image_url to the featured image, and the canonical URL is not exposed in the inspected editor.
 - Existing blog metadata fields should be connected safely to public output without disturbing draft/preview/published parity.
 
-## 6. Required next audit before code
+## 6. Audit closure — implementation prerequisites completed
 
-1. Locate the exact currency-aware merchandise detail route and trace its data loading, metadata, schema, canonical URL, and currency behavior.
-2. Inspect the production Supabase columns and constraints for merch, downloads, kdp_books, and blog_posts; do not infer database state solely from TypeScript.
-3. Locate the actual admin editors/forms for merchandise, downloads/eBooks, and KDP books; verify which SEO fields are editable, saved, validated, and previewed.
-4. Inspect current sitemap/robots files and root metadata configuration.
-5. Add tests around existing helpers before changing their behavior.
+1. **Completed:** located and traced the currency-aware merchandise detail route, its data loading, metadata, schema, canonical URL, and currency behavior.
+2. **Completed:** confirmed the production SEO columns and aggregate coverage for merch, downloads, kdp_books, and blog_posts.
+3. **Completed:** verified the existing MerchForm, DownloadForm, and BookForm SEO editor integration and the native Blog editor persistence path.
+4. **Completed:** confirmed that sitemap/robots routes were absent from the baseline; PR #88 added both and configured the shared metadata base.
+5. **Completed:** added unit tests for existing metadata helpers, structured data, canonical URL handling, and social-image validation.
+
+No further prerequisite architecture audit is required before the next planned phase. The next work is an SEO health dashboard and editorial metadata completion, not another schema or CMS implementation.
 
 ## 7. Professional target
 
