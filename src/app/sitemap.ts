@@ -1,0 +1,59 @@
+import type { MetadataRoute } from 'next';
+import { CORE_SECTION_SLUGS, getCatalog } from '@/lib/supabase/catalog';
+import { getNativeBlogPosts } from '@/lib/blog/native';
+import { buildBlogSeo } from '@/lib/blog/seo';
+import { createStaticClient } from '@/lib/supabase/static';
+import { publicCategories } from '@/lib/categories';
+import { productPath } from '@/lib/fourthwall/routes';
+import { normalizeSiteUrl } from '@/lib/utils/buildSeoMetadata';
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const siteUrl = normalizeSiteUrl();
+  const supabase = createStaticClient();
+
+  const [catalog, booksResult, posts] = await Promise.all([
+    getCatalog().catch(() => ({ categories: [], items: [] })),
+    supabase.from('kdp_books').select('asin').eq('is_published', true),
+    getNativeBlogPosts().catch(() => []),
+  ]);
+
+  const entries = new Map<string, MetadataRoute.Sitemap[number]>();
+  const add = (path: string, priority: number, changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency'] = 'monthly') => {
+    const url = new URL(path, siteUrl).toString();
+    entries.set(url, { url, priority, changeFrequency });
+  };
+
+  add('/', 1, 'weekly');
+  add('/shop', 0.8, 'weekly');
+  add('/ebooks', 0.8, 'weekly');
+  add('/downloads', 0.8, 'weekly');
+  add('/books', 0.8, 'weekly');
+  add('/blog', 0.8, 'daily');
+
+  for (const item of catalog.items) {
+    if (item.kind === 'merch') {
+      add(productPath(item.merch.slug), 0.7, 'weekly');
+    } else {
+      add(`/downloads/${encodeURIComponent(item.download.slug)}`, 0.7, 'monthly');
+    }
+  }
+
+  for (const book of booksResult.data ?? []) {
+    add(`/books/${encodeURIComponent(book.asin)}`, 0.7, 'monthly');
+  }
+
+  for (const post of posts) {
+    const seo = buildBlogSeo(post, siteUrl);
+    if (new URL(seo.canonicalUrl).origin === siteUrl) {
+      add(`/blog/${encodeURIComponent(post.slug)}`, 0.7, 'weekly');
+    }
+  }
+
+  for (const category of publicCategories(catalog.categories)) {
+    if (!(CORE_SECTION_SLUGS as readonly string[]).includes(category.slug)) {
+      add(`/c/${encodeURIComponent(category.slug)}`, 0.6, 'weekly');
+    }
+  }
+
+  return [...entries.values()];
+}
