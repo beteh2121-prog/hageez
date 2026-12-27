@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { ExternalLink } from 'lucide-react';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { createStaticClient } from '@/lib/supabase/static';
-import { buildMerchSeo } from '@/lib/utils/buildSeoMetadata';
+import { absoluteSeoImage, buildMerchSeo, cleanSeoText, normalizeSiteUrl } from '@/lib/utils/buildSeoMetadata';
+import { buildProductSchema } from '@/lib/utils/buildSchemaOrg';
 import { formatPrice } from '@/lib/utils/formatPrice';
 import {
   fetchFourthwallProductBySlug,
@@ -31,7 +32,7 @@ export function generateStaticParams() {
   return [];
 }
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
+const SITE_URL = normalizeSiteUrl();
 const SITE_NAME = 'Ethiopian Orthodox Heritage';
 
 interface PageParams {
@@ -62,7 +63,7 @@ const loadProduct = cache(async (handle: string, currency: string) => {
 
   const [fwBySlug, merchBySlug] = await Promise.all([
     fetchFourthwallProductBySlug(handle, currency),
-    supabase.from('merch').select('*').eq('slug', handle).maybeSingle(),
+    supabase.from('merch').select('*').eq('slug', handle).eq('status', 'active').maybeSingle(),
   ]);
 
   let fw: FourthwallStorefrontProduct | null = fwBySlug;
@@ -75,7 +76,7 @@ const loadProduct = cache(async (handle: string, currency: string) => {
   }
 
   if (fw && !merch) {
-    const byId = await supabase.from('merch').select('*').eq('fourthwall_id', fw.id).maybeSingle();
+    const byId = await supabase.from('merch').select('*').eq('fourthwall_id', fw.id).eq('status', 'active').maybeSingle();
     merch = (byId.data as Merch | null) ?? null;
   }
 
@@ -84,28 +85,59 @@ const loadProduct = cache(async (handle: string, currency: string) => {
 
 export async function generateMetadata({ params }: { params: PageParams }): Promise<Metadata> {
   const { fw, merch } = await loadProduct(params.handle, normalizeStoreCurrency(params.currency));
-  if (!fw && !merch) return { title: 'Product not found' };
+  if (!fw && !merch) return { title: 'Product not found', robots: { index: false, follow: false } };
 
   const handle = fw?.slug ?? params.handle;
   const canonical = `${SITE_URL}${productPath(handle)}`;
 
   if (merch) {
-    const seo = buildMerchSeo(merch, SITE_URL);
-    const ogImage = seo.ogImage || fw?.images?.[0]?.url;
+    const seo = buildMerchSeo(merch, SITE_URL, {
+      title: fw?.name,
+      description: fw?.description || merch.description,
+    });
+    const ogImage = seo.ogImage || absoluteSeoImage(fw?.images?.[0]?.transformedUrl || fw?.images?.[0]?.url);
     return {
       title: seo.title,
       description: seo.description,
       alternates: { canonical },
-      openGraph: { images: ogImage ? [ogImage] : undefined },
+      openGraph: {
+        type: 'website',
+        siteName: SITE_NAME,
+        title: seo.title,
+        description: seo.description,
+        url: canonical,
+        images: ogImage ? [{ url: ogImage, alt: fw?.name ?? merch.title }] : undefined,
+      },
+      twitter: {
+        card: 'summary_large_image',
+        title: seo.title,
+        description: seo.description,
+        images: ogImage ? [ogImage] : undefined,
+      },
     };
   }
 
-  const image = fw?.images?.[0]?.transformedUrl || fw?.images?.[0]?.url;
+  const image = absoluteSeoImage(fw?.images?.[0]?.transformedUrl || fw?.images?.[0]?.url);
+  const title = `${cleanSeoText(fw?.name) || 'Product'} | ${SITE_NAME}`;
+  const description = cleanSeoText(fw?.description).slice(0, 160);
   return {
-    title: `${fw?.name ?? 'Product'} | ${SITE_NAME}`,
-    description: fw?.description?.replace(/<[^>]+>/g, ' ').trim().slice(0, 155),
+    title,
+    description,
     alternates: { canonical },
-    openGraph: { images: image ? [image] : undefined },
+    openGraph: {
+      type: 'website',
+      siteName: SITE_NAME,
+      title,
+      description,
+      url: canonical,
+      images: image ? [{ url: image, alt: fw?.name ?? 'Product' }] : undefined,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: image ? [image] : undefined,
+    },
   };
 }
 
@@ -176,11 +208,15 @@ export default async function ProductPage({ params }: { params: PageParams }) {
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-10">
-      {view && (
+      {view ? (
         <SchemaScript
           schema={buildProductJsonLd(view, `${SITE_URL}${productPath(view.slug)}`, plainDescription)}
         />
-      )}
+      ) : merch ? (
+        <SchemaScript
+          schema={buildProductSchema(merch, `${SITE_URL}${productPath(merch.slug)}`, plainDescription)}
+        />
+      ) : null}
 
       <nav className="mb-8 flex items-center gap-2 text-sm text-charcoal/50">
         <Link href="/" className="hover:text-gold">Home</Link>

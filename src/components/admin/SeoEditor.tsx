@@ -30,6 +30,16 @@ function counterColor(length: number, warnAt: number, maxAt: number): string {
   return 'text-green-700';
 }
 
+function getPreviewHost(): string {
+  const configuredUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  if (!configuredUrl) return 'your-site.com';
+  try {
+    return new URL(configuredUrl).host;
+  } catch {
+    return 'your-site.com';
+  }
+}
+
 export default function SeoEditor<T extends FieldValues & SeoEditableFields>({
   register,
   errors,
@@ -43,6 +53,7 @@ export default function SeoEditor<T extends FieldValues & SeoEditableFields>({
   const ogImageUrl = watch('og_image_url' as Path<T>) as string | undefined;
 
   const hasSeo = !!focusKeyword || !!seoTitle || !!seoDescription;
+  const previewHost = getPreviewHost();
   const fieldErrors = errors as FieldErrors<SeoEditableFields>;
 
   return (
@@ -61,8 +72,7 @@ export default function SeoEditor<T extends FieldValues & SeoEditableFields>({
             <label className="text-sm font-medium text-charcoal/70">Focus Keyword</label>
             <input {...register('focus_keyword' as Path<T>)} className={inputClass} />
             <p className="mt-1 text-xs text-charcoal/50">
-              The single keyword phrase you want this page to rank for in Google. Example: &quot;Ethiopian
-              Orthodox Timkat celebration book&quot;
+              The primary phrase guiding this page’s topic and editorial checks. This field alone does not improve rankings.
             </p>
             {fieldErrors.focus_keyword && (
               <p className="mt-1 text-xs text-red-600">{fieldErrors.focus_keyword.message}</p>
@@ -71,14 +81,14 @@ export default function SeoEditor<T extends FieldValues & SeoEditableFields>({
 
           <div>
             <label className="text-sm font-medium text-charcoal/70">SEO Title</label>
-            <input {...register('seo_title' as Path<T>)} className={inputClass} />
+            <input {...register('seo_title' as Path<T>)} className={inputClass} maxLength={60} />
             <p className={cn('mt-1 text-xs', counterColor(seoTitle.length, 55, 60))}>
               {seoTitle.length}/60{seoTitle.length >= 60 && ' — Over limit'}
             </p>
             {seoTitle && (
               <div className="mt-2 rounded border border-gray-200 bg-white p-3">
                 <p className="truncate text-sm text-blue-700">{seoTitle}</p>
-                <p className="text-xs text-green-700">yourdomain.com</p>
+                <p className="text-xs text-green-700">{previewHost}</p>
               </div>
             )}
             {fieldErrors.seo_title && <p className="mt-1 text-xs text-red-600">{fieldErrors.seo_title.message}</p>}
@@ -86,7 +96,7 @@ export default function SeoEditor<T extends FieldValues & SeoEditableFields>({
 
           <div>
             <label className="text-sm font-medium text-charcoal/70">Meta Description</label>
-            <textarea {...register('seo_description' as Path<T>)} rows={3} className={inputClass} />
+            <textarea {...register('seo_description' as Path<T>)} rows={3} className={inputClass} maxLength={160} />
             <p className={cn('mt-1 text-xs', counterColor(seoDescription.length, 140, 160))}>
               {seoDescription.length}/160
             </p>
@@ -113,7 +123,7 @@ export default function SeoEditor<T extends FieldValues & SeoEditableFields>({
               />
             </div>
             <p className="mt-1 text-xs text-charcoal/50">
-              Add search phrases like: &quot;ethiopian orthodox books&quot;, &quot;tewahedo liturgy&quot;
+              Optional topic labels for internal checks and structured data. Avoid repetition or keyword stuffing; Google does not use the meta keywords tag as a ranking signal.
             </p>
           </div>
 

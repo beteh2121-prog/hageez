@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
+import { buildCollectionSeo } from '@/lib/utils/buildSeoMetadata';
 import { Mail, MessageSquare } from 'lucide-react';
 
-export const metadata: Metadata = {
-  title: 'Contact',
-  description: 'Get in touch with Ethiopian Orthodox Heritage.',
-};
+export const metadata: Metadata = buildCollectionSeo(
+  'Contact',
+  'Contact Ethiopian Orthodox Heritage with questions, suggestions, and partnership enquiries.',
+  '/contact',
+);
 
 export default function ContactPage() {
   return (

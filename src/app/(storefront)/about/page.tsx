@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { buildCollectionSeo } from '@/lib/utils/buildSeoMetadata';
 import { ArrowRight } from 'lucide-react';
 import NewsletterForm from '@/components/shared/NewsletterForm';
 
-export const metadata: Metadata = {
-  title: 'About',
-  description: 'About Ethiopian Orthodox Heritage — our mission and story.',
-};
+export const metadata: Metadata = buildCollectionSeo(
+  'About',
+  'Learn about the mission to preserve and share Ethiopian Orthodox Tewahedo Christianity through books, digital resources, and faith-inspired goods.',
+  '/about',
+);
 
 const OFFERINGS = [
   {

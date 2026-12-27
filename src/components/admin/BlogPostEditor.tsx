@@ -22,6 +22,7 @@ type ExistingPost = {
   published_at: string | null;
   seo_title: string | null;
   seo_description: string | null;
+  canonical_url: string | null;
   featured_image_url: string | null;
   featured_image_alt: string | null;
   featured_image_caption: string | null;
@@ -50,6 +51,8 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
   const [contentDirty, setContentDirty] = useState(false);
   const [seoTitle, setSeoTitle] = useState('');
   const [seoDescription, setSeoDescription] = useState('');
+  const [canonicalUrl, setCanonicalUrl] = useState('');
+  const [socialImageUrl, setSocialImageUrl] = useState('');
   const [status, setStatus] = useState('draft');
   const [authors, setAuthors] = useState<{ id: string; display_name: string; avatar_url: string | null; bio: string | null }[]>([]);
   const [categories, setCategories] = useState<{ id: string; name: string; slug: string }[]>([]);
@@ -95,7 +98,9 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
         setTitle(post.title);
         setSlug(post.slug);
         setExcerpt(post.excerpt ?? '');
-        setFeaturedImageUrl(post.featured_image_url ?? post.social_image_url ?? '');
+        setFeaturedImageUrl(post.featured_image_url ?? '');
+        setSocialImageUrl(post.social_image_url && post.social_image_url !== post.featured_image_url ? post.social_image_url : '');
+        setCanonicalUrl(post.canonical_url ?? '');
         setFeaturedImageAlt(post.featured_image_alt ?? post.title);
         setFeaturedImageCaption(post.featured_image_caption ?? '');
         const loadedContent = Array.isArray(post.content) ? post.content : [];
@@ -205,6 +210,20 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
       return;
     }
 
+    for (const [label, value] of [['Canonical URL', canonicalUrl], ['Social image URL', socialImageUrl]] as const) {
+      if (!value.trim()) continue;
+      try {
+        const parsed = new URL(value.trim());
+        if ((parsed.protocol !== 'https:' && parsed.protocol !== 'http:') || parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.username || parsed.password || (label === 'Canonical URL' && (parsed.search || parsed.hash))) {
+          throw new Error('Use a public HTTP(S) URL.');
+        }
+      } catch {
+        setError(`${label} must be a valid public HTTP(S) URL.`);
+        setSaving(false);
+        return;
+      }
+    }
+
     const now = new Date().toISOString();
     const payload = {
       title: title.trim(),
@@ -213,7 +232,8 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
       featured_image_url: featuredImageUrl.trim() || null,
       featured_image_alt: featuredImageUrl.trim() ? featuredImageAlt.trim() : null,
       featured_image_caption: featuredImageUrl.trim() ? featuredImageCaption.trim() || null : null,
-      social_image_url: featuredImageUrl.trim() || null,
+      social_image_url: socialImageUrl.trim() || featuredImageUrl.trim() || null,
+      canonical_url: canonicalUrl.trim() || null,
       content: latestContent,
       status: publish ? 'published' : status === 'published' ? 'published' : 'draft',
       published_at: publish ? (status === 'published' && publishedAt ? publishedAt : now) : status === 'published' ? publishedAt : null,
@@ -467,10 +487,24 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
           <section className="rounded-brand-md border border-gold/10 bg-white p-5 shadow-gold-sm">
             <h2 className="font-serif text-lg text-brown">Search appearance</h2>
             <label className="mt-3 block text-sm font-medium text-charcoal/70" htmlFor="seo-title">SEO title</label>
-            <input id="seo-title" value={seoTitle} onChange={(event) => setSeoTitle(event.target.value)} className={inputClass} maxLength={70} />
+            <input id="seo-title" value={seoTitle} onChange={(event) => setSeoTitle(event.target.value)} className={inputClass} maxLength={60} />
+            <p className="mt-1 text-xs text-charcoal/40">{seoTitle.length}/60 characters</p>
             <label className="mt-3 block text-sm font-medium text-charcoal/70" htmlFor="seo-description">Meta description</label>
-            <textarea id="seo-description" value={seoDescription} onChange={(event) => setSeoDescription(event.target.value)} rows={4} className={inputClass} maxLength={170} />
-            <p className="mt-2 text-xs text-charcoal/40">{seoDescription.length}/170 characters</p>
+            <textarea id="seo-description" value={seoDescription} onChange={(event) => setSeoDescription(event.target.value)} rows={4} className={inputClass} maxLength={160} />
+            <p className="mt-2 text-xs text-charcoal/40">{seoDescription.length}/160 characters</p>
+            <label className="mt-4 block text-sm font-medium text-charcoal/70" htmlFor="seo-canonical">Canonical URL (optional)</label>
+            <input id="seo-canonical" type="url" value={canonicalUrl} onChange={(event) => setCanonicalUrl(event.target.value)} className={inputClass} placeholder="https://example.com/original-article" maxLength={2048} />
+            <p className="mt-1 text-xs text-charcoal/45">Leave blank to use this article’s public URL. Use a canonical override only when this article is intentionally a copy of another canonical source.</p>
+            <label className="mt-4 block text-sm font-medium text-charcoal/70" htmlFor="seo-social-image">Social sharing image URL (optional)</label>
+            <input id="seo-social-image" type="url" value={socialImageUrl} onChange={(event) => setSocialImageUrl(event.target.value)} className={inputClass} placeholder="https://cdn.example.com/article-social-image.jpg" maxLength={2048} />
+            <p className="mt-1 text-xs text-charcoal/45">Used for Open Graph and Twitter previews. If blank, the featured image is used.</p>
+            <div className="mt-4 rounded-brand border border-gold/15 bg-cream-dark/40 p-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-charcoal/50">Search result preview</p>
+              <p className="mt-2 line-clamp-2 text-sm font-medium text-blue-800">{seoTitle.trim() || title || 'Article title'}</p>
+              <p className="mt-1 truncate text-xs text-green-800">{canonicalUrl.trim() || `/blog/${slugify(slug) || 'your-article'}`}</p>
+              <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-charcoal/65">{seoDescription.trim() || excerpt || 'Your article summary will appear here.'}</p>
+              <p className="mt-3 text-xs text-charcoal/45">Social image: {socialImageUrl.trim() ? 'Custom social image selected' : featuredImageUrl ? 'Featured image fallback' : 'No image selected'}</p>
+            </div>
           </section>
         </aside>
       </form>

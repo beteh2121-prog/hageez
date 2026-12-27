@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { createStaticClient } from '@/lib/supabase/static';
-import { buildDownloadSeo } from '@/lib/utils/buildSeoMetadata';
+import { buildDownloadSeo, normalizeSiteUrl } from '@/lib/utils/buildSeoMetadata';
 import { buildDigitalDocumentSchema } from '@/lib/utils/buildSchemaOrg';
 import SchemaScript from '@/components/shared/SchemaScript';
 import DownloadCta from '@/features/downloads/components/DownloadCta';
@@ -10,7 +10,7 @@ import type { Download } from '@/types';
 
 export const revalidate = 1800;
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
+const SITE_URL = normalizeSiteUrl();
 const FOURTHWALL_STORE_URL = process.env.FOURTHWALL_STORE_URL ?? '';
 
 export async function generateStaticParams() {
@@ -31,14 +31,27 @@ async function getDownload(slug: string): Promise<Download | null> {
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const download = await getDownload(params.slug);
-  if (!download) return { title: 'Download not found' };
+  if (!download) return { title: 'Download not found', robots: { index: false, follow: false } };
 
   const seo = buildDownloadSeo(download, SITE_URL);
   return {
     title: seo.title,
     description: seo.description,
-    keywords: seo.keywords,
     alternates: { canonical: seo.canonicalUrl },
+    openGraph: {
+      type: 'website',
+      siteName: 'Ethiopian Orthodox Heritage',
+      title: seo.title,
+      description: seo.description,
+      url: seo.canonicalUrl,
+      images: seo.ogImage ? [{ url: seo.ogImage, alt: download.title }] : undefined,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: seo.title,
+      description: seo.description,
+      images: seo.ogImage ? [seo.ogImage] : undefined,
+    },
   };
 }
 
@@ -48,7 +61,7 @@ export default async function DownloadPage({ params }: { params: { slug: string 
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-12">
-      <SchemaScript schema={buildDigitalDocumentSchema(download)} />
+      <SchemaScript schema={buildDigitalDocumentSchema(download, buildDownloadSeo(download, SITE_URL).canonicalUrl)} />
 
       <h1 className="font-serif text-3xl text-brown">{download.title}</h1>
 

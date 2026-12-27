@@ -1,15 +1,54 @@
 import type { Metadata } from 'next';
 import type { BlogPost, KdpBook } from '@/types';
 import { descendantIds } from '@/lib/categories';
-
 export const revalidate = 600;
 
-// Keep metadata static while isolating the production Server Component failure.
-// Dynamic article metadata will be restored after the route's rendering path is
-// confirmed healthy.
-export const metadata: Metadata = {
-  title: 'Blog | Ethiopian Orthodox Heritage',
-};
+export async function generateMetadata({ params, searchParams }: { params: { slug: string }; searchParams?: { __render?: string } }): Promise<Metadata> {
+  if (searchParams?.__render === 'static') return { title: 'Blog route diagnostic', robots: { index: false, follow: false } };
+
+  try {
+    const [{ getNativeBlogPostBySlug }, { buildBlogSeo }, { normalizeSiteUrl }] = await Promise.all([
+      import('@/lib/blog/native'),
+      import('@/lib/blog/seo'),
+      import('@/lib/utils/buildSeoMetadata'),
+    ]);
+    const post = await getNativeBlogPostBySlug(params.slug);
+    if (!post) {
+      return {
+        title: 'Article not found',
+        robots: { index: false, follow: false },
+      };
+    }
+
+    const seo = buildBlogSeo(post, normalizeSiteUrl());
+    return {
+      title: seo.title,
+      description: seo.description,
+      alternates: { canonical: seo.canonicalUrl },
+      openGraph: {
+        type: 'article',
+        siteName: 'Ethiopian Orthodox Heritage',
+        title: seo.title,
+        description: seo.description,
+        url: seo.canonicalUrl,
+        publishedTime: post.publishedAt,
+        authors: post.author?.name ? [post.author.name] : undefined,
+        images: seo.ogImage ? [{ url: seo.ogImage, alt: seo.ogImageAlt }] : undefined,
+      },
+      twitter: {
+        card: 'summary_large_image',
+        title: seo.title,
+        description: seo.description,
+        images: seo.ogImage ? [seo.ogImage] : undefined,
+      },
+    };
+  } catch {
+    return {
+      title: 'Article unavailable',
+      robots: { index: false, follow: false },
+    };
+  }
+}
 
 
 function getBodyImageUrl(block: Record<string, unknown>): string | null {
@@ -169,6 +208,9 @@ export default async function BlogPostPage({
     { default: BlogArticleContent },
     { default: BlogArticleSidebar },
     { default: BlogProductAds },
+    { default: SchemaScript },
+    { buildBlogPostingSchema, buildBlogSeo },
+    { normalizeSiteUrl },
   ] = await Promise.all([
     import('next/link'),
     import('lucide-react'),
@@ -176,10 +218,17 @@ export default async function BlogPostPage({
     import('@/features/blog/components/BlogArticleContent'),
     import('@/features/blog/components/BlogArticleSidebar'),
     import('@/features/blog/components/BlogProductAds'),
+    import('@/components/shared/SchemaScript'),
+    import('@/lib/blog/seo'),
+    import('@/lib/utils/buildSeoMetadata'),
   ]);
+
+  const articleSeo = buildBlogSeo(post, normalizeSiteUrl());
+  const articleSchema = buildBlogPostingSchema(post, articleSeo);
 
   return (
     <>
+      <SchemaScript schema={articleSchema} />
       <ReadingProgress />
       <article className="mx-auto w-full max-w-[1440px] px-4 py-8 sm:px-6 lg:py-12">
         <Link

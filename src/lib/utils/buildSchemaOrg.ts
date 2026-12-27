@@ -1,29 +1,42 @@
 import type { Download, KdpBook, Merch } from '@/types';
 import { buildAffiliateUrl } from '@/lib/amazon/affiliate';
+import { absoluteSeoImage, cleanSeoText } from '@/lib/utils/buildSeoMetadata';
 
 const SITE_NAME = 'Ethiopian Orthodox Heritage';
 
-export function buildProductSchema(product: Merch): Record<string, unknown> {
+export function buildProductSchema(
+  product: Merch,
+  url?: string,
+  description?: string,
+): Record<string, unknown> {
+  const images = product.images.map((image) => absoluteSeoImage(image.url)).filter(Boolean);
+  const availability = product.stock_count === null
+    ? undefined
+    : product.stock_count > 0
+      ? 'https://schema.org/InStock'
+      : 'https://schema.org/OutOfStock';
+  const offer: Record<string, unknown> = {
+    '@type': 'Offer',
+    price: (product.price_cents / 100).toFixed(2),
+    priceCurrency: product.currency,
+    url,
+  };
+  if (availability) offer.availability = availability;
+
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.title,
-    description: product.description ?? undefined,
-    image: product.images.map((img) => img.url),
-    sku: product.fourthwall_id,
+    description: cleanSeoText(description ?? product.description) || undefined,
+    image: images.length ? images : undefined,
+    url,
     brand: { '@type': 'Brand', name: SITE_NAME },
-    keywords: (product.seo_keywords ?? product.tags).join(', '),
-    offers: {
-      '@type': 'Offer',
-      price: (product.price_cents / 100).toFixed(2),
-      priceCurrency: product.currency,
-      availability:
-        product.status === 'active' ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-    },
+    keywords: (product.seo_keywords?.length ? product.seo_keywords : product.tags).join(', ') || undefined,
+    offers: offer,
   };
 }
 
-export function buildBookSchema(book: KdpBook): Record<string, unknown> {
+export function buildBookSchema(book: KdpBook, url?: string): Record<string, unknown> {
   let offerUrl: string | undefined;
   try {
     offerUrl = buildAffiliateUrl(book.asin);
@@ -35,14 +48,15 @@ export function buildBookSchema(book: KdpBook): Record<string, unknown> {
     '@context': 'https://schema.org',
     '@type': 'Book',
     name: book.title,
+    url,
     author: { '@type': 'Person', name: book.author },
     description: book.custom_description ?? book.description ?? undefined,
-    image: book.cover_image_url ?? undefined,
+    image: absoluteSeoImage(book.og_image_url) || absoluteSeoImage(book.cover_image_url) || undefined,
     numberOfPages: book.page_count ?? undefined,
     inLanguage: book.language,
     datePublished: book.published_date ?? undefined,
-    isbn: book.asin,
-    keywords: (book.seo_keywords ?? [...book.tags, ...book.categories]).join(', '),
+    identifier: { '@type': 'PropertyValue', propertyID: 'ASIN', value: book.asin },
+    keywords: (book.seo_keywords?.length ? book.seo_keywords : [...book.tags, ...book.categories]).join(', '),
     offers: book.price_usd
       ? {
           '@type': 'Offer',
@@ -54,17 +68,26 @@ export function buildBookSchema(book: KdpBook): Record<string, unknown> {
   };
 }
 
-export function buildDigitalDocumentSchema(download: Download): Record<string, unknown> {
+export function buildDigitalDocumentSchema(download: Download, url?: string): Record<string, unknown> {
+  const formats: Record<string, string> = {
+    pdf: 'application/pdf',
+    epub: 'application/epub+zip',
+    mp3: 'audio/mpeg',
+  };
+
   return {
     '@context': 'https://schema.org',
     '@type': 'DigitalDocument',
     name: download.title,
-    description: download.description ?? undefined,
-    encodingFormat: download.file_type,
+    description: cleanSeoText(download.description) || undefined,
+    url,
+    image: absoluteSeoImage(download.og_image_url) || absoluteSeoImage(download.cover_path) || undefined,
+    encodingFormat: download.file_type ? formats[download.file_type] : undefined,
     offers: {
       '@type': 'Offer',
       price: (download.price_cents / 100).toFixed(2),
       priceCurrency: 'USD',
+      url,
     },
   };
 }
