@@ -77,10 +77,16 @@ function makeSuggestedDescription(title: string, sourceDescription?: string | nu
   };
 }
 
-function baseIssues(item: Omit<SeoAuditItem, 'issues' | 'needsAttention' | 'duplicateTitle' | 'duplicateDescription'>): string[] {
+function baseIssues(
+  item: Omit<SeoAuditItem, 'issues' | 'needsAttention' | 'duplicateTitle' | 'duplicateDescription'>,
+  sourceDescriptionLength: number,
+): string[] {
   const issues: string[] = [];
   if (!item.seoTitle) issues.push('Custom SEO title missing; the site fallback is active.');
   if (!item.seoDescription) issues.push('Custom SEO description missing; the source-description fallback is active.');
+  if (!item.seoDescription && sourceDescriptionLength > 0 && sourceDescriptionLength < 70) {
+    issues.push('Source description is very short; add accurate, page-specific detail before using it as a search snippet.');
+  }
   if (item.socialImageStatus === 'Missing image') issues.push('No valid social image or image fallback is available.');
   if (item.seoTitle.length > TITLE_LIMIT) issues.push(`Custom SEO title is ${item.seoTitle.length - TITLE_LIMIT} characters over the ${TITLE_LIMIT}-character guide.`);
   if (item.seoDescription.length > DESCRIPTION_LIMIT) issues.push(`Custom SEO description is ${item.seoDescription.length - DESCRIPTION_LIMIT} characters over the ${DESCRIPTION_LIMIT}-character guide.`);
@@ -108,7 +114,13 @@ export function buildSeoAuditItems(inputs: SeoAuditInput[]): SeoAuditItem[] {
       socialImageStatus: customImage ? 'Custom image' as const : fallbackImage ? 'Fallback image' as const : 'Missing image' as const,
       canonicalUrl: cleanSeoText(input.canonicalUrl),
     };
-    return { ...base, issues: baseIssues(base), needsAttention: false, duplicateTitle: false, duplicateDescription: false };
+    return {
+      ...base,
+      issues: baseIssues(base, cleanSeoText(input.sourceDescription).length),
+      needsAttention: false,
+      duplicateTitle: false,
+      duplicateDescription: false,
+    };
   });
 
   const titleGroups = new Map<string, string[]>();
