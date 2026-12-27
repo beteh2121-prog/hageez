@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import SectionPage from '@/components/shared/SectionPage';
 import { findBySlug, publicCategories } from '@/lib/categories';
 import { getCatalog } from '@/lib/supabase/catalog';
+import { buildCollectionSeo } from '@/lib/utils/buildSeoMetadata';
 
 export const revalidate = 600;
 
@@ -10,7 +11,9 @@ export const revalidate = 600;
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const { categories } = await getCatalog();
   const category = findBySlug(publicCategories(categories), params.slug);
-  return { title: category?.name ?? 'Category' };
+  if (!category) return { title: 'Category not found', robots: { index: false, follow: false } };
+  const description = category.description?.trim() || `Explore ${category.name} from Ethiopian Orthodox Heritage.`;
+  return buildCollectionSeo(category.name, description, `/c/${encodeURIComponent(category.slug)}`);
 }
 
 export default async function CategoryPage({ params }: { params: { slug: string } }) {
