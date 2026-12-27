@@ -101,7 +101,8 @@ export async function fetchAllFourthwallProducts(
       url,
       options.revalidate
         ? { next: { revalidate: options.revalidate, tags: ['fw-products'] } }
-        : { cache: 'no-store' }
+        : { cache: 'no-store' },
+      signal: AbortSignal.timeout(8_000),
     );
 
     if (!response.ok) {
@@ -128,7 +129,7 @@ export async function fetchFourthwallProductBySlug(
   try {
     const response = await fetch(
       `${STOREFRONT_API_BASE}/products/${encodeURIComponent(slug)}?storefront_token=${token}&currency=${encodeURIComponent(currency)}`,
-      { next: { revalidate: 300, tags: [`product-${slug}`, 'fw-products'] } }
+      { next: { revalidate: 300, tags: [`product-${slug}`, 'fw-products'] }, signal: AbortSignal.timeout(5_000) }
     );
     if (!response.ok) return null;
     return (await response.json()) as FourthwallStorefrontProduct;
@@ -151,7 +152,7 @@ export async function findFourthwallProduct(params: {
   if (bySlug && bySlug.id === params.id) return bySlug;
 
   try {
-    const all = await fetchAllFourthwallProducts();
+    const all = await fetchAllFourthwallProducts({ revalidate: 300 });
     return all.find((product) => product.id === params.id) ?? null;
   } catch {
     return null;
