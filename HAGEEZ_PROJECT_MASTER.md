@@ -1,6 +1,6 @@
 # HaGeez Website — Project Master & Handover Guide
 
-**Last updated:** 2026-12-26  
+**Last updated:** 2026-12-28  
 **Repository:** https://github.com/beteh2121-prog/hageez  
 **Default branch:** `main`
 
@@ -591,3 +591,50 @@ This section supersedes earlier status statements in Sections 2, 12, 15, 16, and
 - The Media Library currently covers supported image media already stored through the B2 image workflow; it is not a general audio/video asset manager.
 - No database migration was required for PR #49.
 - Automated CI and the production deployment workflow are verified. Authenticated visual acceptance of saving, media selection, editing, and preview remains unverified because no authenticated browser session is available. Do not equate successful deployment with proof that every editor interaction works in production.
+
+
+---
+
+## 14. AI assistant operating protocol and durable project plans
+
+Before every HaGeez development task, the AI assistant must follow the repository's [AI Working Protocol](docs/AI_ASSISTANT_WORKING_PROTOCOL.md). This applies across conversations and tools; do not rely on chat history or assumed memory as the source of truth.
+
+For the SEO and AI-search Blogging Assistant, use the [SEO & AI-Search Implementation Roadmap](docs/seo-ai-search-implementation-roadmap.md), the [Phase 0 Architecture Audit](docs/seo-ai-search-phase-0-audit.md), and the existing [Product and Technical Blueprint](docs/seo-ai-search-blogging-assistant-blueprint.md). These documents describe planned work; they do not prove that any proposed feature has been implemented.
+
+When verified architecture, decisions, project identifiers, operational procedures, or phase status change, update this master guide and the relevant detailed document in the same task. Keep dates and verification evidence current. Never overwrite newer facts with older handover notes.
+
+
+## 25. SEO & AI-Search Assistant — Phase 0 audit completed — 2026-12-28
+
+- The read-only architecture audit is complete. Full findings and evidence are recorded in [docs/seo-ai-search-phase-0-audit.md](docs/seo-ai-search-phase-0-audit.md).
+- Verified current `main` commit at audit time: `a3d6862a4d79cba49131c25c8cb09fc273c7a5d4`. Current stack: Next.js 14.2.35, Supabase/Postgres 17.6, and Cloudflare Workers/OpenNext.
+- The native CMS is live in the authoritative Supabase project `ppyvxclxdyyvtrmeklqq`. Live introspection confirmed blog editorial tables, RLS enabled, and five applied migrations through `20261226133118_blog_featured_image_metadata`. The older statement in `docs/native-blog-cms.md` that the initial schema was still unapplied is superseded; that file is being corrected in the SEO documentation PR.
+- Aggregate-only live post summary: 2 published posts, no drafts or scheduled posts; one post has SEO title and description, none has a canonical URL, and both have a social image URL.
+- The blog editor currently exposes SEO title and description only. The public article route still exports generic static metadata rather than article-specific `generateMetadata()`. Existing database fields for canonical URL and social image are not fully editable/used in public metadata. The generic SEO editor component is not wired into the blog editor.
+- Main CI run #530 (ID `52168725398`) passed all five jobs. Cloudflare deployment run #154 (ID `52168725282`) succeeded; its workflow's published article smoke test requires HTTP 200 and passed. This does not prove metadata correctness or authenticated visual acceptance.
+- Supabase advisor review found two existing critical SECURITY DEFINER view findings (`public.affiliate_stats`, `public.featured_content`) outside the blog scope, plus warnings involving the blog `is_blog_editor()` helper and multiple permissive read policies. No security changes were made; handle those findings in a separate review.
+- No source code, live database object, RLS policy, secret, or Cloudflare setting was changed during Phase 0.
+- **Phase 0 is complete.** The recommended first implementation is Phase 1A: connect existing CMS fields to article-specific metadata, add canonical/social-image controls, structured data, sitemap/robots behavior, and tests. Phase 1B is the authenticated research-assistant foundation. See the roadmap for acceptance criteria.
+- The SEO/AI assistant itself is not implemented yet. No SERP/AI provider has been selected or connected.
+
+
+## 26. Expanded professional SEO scope — products and blog — 2026-12-28
+
+- The SEO roadmap now covers the full HaGeez catalog and the native Blog CMS as separate content families sharing technical SEO conventions.
+- Product families in scope: Fourthwall merchandise, digital downloads/eBooks, and Amazon KDP books, plus public collection/category pages.
+- A read-only product architecture audit is recorded in [docs/product-seo-architecture-audit.md](docs/product-seo-architecture-audit.md). It confirms existing SEO fields and reusable metadata/schema helpers for merchandise, downloads, and books. Book and download detail routes already use dynamic metadata and structured data; the exact currency-aware merchandise detail route and its SEO wiring still require location and verification before code changes.
+- The product audit also identifies collection/category metadata as an improvement area. Do not duplicate existing SEO columns or helpers; inspect production schema and actual admin editor persistence before proposing migrations.
+- Blog SEO remains a separate track: article-specific public metadata is incomplete, and the blog editor's canonical/social image controls need to be completed using existing CMS fields.
+- Professional acceptance includes unique metadata, stable canonical URLs, explicit indexability, accurate Open Graph/Twitter previews, valid content-matched structured data, sitemap/robots behavior, category metadata, internal discovery, and deterministic editor diagnostics.
+- Core SEO must not depend on paid SERP APIs. Optional Search Console or Merchant Center integrations require a separate free-tier, permissions, privacy, and terms review.
+- This is planning/audit documentation only. No application code, database schema, RLS, secrets, external integrations, or production settings were changed by this scope expansion.
+- Product SEO and blog SEO implementation have not started. Follow the phased roadmap and preserve existing checkout, affiliate, media, and blog preview/publishing behavior.
+
+
+## 27. Professional product and blog SEO implementation — PR #88 — 2026-12-28
+
+- A detailed follow-up audit located the actual currency-aware merchandise route and confirmed the existing shared SEO editor is already connected to MerchForm, DownloadForm, and BookForm. Existing SEO fields and validation are reused; no product SEO migration is needed.
+- Aggregate-only live SEO coverage is recorded in [docs/product-seo-architecture-audit.md](docs/product-seo-architecture-audit.md): 13 merch rows, 2 downloads, and 2 KDP books currently have no custom SEO title, description, social image, or focus keyword. Among 2 published blog posts, one has SEO title/description, both have social images, and neither has a canonical URL.
+- PR #88: https://github.com/beteh2121-prog/hageez/pull/88 — Upgrade product and blog SEO foundation. It adds safer shared metadata helpers, product/book/download Open Graph and Twitter metadata, article-specific blog metadata and BlogPosting schema, canonical/social image controls in the blog editor, improved product schema, category/collection metadata, and dynamic sitemap/robots routes with focused tests.
+- The implementation uses existing Supabase fields and does not add a database migration or change production content. It excludes unpublished books and articles from public indexation and avoids publishing unsupported stock/review facts in structured data.
+- PR #88 CI, merge, Cloudflare deployment, and live metadata/sitemap smoke tests are pending. Do not claim production SEO is complete until these gates pass.
