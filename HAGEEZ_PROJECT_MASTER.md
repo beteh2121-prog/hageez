@@ -642,6 +642,8 @@ When verified architecture, decisions, project identifiers, operational procedur
 
 ## 28. Professional product and blog SEO — PR #88 merged and deployed — 2026-12-28
 
+This section supersedes the interim implementation statuses recorded in Sections 25–27, which are historical snapshots from before PR #88 was merged and deployed.
+
 - PR #88: https://github.com/beteh2121-prog/hageez/pull/88 — merged at `ce73a448ac518ab91fdeb3ec503ecac4cec7f48a`.
 - Final PR CI passed all five jobs: lint/TypeScript, Blog CMS RLS, isolated B2 diagnostic Worker build, 140 unit tests across 23 files, and production/Cloudflare Worker build verification.
 - Cloudflare production deployment run #156 completed successfully. The published blog article route and static/plain/article/sidebar diagnostic modes returned HTTP 200; middleware and Worker health checks passed.
