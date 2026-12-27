@@ -493,11 +493,18 @@ export default function BlogPostEditor({ postId }: { postId?: string }) {
             <textarea id="seo-description" value={seoDescription} onChange={(event) => setSeoDescription(event.target.value)} rows={4} className={inputClass} maxLength={160} />
             <p className="mt-2 text-xs text-charcoal/40">{seoDescription.length}/160 characters</p>
             <label className="mt-4 block text-sm font-medium text-charcoal/70" htmlFor="seo-canonical">Canonical URL (optional)</label>
-            <input id="seo-canonical" type="url" value={canonicalUrl} onChange={(event) => setCanonicalUrl(event.target.value)} className={inputClass} placeholder="https://example.com/original-article" />
+            <input id="seo-canonical" type="url" value={canonicalUrl} onChange={(event) => setCanonicalUrl(event.target.value)} className={inputClass} placeholder="https://example.com/original-article" maxLength={2048} />
             <p className="mt-1 text-xs text-charcoal/45">Leave blank to use this article’s public URL. Use a canonical override only when this article is intentionally a copy of another canonical source.</p>
             <label className="mt-4 block text-sm font-medium text-charcoal/70" htmlFor="seo-social-image">Social sharing image URL (optional)</label>
-            <input id="seo-social-image" type="url" value={socialImageUrl} onChange={(event) => setSocialImageUrl(event.target.value)} className={inputClass} placeholder="https://cdn.example.com/article-social-image.jpg" />
+            <input id="seo-social-image" type="url" value={socialImageUrl} onChange={(event) => setSocialImageUrl(event.target.value)} className={inputClass} placeholder="https://cdn.example.com/article-social-image.jpg" maxLength={2048} />
             <p className="mt-1 text-xs text-charcoal/45">Used for Open Graph and Twitter previews. If blank, the featured image is used.</p>
+            <div className="mt-4 rounded-brand border border-gold/15 bg-cream-dark/40 p-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-charcoal/50">Search result preview</p>
+              <p className="mt-2 line-clamp-2 text-sm font-medium text-blue-800">{seoTitle.trim() || title || 'Article title'}</p>
+              <p className="mt-1 truncate text-xs text-green-800">/blog/{slugify(slug) || 'your-article'}</p>
+              <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-charcoal/65">{seoDescription.trim() || excerpt || 'Your article summary will appear here.'}</p>
+              <p className="mt-3 text-xs text-charcoal/45">Social image: {socialImageUrl.trim() ? 'Custom social image selected' : featuredImageUrl ? 'Featured image fallback' : 'No image selected'}</p>
+            </div>
           </section>
         </aside>
       </form>
