@@ -178,8 +178,14 @@ export default async function ProductPage({ params }: { params: PageParams }) {
       view = null;
     }
   }
-  const title = fw?.name ?? merch?.title ?? 'Product';
-  const description = fw?.description || merch?.description || '';
+  const title = typeof fw?.name === 'string' && fw.name.trim()
+    ? fw.name
+    : merch?.title ?? 'Product';
+  const description = typeof fw?.description === 'string' && fw.description.trim()
+    ? fw.description
+    : typeof merch?.description === 'string'
+      ? merch.description
+      : '';
   const canBuyHere = Boolean(view && view.variants.length > 0 && !view.soldOut);
 
   const checkoutOrigin = await getCheckoutOrigin();
