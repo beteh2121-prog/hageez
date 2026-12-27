@@ -25,6 +25,7 @@ describe('native blog SEO', () => {
     expect(seo.description).toBe('Learn how the Ethiopian Orthodox liturgical calendar works.');
     expect(seo.canonicalUrl).toBe('https://store.example/blog/ethiopian-orthodox-calendar');
     expect(seo.ogImage).toBe('https://cdn.example/calendar.jpg');
+    expect(seo.ogImageAlt).toBe('The Ethiopian Orthodox Calendar');
     expect(seo.keywords).toEqual(['calendar', 'liturgy']);
   });
 
