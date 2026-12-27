@@ -105,7 +105,7 @@ describe('collection page SEO', () => {
     );
 
     expect(seo).toMatchObject({
-      title: 'Orthodox Books',
+      title: 'Orthodox Books | Ethiopian Orthodox Heritage',
       description: 'Explore Ethiopian Orthodox books.',
       alternates: { canonical: 'https://store.example/books' },
       openGraph: {
