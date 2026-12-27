@@ -8,10 +8,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   metadataBase: new URL(normalizeSiteUrl()),
-  title: {
-    template: '%s | Ethiopian Orthodox Heritage',
-    default: 'Ethiopian Orthodox Heritage',
-  },
+  title: 'Ethiopian Orthodox Heritage',
   description: 'Ethiopian Orthodox faith, culture, and crafts.',
   openGraph: {
     type: 'website',
