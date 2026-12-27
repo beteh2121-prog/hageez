@@ -8,6 +8,7 @@ export interface BlogSeoMetadata {
   description: string;
   canonicalUrl: string;
   ogImage: string;
+  ogImageAlt: string;
   keywords: string[];
 }
 
@@ -41,12 +42,15 @@ export function buildBlogSeo(post: BlogPost, siteUrl: string): BlogSeoMetadata {
     cleanSeoText(post.excerpt) ||
     `Read ${cleanSeoText(post.title)} on ${SITE_NAME}.`;
   const fallbackCanonical = new URL(`/blog/${encodeURIComponent(post.slug)}`, origin).toString();
+  const customImage = absoluteSeoImage(post.ogImage);
+  const coverImage = absoluteSeoImage(post.coverImage);
 
   return {
     title,
     description: description.slice(0, 160),
     canonicalUrl: canonicalFromPost(post.canonicalUrl, fallbackCanonical),
-    ogImage: absoluteSeoImage(post.ogImage) || absoluteSeoImage(post.coverImage),
+    ogImage: customImage || coverImage,
+    ogImageAlt: customImage ? cleanSeoText(post.title) : cleanSeoText(post.coverImageAlt) || cleanSeoText(post.title),
     keywords: [...new Set(post.tags.map(cleanSeoText).filter(Boolean))],
   };
 }
