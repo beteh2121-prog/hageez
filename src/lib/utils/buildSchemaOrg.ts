@@ -36,7 +36,7 @@ export function buildProductSchema(
   };
 }
 
-export function buildBookSchema(book: KdpBook): Record<string, unknown> {
+export function buildBookSchema(book: KdpBook, url?: string): Record<string, unknown> {
   let offerUrl: string | undefined;
   try {
     offerUrl = buildAffiliateUrl(book.asin);
@@ -48,9 +48,10 @@ export function buildBookSchema(book: KdpBook): Record<string, unknown> {
     '@context': 'https://schema.org',
     '@type': 'Book',
     name: book.title,
+    url,
     author: { '@type': 'Person', name: book.author },
     description: book.custom_description ?? book.description ?? undefined,
-    image: book.cover_image_url ?? undefined,
+    image: absoluteSeoImage(book.og_image_url) || absoluteSeoImage(book.cover_image_url) || undefined,
     numberOfPages: book.page_count ?? undefined,
     inLanguage: book.language,
     datePublished: book.published_date ?? undefined,
@@ -67,7 +68,7 @@ export function buildBookSchema(book: KdpBook): Record<string, unknown> {
   };
 }
 
-export function buildDigitalDocumentSchema(download: Download): Record<string, unknown> {
+export function buildDigitalDocumentSchema(download: Download, url?: string): Record<string, unknown> {
   const formats: Record<string, string> = {
     pdf: 'application/pdf',
     epub: 'application/epub+zip',
@@ -78,12 +79,15 @@ export function buildDigitalDocumentSchema(download: Download): Record<string, u
     '@context': 'https://schema.org',
     '@type': 'DigitalDocument',
     name: download.title,
-    description: download.description ?? undefined,
+    description: cleanSeoText(download.description) || undefined,
+    url,
+    image: absoluteSeoImage(download.og_image_url) || absoluteSeoImage(download.cover_path) || undefined,
     encodingFormat: download.file_type ? formats[download.file_type] : undefined,
     offers: {
       '@type': 'Offer',
       price: (download.price_cents / 100).toFixed(2),
       priceCurrency: 'USD',
+      url,
     },
   };
 }
