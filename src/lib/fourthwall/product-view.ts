@@ -88,8 +88,11 @@ export function buildProductView(product: FourthwallStorefrontProduct): ProductV
   if (colorValues.size > 0) options.push({ key: 'color', name: 'Color', values: [...colorValues.values()] });
   if (sizeValues.size > 0) options.push({ key: 'size', name: 'Size', values: [...sizeValues.values()] });
 
-  const labelOf = (variant: (typeof rawVariants)[number]): string =>
-    variant.attributes?.description || variant.name || 'Standard';
+  const labelOf = (variant: (typeof rawVariants)[number]): string => {
+    const description = variant.attributes?.description;
+    if (typeof description === 'string' && description.trim()) return description;
+    return typeof variant.name === 'string' && variant.name.trim() ? variant.name : 'Standard';
+  };
 
   // Unexpected attribute shape: fall back to one plain "Option" group so the
   // product can still be bought.
