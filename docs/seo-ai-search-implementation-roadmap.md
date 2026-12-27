@@ -237,11 +237,11 @@ Cover every product family:
 
 The current type definitions already include SEO fields for merchandise, downloads, and KDP books: SEO title, description, keywords, Open Graph image, and focus keyword. Merchandise and downloads also include Google product category. Existing helpers include buildMerchSeo, buildDownloadSeo, and buildBookSeo; structured-data helpers include Product, DigitalDocument, and Book schemas. Individual book and download routes already call their metadata/schema helpers. This is an extension and quality-hardening task, not a greenfield SEO system.
 
-The merchandise detail route and its metadata/schema wiring still require a precise route-path audit before implementation. Merchandise canonical URLs are currently derived through the Fourthwall currency-aware productPath helper; ensure the canonical is stable and does not create duplicate indexable URLs for currency variants.
+The follow-up audit identified the currency-aware merchandise detail route and PR #88 now applies stable default-currency canonical URLs, complete social metadata, and accurate Product structured data. The audit evidence and route details are recorded in [the product SEO architecture audit](product-seo-architecture-audit.md).
 
 ### Blog SEO scope
 
-Use the existing native blog_posts SEO columns and editor. Complete article-specific public metadata, canonical handling, social image controls, Article/BlogPosting structured data, and published/indexable sitemap behavior. Keep draft/preview access private and never expose drafts in public metadata or sitemap output.
+Implemented in PR #88 using the existing native blog_posts SEO columns and editor: article-specific public metadata, canonical handling, independent social image controls, BlogPosting structured data, and published-only sitemap behavior. Drafts remain excluded from public metadata and sitemap output.
 
 ### Professional SEO requirements
 
