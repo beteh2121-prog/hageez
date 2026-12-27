@@ -591,3 +591,14 @@ This section supersedes earlier status statements in Sections 2, 12, 15, 16, and
 - The Media Library currently covers supported image media already stored through the B2 image workflow; it is not a general audio/video asset manager.
 - No database migration was required for PR #49.
 - Automated CI and the production deployment workflow are verified. Authenticated visual acceptance of saving, media selection, editing, and preview remains unverified because no authenticated browser session is available. Do not equate successful deployment with proof that every editor interaction works in production.
+
+
+---
+
+## 14. AI assistant operating protocol and durable project plans
+
+Before every HaGeez development task, the AI assistant must follow the repository's [AI Working Protocol](docs/AI_ASSISTANT_WORKING_PROTOCOL.md). This applies across conversations and tools; do not rely on chat history or assumed memory as the source of truth.
+
+For the SEO and AI-search Blogging Assistant, use the [SEO & AI-Search Implementation Roadmap](docs/seo-ai-search-implementation-roadmap.md) together with the existing [Product and Technical Blueprint](docs/seo-ai-search-blogging-assistant-blueprint.md). These documents describe planned work; they do not prove that any proposed feature has been implemented.
+
+When verified architecture, decisions, project identifiers, operational procedures, or phase status change, update this master guide and the relevant detailed document in the same task. Keep dates and verification evidence current. Never overwrite newer facts with older handover notes.
