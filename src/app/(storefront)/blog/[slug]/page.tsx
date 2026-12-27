@@ -33,7 +33,7 @@ export async function generateMetadata({ params, searchParams }: { params: { slu
         url: seo.canonicalUrl,
         publishedTime: post.publishedAt,
         authors: post.author?.name ? [post.author.name] : undefined,
-        images: seo.ogImage ? [{ url: seo.ogImage, alt: post.coverImageAlt || post.title }] : undefined,
+        images: seo.ogImage ? [{ url: seo.ogImage, alt: seo.ogImageAlt }] : undefined,
       },
       twitter: {
         card: 'summary_large_image',
