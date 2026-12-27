@@ -101,9 +101,32 @@ Supabase project ppyvxclxdyyvtrmeklqq, aggregate counts only; no product or arti
 
 The blog_posts table has canonical_url and social_image_url fields. No noindex field exists in the current native CMS model. The current public blog query returns published posts only; unpublished/draft posts are excluded from public detail lookup and sitemap generation.
 
-### Implementation PR #88
+### Implementation PR #88 — merged and deployed
 
-PR #88 is implementing the first technical SEO release:
-https://github.com/beteh2121-prog/hageez/pull/88
+- PR #88: https://github.com/beteh2121-prog/hageez/pull/88
+- Merge commit: ce73a448ac518ab91fdeb3ec503ecac4cec7f48a
+- The final PR CI run passed all five jobs: lint/TypeScript, Blog CMS RLS, isolated B2 diagnostic Worker build, 140 unit tests across 23 files, and production/Cloudflare Worker build verification.
+- Cloudflare production deployment run #156 completed successfully.
+- The deployment workflow's published-article route check returned HTTP 200. Static, plain, article, and sidebar diagnostic modes also returned HTTP 200; middleware and Worker health checks passed.
+- The implementation reuses existing SEO columns and admin forms. No database migration, production content update, secrets change, or paid provider integration was required.
 
-The implementation reuses existing SEO columns and forms, adds safe metadata fallbacks and social metadata, connects blog canonical/social-image controls, adds BlogPosting schema, adds sitemap/robots routes, and adds focused unit tests. No database migration or production data update is planned. CI and deployment verification remain pending until the PR checks complete.
+### 9. Production implementation and remaining verification
+
+The following capabilities are now deployed:
+- Shared site metadata base and safe production-origin fallback; canonical URL normalization and absolute HTTP(S) social image validation.
+- Merchandise detail metadata and Open Graph/Twitter previews, with currency variants canonicalized to the default USD URL.
+- Book and digital-download metadata, Open Graph/Twitter previews, and content-accurate Book/DigitalDocument structured data.
+- Blog article-specific metadata, canonical handling, independent social image controls, live search preview, and BlogPosting structured data.
+- Unique metadata for homepage, collection pages, visible category pages, About, and Contact.
+- Sitemap generation for active merchandise, public downloads, published KDP books, published blog articles, non-empty visible categories, and public collection pages; robots rules exclude admin/API/cart/auth routes.
+- Structured data avoids treating ASIN as ISBN, avoids unsupported inventory claims, and omits empty product offers. Legacy meta-keywords tags are not emitted.
+
+**Verification limitation:** the deployment workflow verified the published blog route and diagnostic modes, but the external web inspection connection could not independently retrieve the Worker-hosted sitemap.xml or robots.txt. Do not claim direct HTTP verification of those two endpoints. Add dedicated deployment smoke assertions for sitemap and robots in a follow-up workflow improvement.
+
+### 10. Remaining editorial SEO work
+
+The production aggregate coverage recorded in Section 8 remains the baseline:
+- 13 merchandise records, 2 downloads, and 2 KDP books have no custom SEO title, description, social image, or focus keyword.
+- Of 2 published blog posts, one has a custom SEO title/description, both have social images, and neither has a canonical override.
+
+The deployed technical layer supplies safe metadata fallbacks, but it does not automatically create genuinely unique editorial copy for every item. The next product/blog SEO phase should be an authenticated SEO health dashboard with deterministic missing/duplicate metadata checks and editable suggestions. Suggestions must remain drafts until an editor approves them; do not auto-publish or overwrite existing metadata.
