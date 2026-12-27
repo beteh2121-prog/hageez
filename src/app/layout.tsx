@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
+import { normalizeSiteUrl } from '@/lib/utils/buildSeoMetadata';
 import { Toaster } from 'sonner';
 import QueryProvider from '@/providers/QueryProvider';
 import CurrencyProvider from '@/providers/CurrencyProvider';
 import './globals.css';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(normalizeSiteUrl()),
   title: {
     template: '%s | Ethiopian Orthodox Heritage',
     default: 'Ethiopian Orthodox Heritage',
