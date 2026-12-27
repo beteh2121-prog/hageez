@@ -629,3 +629,12 @@ When verified architecture, decisions, project identifiers, operational procedur
 - Core SEO must not depend on paid SERP APIs. Optional Search Console or Merchant Center integrations require a separate free-tier, permissions, privacy, and terms review.
 - This is planning/audit documentation only. No application code, database schema, RLS, secrets, external integrations, or production settings were changed by this scope expansion.
 - Product SEO and blog SEO implementation have not started. Follow the phased roadmap and preserve existing checkout, affiliate, media, and blog preview/publishing behavior.
+
+
+## 27. Professional product and blog SEO implementation — PR #88 — 2026-12-28
+
+- A detailed follow-up audit located the actual currency-aware merchandise route and confirmed the existing shared SEO editor is already connected to MerchForm, DownloadForm, and BookForm. Existing SEO fields and validation are reused; no product SEO migration is needed.
+- Aggregate-only live SEO coverage is recorded in [docs/product-seo-architecture-audit.md](docs/product-seo-architecture-audit.md): 13 merch rows, 2 downloads, and 2 KDP books currently have no custom SEO title, description, social image, or focus keyword. Among 2 published blog posts, one has SEO title/description, both have social images, and neither has a canonical URL.
+- PR #88: https://github.com/beteh2121-prog/hageez/pull/88 — Upgrade product and blog SEO foundation. It adds safer shared metadata helpers, product/book/download Open Graph and Twitter metadata, article-specific blog metadata and BlogPosting schema, canonical/social image controls in the blog editor, improved product schema, category/collection metadata, and dynamic sitemap/robots routes with focused tests.
+- The implementation uses existing Supabase fields and does not add a database migration or change production content. It excludes unpublished books and articles from public indexation and avoids publishing unsupported stock/review facts in structured data.
+- PR #88 CI, merge, Cloudflare deployment, and live metadata/sitemap smoke tests are pending. Do not claim production SEO is complete until these gates pass.
