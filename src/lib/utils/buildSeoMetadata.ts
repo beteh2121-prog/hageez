@@ -22,7 +22,7 @@ export function normalizeSiteUrl(value: string | undefined = process.env.NEXT_PU
 
 /** Strip markup and normalize whitespace before text is emitted into metadata. */
 export function cleanSeoText(value: string | null | undefined): string {
-  if (!value) return '';
+  if (typeof value !== 'string' || !value) return '';
   return value
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
     .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
@@ -37,7 +37,7 @@ export function cleanSeoText(value: string | null | undefined): string {
 
 /** Only publish crawlable HTTP(S) image URLs; storage keys are not image URLs. */
 export function absoluteSeoImage(value: string | null | undefined): string {
-  if (!value) return '';
+  if (typeof value !== 'string' || !value) return '';
   try {
     const parsed = new URL(value.trim());
     if (
