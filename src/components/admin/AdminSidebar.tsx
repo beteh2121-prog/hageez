@@ -15,6 +15,7 @@ import {
   FileText,
   Palette,
   Tags,
+  Search,
 } from 'lucide-react';
 import { useSignOut } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils/cn';
@@ -28,6 +29,7 @@ const NAV_ITEMS = [
   { href: '/admin/orders', label: 'Orders', icon: ShoppingBag },
   { href: '/admin/affiliate', label: 'Affiliate', icon: TrendingUp },
   { href: '/admin/blog', label: 'Blog & Editorial', icon: PenSquare },
+  { href: '/admin/seo', label: 'SEO Health', icon: Search },
   { href: '/admin/pages', label: 'Pages', icon: FileText },
   { href: '/admin/site-settings', label: 'Site Settings', icon: Palette },
   { href: '/admin/settings', label: 'Account', icon: Settings },
