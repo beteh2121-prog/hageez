@@ -656,6 +656,8 @@ This section supersedes the interim implementation statuses recorded in Sections
 
 ## 30. SEO health dashboard — PR #90 merged and deployed — 2026-12-28
 
+This section supersedes the Phase 1D status in Section 28, which listed the SEO health dashboard as the next task before PR #90 was merged and deployed.
+
 - PR #90: https://github.com/beteh2121-prog/hageez/pull/90 — merged at 2b8d72c13fd4f9b98026292bfc4e5c573e3c4603.
 - Final PR CI passed all five jobs: lint/TypeScript, Blog CMS RLS, isolated B2 diagnostic Worker build, 146 unit tests across 24 files, and production/Cloudflare Worker build verification.
 - Cloudflare production deployment run #158 completed successfully. The published blog route and static/plain/article/sidebar diagnostics returned HTTP 200.
