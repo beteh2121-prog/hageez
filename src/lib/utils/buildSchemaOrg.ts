@@ -1,24 +1,36 @@
 import type { Download, KdpBook, Merch } from '@/types';
 import { buildAffiliateUrl } from '@/lib/amazon/affiliate';
+import { absoluteSeoImage, cleanSeoText } from '@/lib/utils/buildSeoMetadata';
 
 const SITE_NAME = 'Ethiopian Orthodox Heritage';
 
-export function buildProductSchema(product: Merch): Record<string, unknown> {
+export function buildProductSchema(
+  product: Merch,
+  url?: string,
+  description?: string,
+): Record<string, unknown> {
+  const images = product.images.map((image) => absoluteSeoImage(image.url)).filter(Boolean);
+  const availability = product.stock_count === null
+    ? undefined
+    : product.stock_count > 0
+      ? 'https://schema.org/InStock'
+      : 'https://schema.org/OutOfStock';
+
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.title,
-    description: product.description ?? undefined,
-    image: product.images.map((img) => img.url),
-    sku: product.fourthwall_id,
+    description: cleanSeoText(description ?? product.description) || undefined,
+    image: images.length ? images : undefined,
+    url,
     brand: { '@type': 'Brand', name: SITE_NAME },
-    keywords: (product.seo_keywords ?? product.tags).join(', '),
+    keywords: (product.seo_keywords ?? product.tags).join(', ') || undefined,
     offers: {
       '@type': 'Offer',
       price: (product.price_cents / 100).toFixed(2),
       priceCurrency: product.currency,
-      availability:
-        product.status === 'active' ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      url,
+      availability,
     },
   };
 }
