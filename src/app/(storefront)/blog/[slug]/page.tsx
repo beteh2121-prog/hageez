@@ -4,7 +4,7 @@ import { descendantIds } from '@/lib/categories';
 export const revalidate = 600;
 
 export async function generateMetadata({ params, searchParams }: { params: { slug: string }; searchParams?: { __render?: string } }): Promise<Metadata> {
-  if (searchParams?.__render === 'static') return { title: 'Blog route diagnostic' };
+  if (searchParams?.__render === 'static') return { title: 'Blog route diagnostic', robots: { index: false, follow: false } };
 
   try {
     const [{ getNativeBlogPostBySlug }, { buildBlogSeo }, { normalizeSiteUrl }] = await Promise.all([
