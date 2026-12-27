@@ -11,9 +11,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = normalizeSiteUrl();
   const supabase = createStaticClient();
 
-  const [catalog, booksResult, posts] = await Promise.all([
+  const [catalog, books, posts] = await Promise.all([
     getCatalog().catch(() => ({ categories: [], items: [] })),
-    supabase.from('kdp_books').select('asin').eq('is_published', true),
+    supabase.from('kdp_books').select('asin').eq('is_published', true).then(({ data, error }) => error ? [] : data ?? []).catch(() => []),
     getNativeBlogPosts().catch(() => []),
   ]);
 
@@ -30,15 +30,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   add('/books', 0.8, 'weekly');
   add('/blog', 0.8, 'daily');
 
+  const digitalProductIds = new Set(catalog.items
+    .filter((item) => item.kind === 'download' && item.download.fourthwall_product_id)
+    .map((item) => item.kind === 'download' ? item.download.fourthwall_product_id as string : ''));
+
   for (const item of catalog.items) {
     if (item.kind === 'merch') {
-      add(productPath(item.merch.slug), 0.7, 'weekly');
+      if (!digitalProductIds.has(item.merch.fourthwall_id)) add(productPath(item.merch.slug), 0.7, 'weekly');
     } else {
       add(`/downloads/${encodeURIComponent(item.download.slug)}`, 0.7, 'monthly');
     }
   }
 
-  for (const book of booksResult.data ?? []) {
+  for (const book of books) {
     add(`/books/${encodeURIComponent(book.asin)}`, 0.7, 'monthly');
   }
 
