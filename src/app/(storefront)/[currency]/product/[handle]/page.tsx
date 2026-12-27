@@ -65,9 +65,18 @@ const loadDigitalIds = cache(async (): Promise<Map<string, string>> => {
 const loadProduct = cache(async (handle: string, currency: string) => {
   const supabase = createStaticClient();
 
+  const loadMerchBySlug = async (): Promise<Merch | null> => {
+    try {
+      const { data } = await supabase.from('merch').select('*').eq('slug', handle).eq('status', 'active').maybeSingle();
+      return (data as Merch | null) ?? null;
+    } catch {
+      return null;
+    }
+  };
+
   const [fwBySlug, merchBySlug] = await Promise.all([
     fetchFourthwallProductBySlug(handle, currency),
-    supabase.from('merch').select('*').eq('slug', handle).eq('status', 'active').maybeSingle().then(({ data }) => data as Merch | null).catch(() => null),
+    loadMerchBySlug(),
   ]);
 
   let fw: FourthwallStorefrontProduct | null = fwBySlug;
@@ -261,7 +270,9 @@ export default async function ProductPage({ params }: { params: PageParams }) {
             images={
               view && view.images.length > 0
                 ? view.images
-                : (Array.isArray(merch?.images) ? merch.images : []).map((image) => ({ url: image.url, alt: image.alt }))
+                : (Array.isArray(merch?.images) ? merch.images : [])
+                    .filter((image) => image && typeof image.url === 'string')
+                    .map((image) => ({ url: image.url, alt: image.alt }))
             }
             title={title}
           />
