@@ -41,7 +41,7 @@ export function buildBookSchema(book: KdpBook): Record<string, unknown> {
     numberOfPages: book.page_count ?? undefined,
     inLanguage: book.language,
     datePublished: book.published_date ?? undefined,
-    isbn: book.asin,
+    identifier: { '@type': 'PropertyValue', propertyID: 'ASIN', value: book.asin },
     keywords: (book.seo_keywords ?? [...book.tags, ...book.categories]).join(', '),
     offers: book.price_usd
       ? {
