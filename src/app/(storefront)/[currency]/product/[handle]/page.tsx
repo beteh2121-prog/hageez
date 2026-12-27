@@ -5,6 +5,7 @@ import { ExternalLink } from 'lucide-react';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { createStaticClient } from '@/lib/supabase/static';
 import { absoluteSeoImage, buildMerchSeo, cleanSeoText, normalizeSiteUrl } from '@/lib/utils/buildSeoMetadata';
+import { buildProductSchema } from '@/lib/utils/buildSchemaOrg';
 import { formatPrice } from '@/lib/utils/formatPrice';
 import {
   fetchFourthwallProductBySlug,
@@ -208,11 +209,15 @@ export default async function ProductPage({ params }: { params: PageParams }) {
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-10">
-      {view && (
+      {view ? (
         <SchemaScript
           schema={buildProductJsonLd(view, `${SITE_URL}${productPath(view.slug)}`, plainDescription)}
         />
-      )}
+      ) : merch ? (
+        <SchemaScript
+          schema={buildProductSchema(merch, `${SITE_URL}${productPath(merch.slug)}`, plainDescription)}
+        />
+      ) : null}
 
       <nav className="mb-8 flex items-center gap-2 text-sm text-charcoal/50">
         <Link href="/" className="hover:text-gold">Home</Link>
