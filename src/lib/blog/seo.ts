@@ -18,8 +18,12 @@ function canonicalFromPost(value: string | null, fallback: string): string {
       if (
         (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
         parsed.hostname !== 'localhost' &&
-        parsed.hostname !== '127.0.0.1'
+        parsed.hostname !== '127.0.0.1' &&
+        !parsed.username &&
+        !parsed.password
       ) {
+        parsed.search = '';
+        parsed.hash = '';
         return parsed.toString();
       }
     } catch {
