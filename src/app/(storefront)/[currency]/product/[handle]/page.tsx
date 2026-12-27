@@ -62,7 +62,7 @@ const loadProduct = cache(async (handle: string, currency: string) => {
 
   const [fwBySlug, merchBySlug] = await Promise.all([
     fetchFourthwallProductBySlug(handle, currency),
-    supabase.from('merch').select('*').eq('slug', handle).maybeSingle(),
+    supabase.from('merch').select('*').eq('slug', handle).eq('status', 'active').maybeSingle(),
   ]);
 
   let fw: FourthwallStorefrontProduct | null = fwBySlug;
@@ -75,7 +75,7 @@ const loadProduct = cache(async (handle: string, currency: string) => {
   }
 
   if (fw && !merch) {
-    const byId = await supabase.from('merch').select('*').eq('fourthwall_id', fw.id).maybeSingle();
+    const byId = await supabase.from('merch').select('*').eq('fourthwall_id', fw.id).eq('status', 'active').maybeSingle();
     merch = (byId.data as Merch | null) ?? null;
   }
 
