@@ -63,6 +63,14 @@ describe('SEO health audit', () => {
     expect(summary).not.toHaveProperty('score');
   });
 
+  it('warns when the available source description is too short for a useful snippet', () => {
+    const [item] = buildSeoAuditItems([{ ...baseInput, sourceDescription: 'Short description.' }]);
+
+    expect(item.issues).toContain(
+      'Source description is very short; add accurate, page-specific detail before using it as a search snippet.',
+    );
+  });
+
   it('keeps generated descriptions within the search-snippet guide', () => {
     const [item] = buildSeoAuditItems([{ ...baseInput, sourceDescription: 'A detailed resource. '.repeat(30) }]);
 
