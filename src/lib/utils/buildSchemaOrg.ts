@@ -15,6 +15,13 @@ export function buildProductSchema(
     : product.stock_count > 0
       ? 'https://schema.org/InStock'
       : 'https://schema.org/OutOfStock';
+  const offer: Record<string, unknown> = {
+    '@type': 'Offer',
+    price: (product.price_cents / 100).toFixed(2),
+    priceCurrency: product.currency,
+    url,
+  };
+  if (availability) offer.availability = availability;
 
   return {
     '@context': 'https://schema.org',
@@ -25,13 +32,7 @@ export function buildProductSchema(
     url,
     brand: { '@type': 'Brand', name: SITE_NAME },
     keywords: (product.seo_keywords ?? product.tags).join(', ') || undefined,
-    offers: {
-      '@type': 'Offer',
-      price: (product.price_cents / 100).toFixed(2),
-      priceCurrency: product.currency,
-      url,
-      availability,
-    },
+    offers: offer,
   };
 }
 
