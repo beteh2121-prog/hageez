@@ -222,3 +222,55 @@ Do not add database columns or external providers until the exact need is establ
 | Phases 2–7 | Not started | No feature implementation is claimed |
 
 Update this table only when work and verification have actually occurred.
+
+
+## 10. Expanded scope — professional product SEO and blog SEO
+
+The SEO foundation covers both editorial content and the complete HaGeez product catalog. These are distinct content types and must use their own metadata and structured-data rules while sharing technical infrastructure.
+
+### Product SEO scope
+
+Cover every product family:
+- Fourthwall merchandise (merch)
+- Digital downloads and eBooks (downloads, including ebook-kind records)
+- Amazon KDP books (kdp_books)
+- Public collection/category pages (/shop, /ebooks, /downloads, /books, and dynamic category pages)
+
+The current type definitions already include SEO fields for merchandise, downloads, and KDP books: SEO title, description, keywords, Open Graph image, and focus keyword. Merchandise and downloads also include Google product category. Existing helpers include buildMerchSeo, buildDownloadSeo, and buildBookSeo; structured-data helpers include Product, DigitalDocument, and Book schemas. Individual book and download routes already call their metadata/schema helpers. This is an extension and quality-hardening task, not a greenfield SEO system.
+
+The merchandise detail route and its metadata/schema wiring still require a precise route-path audit before implementation. Merchandise canonical URLs are currently derived through the Fourthwall currency-aware productPath helper; ensure the canonical is stable and does not create duplicate indexable URLs for currency variants.
+
+### Blog SEO scope
+
+Use the existing native blog_posts SEO columns and editor. Complete article-specific public metadata, canonical handling, social image controls, Article/BlogPosting structured data, and published/indexable sitemap behavior. Keep draft/preview access private and never expose drafts in public metadata or sitemap output.
+
+### Professional SEO requirements
+
+1. **Metadata quality:** meaningful unique title and description per indexable page; safe fallbacks; absolute canonical URLs; Open Graph and Twitter metadata; correct locale/site identity; no accidental empty or localhost URLs.
+2. **Indexation controls:** explicit indexability rules for published products/articles, drafts, archived/unavailable records, and duplicate/filter variants. Avoid indexing thin, empty, or private pages.
+3. **Structured data:** schema that accurately matches visible page content and real commerce data. Use Product/Offer for merchandise where applicable, Book for KDP titles, DigitalDocument for digital resources, and Article/BlogPosting for blog posts. Add BreadcrumbList/Organization/WebSite only where the rendered page supports it. Never invent reviews, ratings, stock, prices, authors, dates, or other attributes.
+4. **Images and sharing:** use valid crawlable absolute image URLs, descriptive image alt text, appropriate social image fallbacks, and robust handling of missing media.
+5. **Catalog/category SEO:** unique title/description and canonical behavior for each collection and category page; prevent client-side search/filter states from creating duplicate indexable URLs.
+6. **Internal discovery:** useful links among related products, categories, books, downloads, and relevant blog articles without forced keyword anchors.
+7. **Admin quality:** make existing SEO fields usable and understandable in the relevant product and blog editors; provide live search/social previews, sensible length guidance, validation, and clear fallback explanations. Keep focus keywords as editorial guidance, not a ranking promise.
+8. **Performance and crawlability:** preserve server-rendered metadata, stable URLs, cache correctness, image delivery, and Cloudflare Workers compatibility.
+9. **Measurement:** prepare for optional Google Search Console and Merchant Center integrations only after reviewing free access, account permissions, data terms, and privacy. Do not require paid SEO APIs for the core release.
+
+### Delivery order
+
+- **Phase 1A — shared technical foundation:** site metadata/base URL validation, canonical/robots conventions, reusable metadata helpers, sitemap/robots, structured-data validation utilities, and tests.
+- **Phase 1B — product SEO:** audit and complete merchandise detail route; harden book/download metadata and schemas; improve collection/category metadata; verify product editor controls and image/price/availability correctness.
+- **Phase 1C — blog SEO:** article-specific metadata, canonical and social image controls, Article schema, published sitemap entries, and editor search/social preview.
+- **Phase 1D — SEO quality dashboard:** deterministic checks for missing/duplicate titles, descriptions, images/alt text, canonical/indexability issues, schema completeness, broken internal links, and thin metadata. Scores must expose checks and must not claim to predict rankings.
+- **Later research assistant:** keyword/intent research, source-backed briefs, AI-search readiness and editorial assistance remain separate from the technical SEO foundation.
+
+### Acceptance gates
+
+- Tests cover every product family and blog article metadata, fallbacks, canonical URL, robots behavior, social image selection, and schema output.
+- Structured data is validated against rendered page facts; no fabricated price, stock, review or rating data.
+- Sitemap includes only intended public, canonical, indexable URLs.
+- Draft, preview, published, archived and unavailable states are tested.
+- Existing checkout, affiliate links, product images, blog rendering, and preview/published parity remain unchanged.
+- Lint, TypeScript, unit tests, RLS tests where applicable, production build, Cloudflare Worker build, CI, and post-deployment route checks pass.
+- No production database migration or external integration is added unless the audit proves it is required and the change is reviewed.
+
