@@ -9,8 +9,14 @@ export function buildProductSchema(
   url?: string,
   description?: string,
 ): Record<string, unknown> {
-  const images = product.images.map((image) => absoluteSeoImage(image.url)).filter(Boolean);
-  const availability = product.stock_count === null
+  const productImages = Array.isArray(product.images) ? product.images : [];
+  const images = productImages
+    .filter((image) => image && typeof image.url === 'string')
+    .map((image) => absoluteSeoImage(image.url))
+    .filter(Boolean);
+  const tags = Array.isArray(product.tags) ? product.tags : [];
+  const seoKeywords = Array.isArray(product.seo_keywords) ? product.seo_keywords : [];
+  const availability = typeof product.stock_count !== 'number'
     ? undefined
     : product.stock_count > 0
       ? 'https://schema.org/InStock'
@@ -31,7 +37,7 @@ export function buildProductSchema(
     image: images.length ? images : undefined,
     url,
     brand: { '@type': 'Brand', name: SITE_NAME },
-    keywords: (product.seo_keywords?.length ? product.seo_keywords : product.tags).join(', ') || undefined,
+    keywords: (seoKeywords.length ? seoKeywords : tags).join(', ') || undefined,
     offers: offer,
   };
 }
