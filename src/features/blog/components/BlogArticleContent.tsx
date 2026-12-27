@@ -57,7 +57,7 @@ export default function BlogArticleContent({ post, blocks, components, preview =
   const headingBlocks = articleBlocks.filter((block) => block._type === 'block');
 
   return (
-    <div className="order-1 min-w-0 lg:order-1">
+    <div className="order-1 min-w-0 xl:order-2">
       {post.tags?.[0] && (
         <span className="mb-4 inline-block rounded-full bg-gold px-3 py-1 text-xs text-cream">
           {post.tags[0]}
