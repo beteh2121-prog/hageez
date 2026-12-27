@@ -143,21 +143,26 @@ export function buildProductView(product: FourthwallStorefrontProduct): ProductV
 export function buildProductJsonLd(view: ProductView, url: string, description: string): Record<string, unknown> {
   const prices = view.variants.map((variant) => variant.price);
   const anyAvailable = view.variants.some((variant) => variant.available);
-
-  return {
+  const schema: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: view.name,
-    description,
+    description: description || undefined,
     url,
-    image: view.images.map((image) => image.url),
-    offers: {
+    brand: { '@type': 'Brand', name: 'Ethiopian Orthodox Heritage' },
+  };
+
+  if (view.images.length > 0) schema.image = view.images.map((image) => image.url);
+  if (prices.length > 0) {
+    schema.offers = {
       '@type': 'AggregateOffer',
       priceCurrency: view.currency,
-      lowPrice: prices.length ? Math.min(...prices) : 0,
-      highPrice: prices.length ? Math.max(...prices) : 0,
+      lowPrice: Math.min(...prices),
+      highPrice: Math.max(...prices),
       offerCount: view.variants.length,
       availability: anyAvailable ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-    },
-  };
+    };
+  }
+
+  return schema;
 }
