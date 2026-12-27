@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { CORE_SECTION_SLUGS, getCatalog } from '@/lib/supabase/catalog';
+import { CORE_SECTION_SLUGS, getCatalog, type CatalogData } from '@/lib/supabase/catalog';
 import { getNativeBlogPosts } from '@/lib/blog/native';
 import { buildBlogSeo } from '@/lib/blog/seo';
 import { createStaticClient } from '@/lib/supabase/static';
@@ -13,11 +13,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = normalizeSiteUrl();
   const supabase = createStaticClient();
 
-  const [catalog, books, posts] = await Promise.all([
-    getCatalog().catch(() => ({ categories: [], items: [] })),
-    supabase.from('kdp_books').select('asin').eq('is_published', true).then(({ data, error }) => error ? [] : data ?? []).catch(() => []),
-    getNativeBlogPosts().catch(() => []),
-  ]);
+  const catalogPromise: Promise<CatalogData> = getCatalog().catch(
+    (): CatalogData => ({ categories: [], items: [] }),
+  );
+  const booksPromise: Promise<{ asin: string }[]> = (async () => {
+    try {
+      const { data, error } = await supabase
+        .from('kdp_books')
+        .select('asin')
+        .eq('is_published', true);
+      return error ? [] : (data ?? []) as { asin: string }[];
+    } catch {
+      return [];
+    }
+  })();
+  const postsPromise = getNativeBlogPosts().catch(() => []);
+  const [catalog, books, posts] = await Promise.all([catalogPromise, booksPromise, postsPromise]);
 
   const entries = new Map<string, MetadataRoute.Sitemap[number]>();
   const addUrl = (url: string, priority: number, changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency'] = 'monthly') => {
