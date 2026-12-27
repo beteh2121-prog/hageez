@@ -1,14 +1,12 @@
 import type { Metadata } from 'next';
+import { buildCollectionSeo } from '@/lib/utils/buildSeoMetadata';
 import { createStaticClient } from '@/lib/supabase/static';
 import SectionHeader from '@/components/shared/SectionHeader';
 import BooksBrowser from '@/features/books/components/BooksBrowser';
 import type { KdpBook } from '@/types';
 
 export const revalidate = 3600;
-export const metadata: Metadata = {
-  title: 'Books',
-  description: 'Curated Ethiopian Orthodox theology and literature — KDP titles on Amazon.',
-};
+export const metadata: Metadata = buildCollectionSeo('Physical Books', 'Curated Ethiopian Orthodox theology and literature — KDP titles on Amazon.', '/books');
 
 async function getBooks(): Promise<KdpBook[]> {
   const supabase = createStaticClient();
