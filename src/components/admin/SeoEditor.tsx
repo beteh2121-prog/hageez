@@ -71,7 +71,7 @@ export default function SeoEditor<T extends FieldValues & SeoEditableFields>({
 
           <div>
             <label className="text-sm font-medium text-charcoal/70">SEO Title</label>
-            <input {...register('seo_title' as Path<T>)} className={inputClass} />
+            <input {...register('seo_title' as Path<T>)} className={inputClass} maxLength={60} />
             <p className={cn('mt-1 text-xs', counterColor(seoTitle.length, 55, 60))}>
               {seoTitle.length}/60{seoTitle.length >= 60 && ' — Over limit'}
             </p>
@@ -86,7 +86,7 @@ export default function SeoEditor<T extends FieldValues & SeoEditableFields>({
 
           <div>
             <label className="text-sm font-medium text-charcoal/70">Meta Description</label>
-            <textarea {...register('seo_description' as Path<T>)} rows={3} className={inputClass} />
+            <textarea {...register('seo_description' as Path<T>)} rows={3} className={inputClass} maxLength={160} />
             <p className={cn('mt-1 text-xs', counterColor(seoDescription.length, 140, 160))}>
               {seoDescription.length}/160
             </p>
@@ -113,7 +113,7 @@ export default function SeoEditor<T extends FieldValues & SeoEditableFields>({
               />
             </div>
             <p className="mt-1 text-xs text-charcoal/50">
-              Add search phrases like: &quot;ethiopian orthodox books&quot;, &quot;tewahedo liturgy&quot;
+              Optional topic labels for internal checks and structured data. Avoid repetition or keyword stuffing; Google does not use the meta keywords tag as a ranking signal.
             </p>
           </div>
 
