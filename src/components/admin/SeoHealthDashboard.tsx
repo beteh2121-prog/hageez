@@ -250,7 +250,7 @@ export default function SeoHealthDashboard() {
 
   const loading = products.isLoading || downloads.isLoading || books.isLoading || blogLoading;
   const error = products.error || downloads.error || books.error;
-  const errorMessage = error instanceof Error ? error.message : blogError;
+  const errorMessage = error instanceof Error ? error.message : error ? String(error) : blogError;
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
