@@ -31,7 +31,7 @@ async function getDownload(slug: string): Promise<Download | null> {
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const download = await getDownload(params.slug);
-  if (!download) return { title: 'Download not found' };
+  if (!download) return { title: 'Download not found', robots: { index: false, follow: false } };
 
   const seo = buildDownloadSeo(download, SITE_URL);
   return {
