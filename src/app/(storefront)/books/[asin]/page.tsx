@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft, BookOpen, Tag } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { createStaticClient } from '@/lib/supabase/static';
-import { buildBookSeo } from '@/lib/utils/buildSeoMetadata';
+import { buildBookSeo, normalizeSiteUrl } from '@/lib/utils/buildSeoMetadata';
 import { buildBookSchema } from '@/lib/utils/buildSchemaOrg';
 import SchemaScript from '@/components/shared/SchemaScript';
 import AffiliateButton from '@/features/books/components/AffiliateButton';
@@ -14,7 +14,7 @@ import type { KdpBook, Merch } from '@/types';
 
 export const revalidate = 3600;
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
+const SITE_URL = normalizeSiteUrl();
 
 export async function generateStaticParams() {
   const supabase = createStaticClient();
@@ -24,7 +24,7 @@ export async function generateStaticParams() {
 
 async function getBook(asin: string): Promise<KdpBook | null> {
   const supabase = await createClient();
-  const { data } = await supabase.from('kdp_books').select('*').eq('asin', asin).single();
+  const { data } = await supabase.from('kdp_books').select('*').eq('asin', asin).eq('is_published', true).single();
   return data as KdpBook | null;
 }
 
@@ -36,9 +36,22 @@ export async function generateMetadata({ params }: { params: { asin: string } })
   return {
     title: seo.title,
     description: seo.description,
-    keywords: seo.keywords,
+    keywords: seo.keywords.length ? seo.keywords : undefined,
     alternates: { canonical: seo.canonicalUrl },
-    openGraph: { type: 'book', images: seo.ogImage ? [seo.ogImage] : undefined },
+    openGraph: {
+      type: 'book',
+      siteName: 'Ethiopian Orthodox Heritage',
+      title: seo.title,
+      description: seo.description,
+      url: seo.canonicalUrl,
+      images: seo.ogImage ? [{ url: seo.ogImage, alt: book.title }] : undefined,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: seo.title,
+      description: seo.description,
+      images: seo.ogImage ? [seo.ogImage] : undefined,
+    },
   };
 }
 
