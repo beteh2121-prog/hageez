@@ -62,7 +62,7 @@ export default async function DownloadPage({ params }: { params: { slug: string 
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-12">
-      <SchemaScript schema={buildDigitalDocumentSchema(download)} />
+      <SchemaScript schema={buildDigitalDocumentSchema(download, buildDownloadSeo(download, SITE_URL).canonicalUrl)} />
 
       <h1 className="font-serif text-3xl text-brown">{download.title}</h1>
 
