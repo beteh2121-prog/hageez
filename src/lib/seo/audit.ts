@@ -58,7 +58,8 @@ function truncateAtWord(value: string, maxLength: number): string {
 }
 
 function makeSuggestedTitle(title: string, author?: string | null): string {
-  const subject = [cleanSeoText(title), cleanSeoText(author)].filter(Boolean).join(author ? ' by ' : '');
+  const cleanTitle = cleanSeoText(title) || 'Untitled content';
+  const subject = [cleanTitle, cleanSeoText(author)].filter(Boolean).join(author ? ' by ' : '');
   const fullTitle = subject.toLowerCase().includes(SITE_NAME.toLowerCase())
     ? subject
     : `${subject} | ${SITE_NAME}`;
@@ -71,8 +72,9 @@ function makeSuggestedDescription(title: string, sourceDescription?: string | nu
 } {
   const source = cleanSeoText(sourceDescription);
   if (source) return { value: truncateAtWord(source, DESCRIPTION_LIMIT), isGeneric: false };
+  const cleanTitle = cleanSeoText(title) || 'this resource';
   return {
-    value: truncateAtWord(`Explore ${cleanSeoText(title)} from ${SITE_NAME}.`, DESCRIPTION_LIMIT),
+    value: truncateAtWord(`Explore ${cleanTitle} from ${SITE_NAME}.`, DESCRIPTION_LIMIT),
     isGeneric: true,
   };
 }
@@ -126,7 +128,7 @@ export function buildSeoAuditItems(inputs: SeoAuditInput[]): SeoAuditItem[] {
   const titleGroups = new Map<string, string[]>();
   const descriptionGroups = new Map<string, string[]>();
   for (const item of initial) {
-    const titleKey = item.seoTitle.toLocaleLowerCase();
+    const titleKey = item.seoTitle.toLowerCase();
     const descriptionKey = item.seoDescription.toLocaleLowerCase();
     if (titleKey) titleGroups.set(titleKey, [...(titleGroups.get(titleKey) ?? []), item.id]);
     if (descriptionKey) descriptionGroups.set(descriptionKey, [...(descriptionGroups.get(descriptionKey) ?? []), item.id]);
