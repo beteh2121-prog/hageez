@@ -1,14 +1,12 @@
 import type { Metadata } from 'next';
+import { buildCollectionSeo } from '@/lib/utils/buildSeoMetadata';
 import SectionHeader from '@/components/shared/SectionHeader';
 import BlogBrowser from '@/features/blog/components/BlogBrowser';
 import type { BlogPost } from '@/types';
 import { getNativeBlogPosts } from '@/lib/blog/native';
 
 export const revalidate = 600;
-export const metadata: Metadata = {
-  title: 'Blog',
-  description: 'Articles on Ethiopian Orthodox faith, history, and culture.',
-};
+export const metadata: Metadata = buildCollectionSeo('Blog', 'Articles on Ethiopian Orthodox theology, history, saints, culture, and spiritual life.', '/blog');
 
 export default async function BlogPage() {
   let posts: BlogPost[] = [];
