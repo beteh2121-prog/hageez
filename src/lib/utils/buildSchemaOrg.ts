@@ -31,7 +31,7 @@ export function buildProductSchema(
     image: images.length ? images : undefined,
     url,
     brand: { '@type': 'Brand', name: SITE_NAME },
-    keywords: (product.seo_keywords ?? product.tags).join(', ') || undefined,
+    keywords: (product.seo_keywords?.length ? product.seo_keywords : product.tags).join(', ') || undefined,
     offers: offer,
   };
 }
@@ -55,7 +55,7 @@ export function buildBookSchema(book: KdpBook): Record<string, unknown> {
     inLanguage: book.language,
     datePublished: book.published_date ?? undefined,
     identifier: { '@type': 'PropertyValue', propertyID: 'ASIN', value: book.asin },
-    keywords: (book.seo_keywords ?? [...book.tags, ...book.categories]).join(', '),
+    keywords: (book.seo_keywords?.length ? book.seo_keywords : [...book.tags, ...book.categories]).join(', '),
     offers: book.price_usd
       ? {
           '@type': 'Offer',
