@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { KdpBook } from '@/types';
-import { buildBookSchema } from '@/lib/utils/buildSchemaOrg';
+import type { Download, KdpBook, Merch } from '@/types';
+import { buildBookSchema, buildDigitalDocumentSchema, buildProductSchema } from '@/lib/utils/buildSchemaOrg';
 
 describe('book structured data identifiers', () => {
   it('labels the Amazon ASIN as an ASIN rather than incorrectly treating it as an ISBN', () => {
@@ -27,5 +27,48 @@ describe('book structured data identifiers', () => {
       identifier: { '@type': 'PropertyValue', propertyID: 'ASIN', value: 'B012345678' },
     });
     expect(schema).not.toHaveProperty('isbn');
+  });
+});
+
+
+describe('merchandise and digital resource structured data', () => {
+  it('does not invent stock availability when the inventory count is unknown', () => {
+    const product = {
+      title: 'Orthodox Shirt',
+      description: '<p>Faith-inspired apparel.</p>',
+      images: [{ url: 'https://cdn.example/shirt.jpg', alt: 'Orthodox shirt' }],
+      seo_keywords: null,
+      tags: ['apparel'],
+      price_cents: 2500,
+      currency: 'USD',
+      stock_count: null,
+    } as unknown as Merch;
+
+    const schema = buildProductSchema(product, 'https://store.example/USD/product/orthodox-shirt');
+
+    expect(schema).toMatchObject({
+      '@type': 'Product',
+      description: 'Faith-inspired apparel.',
+      brand: { '@type': 'Brand', name: 'Ethiopian Orthodox Heritage' },
+      offers: { '@type': 'Offer', price: '25.00', priceCurrency: 'USD' },
+    });
+    expect((schema.offers as Record<string, unknown>)).not.toHaveProperty('availability');
+  });
+
+  it('uses a supported MIME type for a PDF digital document', () => {
+    const download = {
+      title: 'Prayer Guide',
+      description: 'A digital prayer resource.',
+      file_type: 'pdf',
+      price_cents: 0,
+    } as unknown as Download;
+
+    const schema = buildDigitalDocumentSchema(download);
+
+    expect(schema).toMatchObject({
+      '@type': 'DigitalDocument',
+      encodingFormat: 'application/pdf',
+      offers: { price: '0.00', priceCurrency: 'USD' },
+    });
   });
 });
