@@ -1,17 +1,17 @@
 import type { Metadata } from 'next';
 import type { BlogPost, KdpBook } from '@/types';
 import { descendantIds } from '@/lib/categories';
-import SchemaScript from '@/components/shared/SchemaScript';
-import { buildBlogPostingSchema, buildBlogSeo } from '@/lib/blog/seo';
-import { normalizeSiteUrl } from '@/lib/utils/buildSeoMetadata';
-
 export const revalidate = 600;
 
-const SITE_URL = normalizeSiteUrl();
+export async function generateMetadata({ params, searchParams }: { params: { slug: string }; searchParams?: { __render?: string } }): Promise<Metadata> {
+  if (searchParams?.__render === 'static') return { title: 'Blog route diagnostic' };
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   try {
-    const { getNativeBlogPostBySlug } = await import('@/lib/blog/native');
+    const [{ getNativeBlogPostBySlug }, { buildBlogSeo }, { normalizeSiteUrl }] = await Promise.all([
+      import('@/lib/blog/native'),
+      import('@/lib/blog/seo'),
+      import('@/lib/utils/buildSeoMetadata'),
+    ]);
     const post = await getNativeBlogPostBySlug(params.slug);
     if (!post) {
       return {
@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
       };
     }
 
-    const seo = buildBlogSeo(post, SITE_URL);
+    const seo = buildBlogSeo(post, normalizeSiteUrl());
     return {
       title: seo.title,
       description: seo.description,
@@ -209,6 +209,9 @@ export default async function BlogPostPage({
     { default: BlogArticleContent },
     { default: BlogArticleSidebar },
     { default: BlogProductAds },
+    { default: SchemaScript },
+    { buildBlogPostingSchema, buildBlogSeo },
+    { normalizeSiteUrl },
   ] = await Promise.all([
     import('next/link'),
     import('lucide-react'),
@@ -216,9 +219,12 @@ export default async function BlogPostPage({
     import('@/features/blog/components/BlogArticleContent'),
     import('@/features/blog/components/BlogArticleSidebar'),
     import('@/features/blog/components/BlogProductAds'),
+    import('@/components/shared/SchemaScript'),
+    import('@/lib/blog/seo'),
+    import('@/lib/utils/buildSeoMetadata'),
   ]);
 
-  const articleSeo = buildBlogSeo(post, SITE_URL);
+  const articleSeo = buildBlogSeo(post, normalizeSiteUrl());
   const articleSchema = buildBlogPostingSchema(post, articleSeo);
 
   return (
