@@ -1,15 +1,55 @@
 import type { Metadata } from 'next';
 import type { BlogPost, KdpBook } from '@/types';
 import { descendantIds } from '@/lib/categories';
+import SchemaScript from '@/components/shared/SchemaScript';
+import { buildBlogPostingSchema, buildBlogSeo } from '@/lib/blog/seo';
+import { normalizeSiteUrl } from '@/lib/utils/buildSeoMetadata';
 
 export const revalidate = 600;
 
-// Keep metadata static while isolating the production Server Component failure.
-// Dynamic article metadata will be restored after the route's rendering path is
-// confirmed healthy.
-export const metadata: Metadata = {
-  title: 'Blog | Ethiopian Orthodox Heritage',
-};
+const SITE_URL = normalizeSiteUrl();
+
+export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+  try {
+    const { getNativeBlogPostBySlug } = await import('@/lib/blog/native');
+    const post = await getNativeBlogPostBySlug(params.slug);
+    if (!post) {
+      return {
+        title: 'Article not found',
+        robots: { index: false, follow: false },
+      };
+    }
+
+    const seo = buildBlogSeo(post, SITE_URL);
+    return {
+      title: seo.title,
+      description: seo.description,
+      keywords: seo.keywords.length ? seo.keywords : undefined,
+      alternates: { canonical: seo.canonicalUrl },
+      openGraph: {
+        type: 'article',
+        siteName: 'Ethiopian Orthodox Heritage',
+        title: seo.title,
+        description: seo.description,
+        url: seo.canonicalUrl,
+        publishedTime: post.publishedAt,
+        authors: post.author?.name ? [post.author.name] : undefined,
+        images: seo.ogImage ? [{ url: seo.ogImage, alt: post.coverImageAlt || post.title }] : undefined,
+      },
+      twitter: {
+        card: 'summary_large_image',
+        title: seo.title,
+        description: seo.description,
+        images: seo.ogImage ? [seo.ogImage] : undefined,
+      },
+    };
+  } catch {
+    return {
+      title: 'Article unavailable',
+      robots: { index: false, follow: false },
+    };
+  }
+}
 
 
 function getBodyImageUrl(block: Record<string, unknown>): string | null {
@@ -178,8 +218,12 @@ export default async function BlogPostPage({
     import('@/features/blog/components/BlogProductAds'),
   ]);
 
+  const articleSeo = buildBlogSeo(post, SITE_URL);
+  const articleSchema = buildBlogPostingSchema(post, articleSeo);
+
   return (
     <>
+      <SchemaScript schema={articleSchema} />
       <ReadingProgress />
       <article className="mx-auto w-full max-w-[1440px] px-4 py-8 sm:px-6 lg:py-12">
         <Link
