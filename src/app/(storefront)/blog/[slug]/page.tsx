@@ -24,7 +24,6 @@ export async function generateMetadata({ params, searchParams }: { params: { slu
     return {
       title: seo.title,
       description: seo.description,
-      keywords: seo.keywords.length ? seo.keywords : undefined,
       alternates: { canonical: seo.canonicalUrl },
       openGraph: {
         type: 'article',
