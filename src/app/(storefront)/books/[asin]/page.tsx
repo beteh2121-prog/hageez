@@ -36,7 +36,6 @@ export async function generateMetadata({ params }: { params: { asin: string } })
   return {
     title: seo.title,
     description: seo.description,
-    keywords: seo.keywords.length ? seo.keywords : undefined,
     alternates: { canonical: seo.canonicalUrl },
     openGraph: {
       type: 'book',
