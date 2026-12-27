@@ -13,7 +13,7 @@ const baseInput: SeoAuditInput = {
 
 describe('SEO health audit', () => {
   it('creates reviewable title and description suggestions without saving data', () => {
-    const [item] = buildSeoAuditItems([baseInput]);
+    const item = buildSeoAuditItems([baseInput])[0]!;
 
     expect(item.suggestedTitle).toContain('Orthodox Heritage Shirt');
     expect(item.suggestedTitle).toContain('Ethiopian Orthodox Heritage');
@@ -25,7 +25,7 @@ describe('SEO health audit', () => {
   });
 
   it('flags generic description drafts when the source has no description', () => {
-    const [item] = buildSeoAuditItems([{ ...baseInput, sourceDescription: null, fallbackImageUrl: null }]);
+    const item = buildSeoAuditItems([{ ...baseInput, sourceDescription: null, fallbackImageUrl: null }])[0]!;
 
     expect(item.descriptionSuggestionIsGeneric).toBe(true);
     expect(item.suggestedDescription).toContain('Orthodox Heritage Shirt');
@@ -64,7 +64,7 @@ describe('SEO health audit', () => {
   });
 
   it('warns when the available source description is too short for a useful snippet', () => {
-    const [item] = buildSeoAuditItems([{ ...baseInput, sourceDescription: 'Short description.' }]);
+    const item = buildSeoAuditItems([{ ...baseInput, sourceDescription: 'Short description.' }])[0]!;
 
     expect(item.issues).toContain(
       'Source description is very short; add accurate, page-specific detail before using it as a search snippet.',
@@ -72,7 +72,7 @@ describe('SEO health audit', () => {
   });
 
   it('keeps generated descriptions within the search-snippet guide', () => {
-    const [item] = buildSeoAuditItems([{ ...baseInput, sourceDescription: 'A detailed resource. '.repeat(30) }]);
+    const item = buildSeoAuditItems([{ ...baseInput, sourceDescription: 'A detailed resource. '.repeat(30) }])[0]!;
 
     expect(item.suggestedDescription.length).toBeLessThanOrEqual(160);
   });
