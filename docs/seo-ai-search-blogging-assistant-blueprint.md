@@ -268,4 +268,9 @@ The first release is manual-first and provider-optional. Do not fabricate keywor
 
 The admin workspace now provides project edit/delete and source edit/delete controls. Project deletion is explicitly confirmed and cascades to the project's source references and brief. Source editing uses the same HTTP/HTTPS validation and normalized-URL convention as source creation. These operations remain confined to the separate research tables and do not mutate catalog or publishing records.
 
-The RLS test suite now includes editor source update/delete coverage and a project-deletion cascade assertion. The lifecycle-test extension is committed on the PR branch and requires CI verification against the latest commit. See the [implementation roadmap](seo-ai-search-implementation-roadmap.md) and [architecture audit](seo-ai-search-phase-1-architecture-audit.md) for acceptance status.
+The RLS test suite has been corrected to include editor source update/delete coverage and a project-deletion cascade assertion. These assertions are awaiting fresh CI verification against the corrected commit. See the [implementation roadmap](seo-ai-search-implementation-roadmap.md) and [architecture audit](seo-ai-search-phase-1-architecture-audit.md) for acceptance status.
+
+
+### Lifecycle test verification status
+
+The RLS test file has been corrected to include editor source update/delete and project deletion cascade assertions in [commit `b922e7e`](https://github.com/beteh2121-prog/hageez/commit/b922e7e94a957520d09f46b1639d80c901dc3d8a). These assertions are awaiting a fresh CI run against the corrected commit; the earlier run predates this correction. See the implementation roadmap and architecture audit for the current verification gates.
