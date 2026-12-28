@@ -153,3 +153,8 @@ Reference: [Supabase local development workflow](https://supabase.com/docs/guide
 ## Lifecycle test coverage correction — 2026-12-28
 
 The previous review documentation overstated the lifecycle coverage present in `supabase/tests/seo_research_rls.sql`. Direct inspection showed the claimed source update/delete and project cascade assertions were absent. The test file was corrected in [commit `b922e7e`](https://github.com/beteh2121-prog/hageez/commit/b922e7e94a957520d09f46b1639d80c901dc3d8a): it now attempts editor source update, source deletion, project deletion, and verifies cascade removal of dependent sources and the content brief. The previously observed CI run #52342049953 predates this test correction; a fresh run on the corrected head must pass before this coverage is accepted. No production migration or deployment has occurred.
+
+
+## Corrected lifecycle-test CI verification — 2026-12-28
+
+CI run [#52343080375](https://github.com/beteh2121-prog/hageez/actions/runs/52343080375) completed successfully on the corrected branch head. All five jobs passed: PostgreSQL RLS/lifecycle tests, isolated B2 diagnostic Worker build, lint/TypeScript, unit tests, and combined application/Cloudflare build. This confirms the corrected source update/delete and project deletion cascade assertions in isolated CI. It does not verify the authenticated UI against a live Supabase schema. The remaining gates are authenticated UI/runtime acceptance and preparation/review of the Supabase CLI baseline and migration. No production migration or deployment has occurred; PR #118 remains open.
