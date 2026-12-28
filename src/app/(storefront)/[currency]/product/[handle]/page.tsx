@@ -6,7 +6,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { createStaticClient } from '@/lib/supabase/static';
 import { absoluteSeoImage, buildMerchSeo, cleanSeoText, normalizeSiteUrl } from '@/lib/utils/buildSeoMetadata';
 import { buildProductSchema } from '@/lib/utils/buildSchemaOrg';
-import { formatPrice } from '@/lib/utils/formatPrice';
+import { formatPrice, formatPriceWithCode } from '@/lib/utils/formatPrice';
 import {
   fetchFourthwallProductBySlug,
   findFourthwallProduct,
@@ -241,6 +241,23 @@ export default async function ProductPage({ params }: { params: PageParams }) {
   }));
   const relatedProducts = relatedAll.filter((product) => !digitalIds.has(product.id)).slice(0, 4);
 
+  const merchPriceLabel = merch
+    ? await withProductStage('merch-price-formatting', () => formatPrice(merch.price_cents, merch.currency))
+    : null;
+  const relatedPriceLabels = await withProductStage('related-product-price-formatting', () =>
+    Object.fromEntries(relatedProducts.map((product) => [
+      product.id,
+      formatPriceWithCode(product.priceCents, product.currency),
+    ]))
+  );
+  if (view) {
+    await withProductStage('variant-price-formatting', () => {
+      for (const variant of view!.variants) {
+        formatPriceWithCode(Math.round(variant.price * 100), view!.currency);
+      }
+    });
+  }
+
   const descriptionBlock = description ? (
     <div className="border-t border-gold/10 pt-4">
       {isHtml(description) ? (
@@ -263,7 +280,7 @@ export default async function ProductPage({ params }: { params: PageParams }) {
         : null
   );
 
-  console.info('[product-route] render checkpoint', {
+  console.error('[product-route] render checkpoint', {
     stage: 'before-component-render',
     hasView: Boolean(view),
     canBuyHere,
@@ -301,7 +318,7 @@ export default async function ProductPage({ params }: { params: PageParams }) {
             <h1 className="font-serif text-3xl font-medium text-brown">{title}</h1>
             {merch && (
               <p className="font-serif text-3xl font-medium text-gold">
-                {formatPrice(merch.price_cents, merch.currency)}
+                {merchPriceLabel}
               </p>
             )}
             {view?.soldOut && <p className="text-sm text-crimson">Currently sold out.</p>}
@@ -321,7 +338,7 @@ export default async function ProductPage({ params }: { params: PageParams }) {
       )}
 
       {relatedProducts.length > 0 ? (
-        <RelatedProducts products={relatedProducts} />
+        <RelatedProducts products={relatedProducts} priceLabels={relatedPriceLabels} />
       ) : (
         // Fourthwall couldn't be reached: fall back to your own catalog (USD prices).
         taggedRelated.length > 0 && (

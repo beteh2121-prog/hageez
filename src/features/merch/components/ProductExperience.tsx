@@ -31,6 +31,7 @@ interface ProductExperienceProps {
  * (?color=Terracotta&size=M) so a link always opens the same variant.
  */
 export default function ProductExperience({ view, description }: ProductExperienceProps) {
+  if (typeof window === 'undefined') console.error('[product-render] ProductExperience entered', { imageCount: view.images.length, variantCount: view.variants.length });
   const openCart = useCartDrawer((state) => state.open);
   const cartMutation = useCartMutation();
   const checkout = useCheckout();

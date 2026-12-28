@@ -9,6 +9,7 @@ interface GalleryImage {
 }
 
 export default function ProductGallery({ images, title }: { images: GalleryImage[]; title: string }) {
+  if (typeof window === 'undefined') console.error('[product-render] ProductGallery entered', { imageCount: images.length });
   const [selected, setSelected] = useState(0);
 
   if (images.length === 0) {
