@@ -25,11 +25,14 @@ $$;
 -- A customer has authenticated table grants but no matching RLS policy.
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', false);
-do $$
+do $
 begin
-  if (select count(*) from public.seo_research_projects) <> 0 then
-    raise exception 'customer unexpectedly read SEO research projects';
+  if (select count(*) from public.seo_research_projects) <> 0
+    or (select count(*) from public.seo_research_sources) <> 0
+    or (select count(*) from public.seo_content_briefs) <> 0 then
+    raise exception 'customer unexpectedly read SEO research records';
   end if;
+
   begin
     insert into public.seo_research_projects (title, content_type, topic)
     values ('Customer attempt', 'blog_article', 'unauthorized');
@@ -37,8 +40,25 @@ begin
   exception when insufficient_privilege then
     null;
   end;
+
+  begin
+    insert into public.seo_research_sources (project_id, url, normalized_url)
+    values ('00000000-0000-0000-0000-000000000099',
+      'https://example.org/customer', 'https://example.org/customer');
+    raise exception 'customer unexpectedly created an SEO research source';
+  exception when insufficient_privilege then
+    null;
+  end;
+
+  begin
+    insert into public.seo_content_briefs (project_id)
+    values ('00000000-0000-0000-0000-000000000099');
+    raise exception 'customer unexpectedly created an SEO content brief';
+  exception when insufficient_privilege then
+    null;
+  end;
 end;
-$$;
+$;
 reset role;
 
 -- Editors can create projects, sources, and briefs across content types.
