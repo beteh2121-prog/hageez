@@ -89,6 +89,11 @@ jobs:
 
           origin='https://ethio-orthodox-store.beteh2121.workers.dev'
           url="$origin/blog/ghjjjlh-fhfj"
+          product_url="$origin/USD/product/2017-2nd-quarter-construction-works-only-direct-cost"
+
+          # Capture the known failing merchandise request while Wrangler tail is active.
+          product_status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' --connect-timeout 10 --max-time 25 "$product_url")" || product_status="000"
+          echo "Merchandise product diagnostic request: HTTP $product_status"
 
           # Separate App Router route handlers from React Server Component rendering.
           api_status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --connect-timeout 10 --max-time 20 --header 'x-middleware-render-diagnostic: bypass' "$origin/api/render-health")" || api_status="000"
