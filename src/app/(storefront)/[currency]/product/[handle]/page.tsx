@@ -87,17 +87,31 @@ const loadProduct = cache(async (handle: string, currency: string) => {
   }
 
   const loadMerchBySlug = async (): Promise<Merch | null> => {
-    if (!supabase) return null;
+    if (!supabase) {
+      console.error('[product-route] supabase-merch-lookup-skipped', { reason: 'client-unavailable' });
+      return null;
+    }
+    console.error('[product-route] supabase-merch-lookup-start', { handle });
     try {
-      const { data } = await supabase.from('merch').select('*').eq('slug', handle).eq('status', 'active').maybeSingle();
-      return (data as Merch | null) ?? null;
-    } catch {
+      const { data, error } = await supabase.from('merch').select('*').eq('slug', handle).eq('status', 'active').maybeSingle();
+      if (error) {
+        console.error('[product-route] supabase-merch-lookup-error', { code: error.code, message: error.message });
+        return null;
+      }
+      const merch = (data as Merch | null) ?? null;
+      console.error('[product-route] supabase-merch-lookup-complete', { found: Boolean(merch) });
+      return merch;
+    } catch (error) {
+      console.error('[product-route] supabase-merch-lookup-threw', {
+        name: error instanceof Error ? error.name : 'UnknownError',
+      });
       return null;
     }
   };
 
+  console.error('[product-route] primary-product-data-load-start', { handle, currency });
   const [fwBySlug, merchBySlug] = await withProductStage('primary-product-data-load', () => Promise.all([
-    fetchFourthwallProductBySlug(handle, currency),
+    withProductStage('fourthwall-product-by-slug', () => fetchFourthwallProductBySlug(handle, currency)),
     loadMerchBySlug(),
   ]));
   console.error('[product-route] load-product-primary-data-ready', { hasFourthwallProduct: Boolean(fwBySlug), hasMerchRecord: Boolean(merchBySlug) });
