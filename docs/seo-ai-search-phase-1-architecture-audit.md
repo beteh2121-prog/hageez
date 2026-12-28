@@ -112,3 +112,8 @@ The first implementation slice is in progress on [`feat/unified-seo-research-wor
 - The feature is not yet accepted: CI must validate the SQL and application build, and the SQL must be converted into a proper Supabase migration through the CLI workflow before any production schema change. No production migration or deployment has occurred.
 
 - Verification finding: the first CI run caught a malformed `normalized_url` CHECK expression in the new schema SQL. This was corrected on the implementation branch. Other jobs in that run (lint/TypeScript, unit tests, app build, and Worker build) passed; RLS must be rerun against the corrected head before merge.
+
+
+## CI finding and correction — 2026-12-28 (second run)
+
+The second PR #118 CI run isolated the remaining failure to the SQL test setup. The source table's `normalized_url` CHECK expression had been truncated, and stale SQL fragments had remained after the transaction terminator. PostgreSQL reported a syntax error at `unverified` because the preceding CHECK expression was unterminated. The SQL file has now been reduced to one complete transaction and the URL expression is restored to `and normalized_url ~* '^https?://[^[:space:]]+$'`. The file was re-read from the branch and verified to contain exactly one `seo_research_sources` table definition and one transaction terminator. The next CI run must confirm the isolated RLS suite passes; PR #118 remains unmerged and no production migration/deployment has occurred.
