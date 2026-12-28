@@ -1,0 +1,432 @@
+# HaGeez AI SEO & AI-Search Assistant — Phase Execution Specification
+
+**Status:** Detailed planning specification; not implementation approval.  
+**Date:** 2026-12-29  
+**Parent documents:** [Master specification](AI_PRODUCT_MASTER_SPEC.md) · [Implementation roadmap](AI_PRODUCT_IMPLEMENTATION_ROADMAP.md) · [Project control](HAGEEZ_PROJECT_CONTROL.md)
+
+## How to use this document
+
+This document expands the 13-phase roadmap into engineering work packages. It describes intended behavior and design obligations, not proof that a feature exists. Before implementing any work package, inspect the live repository and update the design to match the actual codebase. Proposed data contracts below are logical boundaries, not authorization to create tables or migrate production.
+
+Every phase uses these mandatory engineering gates:
+
+1. **Discovery:** inspect current code, data contracts, admin patterns, deployment/runtime constraints, tests and existing feature behavior.
+2. **Requirements traceability:** map original blueprint requirements and whole-catalog requirements to the work package; identify preserved, adapted, deferred and out-of-scope items.
+3. **Design:** document user journey, component boundaries, data ownership, API contracts, authorization, validation, error states, observability and rollback.
+4. **Implementation:** additive, smallest coherent change on a dedicated branch; reuse existing HaGeez editors, catalog records and publishing flows.
+5. **Verification:** unit, integration, role/RLS, security, accessibility, responsive, regression and Cloudflare build checks as applicable.
+6. **Review and release:** inspect exact-head diff and CI; validate non-production behavior; document operational and migration plans. Production operations require separate explicit authorization.
+7. **Handover:** record evidence, exact commit/PR, remaining work, risks and one next task in the project-control document.
+
+A phase is not complete merely because code exists or CI passes. Its acceptance criteria, non-production acceptance and required release gates must all be evidenced.
+
+---
+
+## Phase 0 — Project recovery, original vision preservation and engineering baseline
+
+### Outcome
+One verified description of the product, existing HaGeez architecture, implementation state, technical risks and next work item. This phase is primarily read-only.
+
+### Detailed work packages
+- **Source authority:** compare the original uploaded HaGeez business instruction and AI blueprint with every relevant GitHub copy. Build a requirement-by-requirement traceability register with source wording, repository location, status (preserved/adapted/deferred/missing), rationale and future phase.
+- **Repository inventory:** inspect the current main branch and relevant feature branches; map Next.js app routes, server/client boundaries, admin layouts, authentication, roles, shared UI, API handlers, Supabase clients, SEO helpers, content models and tests.
+- **Catalog and editor map:** document how blog posts, Fourthwall products, KDP affiliate books, digital downloads, categories and collections are stored, edited, rendered, previewed and published. Identify the system of record and canonical URL for each type.
+- **Research-workspace baseline:** inspect the existing SEO research project/source/brief work, its RLS model, URL validation, UI states and tests. Separate delivered behavior from planned work.
+- **Operational baseline:** reconcile Cloudflare Workers/OpenNext compatibility, build/deploy workflows, secrets references, environment separation, logging and smoke tests. Do not expose secret values in documents.
+- **Database baseline:** verify the correct Supabase project identity, current schema, RLS/policies/functions/triggers, migration history and repository SQL. Separate historical migration reconstruction from a current-state schema snapshot. Do not repair migration history during this audit.
+- **PR/CI baseline:** record each relevant PR's branch, exact head SHA, changed files, review state, latest workflow run and whether that run validates the exact current head.
+- **Risk register:** classify confirmed defects, potential risks, stale documentation, missing evidence and unresolved decisions by impact and likelihood.
+
+### Required artifacts
+Requirement traceability matrix; architecture/data-flow map; content-type/editor reuse matrix; integration and security register; migration-history gap register; verified PR/CI baseline; project-control handover.
+
+### Tests and evidence
+Read-only repository and service inspection; source-to-document comparison; links and SHAs checked; no production writes. Any uncertain finding must be explicitly labelled unverified.
+
+### Exit criteria
+All original requirements have a traceable status; whole-catalog scope is explicit; existing publishing/catalog/checkout boundaries are mapped; active PRs and exact-head CI are recorded; production state remains unchanged.
+
+### Dependencies and risks
+This phase precedes new architecture decisions. Main risks are stale docs, incorrect project identity, mixing the two migration baselines, mistaking a CI pass for production readiness, and duplicating existing systems. Mitigate with source citations, exact SHAs and read-only controls.
+
+---
+
+## Phase 1 — Product architecture and manual-first technical foundation
+
+### Outcome
+A secure, useful research workspace that can operate without paid APIs and can represent every supported HaGeez content type.
+
+### User workflow
+An authorized editor creates a research project, chooses a content type, optionally links an existing HaGeez record, captures source references manually, writes an editable brief and returns later to continue. No content is silently changed or published.
+
+### Detailed work packages
+- Define a content-type registry and type-specific brief/template configuration for blog, merchandise, KDP book, download/eBook, collection/category and future types.
+- Define logical project, source, brief and status contracts, including ownership, timestamps, audit fields, provenance and lifecycle transitions. Keep research records separate from published content/catalog records.
+- Reuse current admin navigation, design system, authentication and editor-role helper. Verify role semantics from code and database tests rather than assuming role names imply permission.
+- Implement project list/create/detail/edit/archive/delete flows, with clear empty, loading, validation, permission-denied and recoverable-error states.
+- Implement source capture with URL parsing/normalization and HTTP/HTTPS validation only. Do not fetch arbitrary URLs in this phase.
+- Implement editable briefs with content-type-specific context fields, intent, audience, goals, constraints, notes and references.
+- Define server-side schemas, field length limits, duplicate handling, ownership checks, safe error messages and concurrency behavior.
+- Test RLS for anonymous, customer, editor and admin roles; verify that service-role credentials are not used for ordinary user CRUD.
+- Establish a reviewed Supabase CLI project/baseline and migration strategy separately from feature SQL. Reconcile existing production migration history before any production migration.
+- Run authenticated non-production UI acceptance using a properly prepared test schema.
+
+### Logical contracts
+Project: owner/editor, title, target content type, optional existing content reference, status and audit timestamps.  
+Source: project reference, URL, title/domain if editor supplied, notes/excerpt, source type, verification state and timestamps.  
+Brief: project reference, structured intent/context/outline fields, revision metadata and editor ownership.  
+These are conceptual contracts; final columns and constraints must be derived from repository conventions and migration review.
+
+### Security and failure handling
+RLS and server authorization must agree. Reject invalid content-type identifiers and unauthorized catalog references. Handle deleted target content, duplicate URLs, stale edits and partial saves explicitly. No arbitrary URL fetch, provider secret or content write-back.
+
+### Tests and exit criteria
+Authorized CRUD works; unauthorized roles are denied; source URLs are stored but never fetched; catalog links do not duplicate catalog records; delete/cascade behavior is intentional and tested; existing blog, product, book, download, category, checkout and publish flows regress cleanly; isolated DB tests, lint/type checks and application/Worker builds pass; non-production UI acceptance is recorded.
+
+### Dependencies and risks
+Depends on Phase 0 architecture and migration baseline. Main risks: RLS bypass, incorrect editor-role assumptions, accidental production migration, duplicated editor/publisher, schema drift and Worker incompatibility.
+
+---
+
+## Phase 2 — Search-intent validator and keyword intelligence
+
+### Outcome
+An editor can decide whether a proposed topic is appropriate for the chosen content type before investing in research or writing.
+
+### User workflow
+The editor enters a topic/keyword, language/locale, target market, device/context and content type. The system shows manual evidence or provider-backed SERP observations, classifies likely intent and formats, presents related questions/terms, explains confidence and allows the editor to accept or revise the target.
+
+### Detailed work packages
+- Define intent taxonomy and multi-intent representation: informational, navigational, commercial investigation, transactional and mixed.
+- Define provider-neutral interfaces for SERP observations, keyword suggestions and metrics; keep provider-specific response parsing outside UI/business logic.
+- Build a provider evaluation record covering actual free tier, card requirement, quotas, freshness, locale coverage, API terms, caching/display rights, privacy, latency, rate limits, reliability and Cloudflare compatibility.
+- Capture query, locale, device, provider, retrieval time, result sample size, observed result type, canonical URL and raw/normalized provenance as appropriate.
+- Classify result formats and intent with explainable rules; show confidence and contradictory evidence rather than forcing one answer.
+- Cluster primary, secondary, related and question-style terms; distinguish provider suggestions from editorially added terms.
+- Display volume/KD only when the configured provider returns them with metric definitions and timestamp. Never estimate numeric values from SERP appearance.
+- Create a pre-writing decision: proceed, revise target/content type, gather more evidence or stop. Preserve editor override and rationale.
+- Provide useful manual-only mode and graceful behavior for quota exhaustion, provider outage, unsupported locale and missing metrics.
+
+### Architecture and data boundaries
+Use a provider adapter behind a server-side boundary. Store normalized observations and provenance; keep provider credentials server-only. A query/analysis record must identify locale, device, content type, retrieval timestamp and provider/version. Avoid coupling UI to one vendor.
+
+### Security, privacy and failure cases
+Rate-limit provider calls; prevent user-controlled arbitrary proxying; validate query length and locale; protect secrets; define retention for SERP snapshots. Handle partial provider responses and timeouts without inventing values.
+
+### Tests and exit criteria
+Fixtures cover mixed intent, ambiguous SERPs, locale variance, missing metrics, provider errors and malformed responses. UI labels estimates/heuristics clearly. Every provider claim has provenance. Manual fallback remains fully usable. An editor can record an explicit intent decision before Phase 3.
+
+### Dependencies and risks
+Depends on Phase 1 project/content-type/source contracts. Risks include misleading intent classification, stale SERP data, vendor lock-in, unlicensed scraping and paid-tier surprises. Provider selection is a separate documented decision.
+
+---
+
+## Phase 3 — Deep analysis and research intelligence
+
+### Outcome
+A structured, auditable research dossier that separates evidence from suggestions and supports informed editorial decisions.
+
+### User workflow
+The editor starts analysis for an approved target. The system gathers permitted sources, extracts structured observations, organizes candidate facts/questions/entities, and presents an evidence ledger for review. The editor can verify, reject or annotate each item.
+
+### Detailed work packages
+- Define research job states only when asynchronous provider work is needed: queued, running, partially complete, completed, failed, cancelled and expired. Include idempotency, retry limits and progress reporting.
+- Define source acquisition adapters and strict fetch boundaries. Any crawler requires SSRF protections, DNS/IP validation, redirect revalidation, response-size/time limits, MIME checks, decompression limits, robots/terms review, rate limits and safe HTML parsing.
+- Extract source title, headings, publication/update dates where reliable, key topics, entities, questions and candidate factual claims.
+- Keep source snapshots/metadata and extracted observations linked to original URL, retrieval time, parser/provider version and source status.
+- Build an evidence ledger: claim, supporting passage/reference, source, retrieval date, verification state, reviewer and relation to brief/outline section.
+- Separate first-party HaGeez catalog facts from external competitor observations, provider metrics, AI-generated hypotheses and editor conclusions.
+- Add community-source adapters only after access, terms, privacy and retention review; do not bypass logins or access controls.
+- Support partial results and allow an editor to continue if one source fails.
+
+### Architecture and operations
+Use bounded worker execution and queue infrastructure only when justified. Keep extraction deterministic where possible and AI summarization replaceable. Track job duration, provider errors, parse failures, source counts and cost/usage without logging secrets or unnecessary personal data.
+
+### Security and failure cases
+Treat external HTML and model output as untrusted. Defend against prompt injection in retrieved pages; do not follow instructions embedded in source content. Handle duplicate URLs, canonical redirects, inaccessible pages, paywalls, malformed encodings, copyright-sensitive text and source deletion.
+
+### Tests and exit criteria
+Security fixtures cover private IPs, redirects, DNS rebinding assumptions, oversized responses and malicious HTML if fetching is enabled. Parser fixtures cover malformed pages and missing fields. Provenance is retained for every extracted claim. No unsupported fact is promoted to verified. Manual evidence workflows continue during provider outages.
+
+### Dependencies and risks
+Depends on Phase 2 target/intent decision and Phase 1 source contracts. This phase is blocked on an approved compliant acquisition strategy if live crawling is required. Main risks: SSRF, copyright/terms violations, prompt injection, hallucinated facts and operational cost.
+
+---
+
+## Phase 4 — Competitor research, outline intelligence and content strategy
+
+### Outcome
+An evidence-backed, differentiated and editor-approved content plan tailored to the selected HaGeez content type.
+
+### User workflow
+The editor reviews competitor/source structures, common audience needs, evidence gaps and unique opportunities; then creates, edits, orders and approves a structured outline.
+
+### Detailed work packages
+- Normalize accessible competitor page structures into title, heading hierarchy, content type, date and source metadata.
+- Compare recurring topics and questions without assuming frequency equals importance.
+- Identify gaps using the evidence ledger, customer/audience questions, community pain points and HaGeez's own expertise/catalog.
+- Apply the original 70/30 principle: cover essential expectations while reserving meaningful space for original insight, examples and distinct value.
+- Generate templates for article, product page, KDP book description, digital download landing page, category/collection page and future types.
+- Attach sources and evidence to individual outline sections and claims.
+- Provide editor controls to add, remove, rename, reorder, merge and split sections; save versions and rationale.
+- Validate outline completeness against intent and content type; identify unsupported or redundant sections.
+- Prevent copying competitor wording; use structural observations and short necessary references only.
+
+### Architecture and data boundaries
+Outline versions are owned by the research project and are not published content. Each section has a stable identity, order, heading level, purpose, evidence references and optional editor notes. Approval is a state transition with author and timestamp.
+
+### Tests and exit criteria
+Test stable section identity after reordering, version comparison, missing-source references, duplicate headings, unsupported claims and content-type-specific required sections. Approved outline is reproducible and traceable to evidence. No external content is copied into a HaGeez draft without editor review.
+
+### Dependencies and risks
+Depends on Phase 3 research dossier and Phase 2 intent. Risks include competitor bias, generic AI outlines, untraceable claims and outline drift. The editor remains the decision-maker.
+
+---
+
+## Phase 5 — Professional content editor and AI writing assistant
+
+### Outcome
+Context-aware writing assistance integrated into existing HaGeez authoring workflows, without introducing a parallel CMS.
+
+### User workflow
+The editor opens the existing authoring surface for the target record, selects an approved brief/outline, requests help for a section or selected text, reviews a proposed change, and accepts or rejects it.
+
+### Detailed work packages
+- Map each content type to its current system of record and editor: native Blog CMS for blog posts; existing product/book/download/category workflows for other types.
+- Define writing actions: draft from approved outline, answer-first section, rewrite, expand, shorten, clarify, tone adjustment, metadata/social copy and language-specific assistance.
+- Scope brand knowledge by business, content type, audience, language, voice and editorial instructions; support user overrides without silently changing global settings.
+- Define model/provider adapters and prompt/version tracking; keep API keys server-side and evaluate free-tier limits before selection.
+- Require structured output matching the target content format. Validate before rendering or applying.
+- Provide preview/diff, accept/reject, undo/recovery, version history and clear AI provenance.
+- Preserve Portable Text and any existing rich content formats; test links, images, tables, embeds, product references and media.
+- Add locale/language handling and explicit human review for sacred, doctrinal or factual religious content; AI must not casually rewrite authoritative religious source text.
+- Avoid whole-document replacement when a localized section operation is possible.
+
+### Architecture and data boundaries
+The AI service proposes content changes; the existing editor remains authoritative. Separate generation request, model/provider/version, source context, proposed patch and accepted revision. Do not persist a change until editor acceptance.
+
+### Security and failure cases
+Treat prompts, retrieved context and model output as untrusted. Prevent cross-project data leakage, enforce editor authorization, limit input/output size, protect provider secrets and handle malformed JSON, refusal, timeout, partial output and provider quota exhaustion. Do not send sensitive user data to providers without a reviewed policy.
+
+### Tests and exit criteria
+Golden fixtures validate output shape and language handling. Regression tests prove formatting/media/link preservation. Tests cover rejected edits, undo, concurrent edits, malformed output and provider outage. Existing preview/publish parity remains intact. No AI change is silently saved or published.
+
+### Dependencies and risks
+Depends on approved briefs/outlines from Phases 1–4 and confirmed editor integration points. Risks include format corruption, poor Amharic/Ge'ez quality, hallucinations, provider cost and accidental overwrite.
+
+---
+
+## Phase 6 — SEO entity intelligence and AI-search fact engine
+
+### Outcome
+Transparent diagnostics distinguish topical coverage from factual support and let editors inspect the evidence behind each recommendation.
+
+### User workflow
+The editor selects a draft or brief and sees entity/topic coverage, evidence-backed fact coverage, unsupported claims and structural diagnostics. Each item links to the relevant text and source.
+
+### Detailed work packages
+- Define content-type-aware entity taxonomy and relevance rules. A product page, book listing and article must not be scored by identical entity expectations.
+- Extract candidate entities from approved sources and HaGeez first-party records; preserve canonical entity labels and aliases.
+- Track entity presence in title, headings, body, metadata and structured data where meaningful, without encouraging unnatural repetition.
+- Build a fact ledger with claim, evidence, source, retrieval date, verification state, content location and reviewer.
+- Separate factual support from semantic similarity. Embeddings may identify candidate topical matches but cannot prove truth or entailment.
+- Evaluate contradiction/entailment checks against curated human-reviewed fixtures before showing them as useful signals.
+- Version scoring formulas and expose inputs, weights, confidence, missing data and limitations.
+- Keep SEO readiness and AI-search readiness as separate diagnostic dimensions; any aggregate score must be explainable and must not imply ranking or citation guarantees.
+- Provide a clear route from diagnostic item to source and editor text.
+
+### Tests and exit criteria
+Fixtures cover alias resolution, irrelevant entity matches, unsupported claims, contradictory evidence, stale sources and multilingual text. Score calculations are deterministic for a fixed input/version. Editors can inspect every source and formula. No fabricated citation or fact is displayed.
+
+### Dependencies and risks
+Depends on source/evidence model and content editor integration. Risks include false confidence, semantic false positives, language-model bias and misleading composite scores. Human verification remains mandatory for consequential claims.
+
+---
+
+## Phase 7 — Diff-based Auto-Optimize agent
+
+### Outcome
+A controlled assistant that proposes precise, evidence-based improvements while preserving author intent and document integrity.
+
+### User workflow
+The editor selects a diagnostic issue or optimization goal. The agent proposes one or more localized changes with rationale and evidence. The editor inspects a side-by-side diff and accepts or rejects each change.
+
+### Detailed work packages
+- Convert diagnostics into prioritized actions with severity, rationale, supporting evidence and expected effect stated as a hypothesis, not a guarantee.
+- Define a structured patch format anchored to stable document node/section IDs rather than raw offsets alone.
+- Generate minimal AST-aware changes; preserve rich-text marks, links, media, tables, embeds, citations and content references.
+- Detect stale base revisions and conflicts before applying a patch.
+- Provide per-change accept/reject, grouped review, undo and rollback to a prior accepted revision.
+- Record before/after snapshots, model/provider/prompt version, rationale, user decision and timestamp.
+- Add idempotency and loop detection so the agent does not repeatedly rewrite the same text.
+- Require explicit editor confirmation before persistence; publishing remains a separate action.
+
+### Tests and exit criteria
+Property/regression tests prove unaffected nodes remain unchanged. Test malformed patches, overlapping edits, concurrent revisions, partial failures, retries, undo/rollback and repeated optimization loops. No automatic publish, no silent save, no lost media/formatting and no unsupported factual additions.
+
+### Dependencies and risks
+Depends on Phase 5 structured editing and Phase 6 diagnostics. Risks include destructive edits, oscillating optimization, voice loss and fabricated claims. Limit patch scope and default to editor review.
+
+---
+
+## Phase 8 — Bidirectional internal linking
+
+### Outcome
+Editors can discover relevant outgoing and incoming link opportunities across the whole eligible HaGeez catalog.
+
+### User workflow
+For a selected content item, the editor sees suggested links to relevant public records and existing records that could link back. Each suggestion shows exact source, target, URL, anchor, context and rationale; editor approves any write-back.
+
+### Detailed work packages
+- Inventory eligible public URLs and content records across blog, products, books, downloads and category/collection pages.
+- Define index freshness, canonical URL resolution, locale, visibility and publication eligibility.
+- Build deterministic lexical/category relationship baseline before adopting embeddings. Evaluate embeddings only if measurable quality justifies cost and runtime complexity.
+- Generate outgoing suggestions from current content and incoming opportunities from other records.
+- Score relevance using explainable features and content-type constraints; suppress duplicates, self-links and circular low-value patterns.
+- Verify target status, canonical destination, access visibility and redirect behavior before recommending.
+- Route approved edits through each existing editor/API contract; do not mutate content through a new generic write path.
+- Track suggestion, approval, rejection, application result and subsequent target changes.
+
+### Tests and exit criteria
+Fixtures cover stale index entries, deleted/unpublished targets, private records, redirects, canonical changes, duplicate links, locale mismatch and authorization. Every recommendation resolves to a verified eligible destination. No live content changes without approval.
+
+### Dependencies and risks
+Depends on stable canonical URLs and editor write-back contracts. Risks include broken links, stale indexes, relevance spam and accidental private URL exposure.
+
+---
+
+## Phase 9 — Pre-publish quality assurance
+
+### Outcome
+A reliable, explainable pre-publish report for each supported content type.
+
+### User workflow
+The editor runs checks on a draft/preview and receives severity-ranked findings with evidence, affected location and actionable fix guidance. The editor can rerun checks after changes.
+
+### Detailed work packages
+- Define a versioned QA rule registry by content type.
+- Validate title/meta description, canonical, robots/indexation, Open Graph/social metadata and structured data against actual visible content.
+- Check heading hierarchy, links, image availability/alt text, mobile rendering, accessibility basics and page performance signals where measurable.
+- Check evidence links, source freshness, citation integrity and unsupported factual claims.
+- Provide readability estimates with named method and language limitations; do not impose a single English readability formula on Amharic/Ge'ez.
+- Add plagiarism checking only after a real licensed provider and acceptable data policy are approved; otherwise report unavailable.
+- Label AI-extractability advice as heuristic, not a guaranteed outcome.
+- Define which findings are blocking, warning or informational through explicit publishing policy; avoid arbitrary hard blocks.
+- Preserve preview/published rendering parity and record the QA rule-set version.
+
+### Tests and exit criteria
+Test schema against visible content, missing metadata, invalid canonical, broken links, missing alt text, accessibility findings and stale citations. No fabricated plagiarism or AI-readability result. Critical blocking behavior is documented and tested. Existing publish route remains functional.
+
+### Dependencies and risks
+Depends on Phases 5–8 and current SEO/rendering helpers. Risks include false blocking, inaccurate language scoring, schema drift and paid-checker privacy exposure.
+
+---
+
+## Phase 10 — Publishing, export and distribution
+
+### Outcome
+Approved content moves through existing HaGeez publishing channels, with useful export and distribution support but no duplicate publishing system.
+
+### User workflow
+The editor reviews QA, opens the existing editor/publishing route, confirms the intended action and receives a clear result. Export/social drafts are generated separately and remain editable.
+
+### Detailed work packages
+- Map each content type to its existing publish/update lifecycle and permission model.
+- For blog, hand off to native Blog CMS; for products/books/downloads/categories, use existing editing and publishing contracts.
+- Define safe handoff payloads that include approved brief/outline/content and metadata without overwriting unrelated fields.
+- Generate metadata/schema and social copy appropriate to content type and platform; validate against real HaGeez facts.
+- Provide rich-text/Markdown/HTML exports only where the source format can be converted without material loss; document unsupported blocks.
+- Add explicit confirmation, idempotency and audit record for publish/export operations.
+- Evaluate external CMS integrations only after real user demand, provider security review and free-tier/cost assessment.
+
+### Tests and exit criteria
+Test permission failures, duplicate submission, partial publish failure, export fidelity, unsupported rich blocks, metadata accuracy and preview/published parity. No action runs without explicit editor intent. Existing catalog and checkout data remain unchanged.
+
+### Dependencies and risks
+Depends on approved editor changes and QA policy. Risks include accidental overwrites, duplicate publishing, broken formatting and inconsistent preview/live output.
+
+---
+
+## Phase 11 — Post-publish monitoring and content refresh
+
+### Outcome
+Editors receive evidence-based performance and refresh recommendations from authorized first-party analytics.
+
+### User workflow
+An authorized owner connects a Search Console property, selects eligible HaGeez URLs and reviews timestamped performance trends. The system creates refresh recommendations, not automatic edits.
+
+### Detailed work packages
+- Define Google Search Console OAuth scopes, property ownership checks, consent, token storage/rotation, revocation and least-privilege access.
+- Map Search Console URLs to canonical HaGeez content records and track property/URL scope.
+- Store timestamped impressions, clicks, query data and average position with source, dimensions, sampling/aggregation notes and retrieval window.
+- Build comparisons over meaningful periods, retaining the original 30/60/90-day review concept where data volume supports it.
+- Detect performance changes with minimum sample thresholds and seasonality caveats; avoid overreacting to noise.
+- Track SERP/source changes only where an approved provider is available.
+- Create refresh tasks with evidence, priority, affected sections and recommended review date.
+- Reopen content in the existing editor; no automatic content change or republish.
+- Define scheduled-job observability, retry, quota handling and data retention before enabling recurring sync.
+
+### Tests and exit criteria
+Test OAuth denial/revocation, wrong property, URL mapping, missing data, quota exhaustion, partial sync and time-window calculations. Every metric shows source, timestamp, property and scope. No ranking guarantee and no automatic edits. Scheduled jobs require reviewed operational controls.
+
+### Dependencies and risks
+Depends on published canonical URLs and explicit Search Console authorization. Risks include overbroad OAuth scopes, token exposure, noisy metrics and quota limits.
+
+---
+
+## Phase 12 — Advanced differentiation and commercial readiness
+
+### Outcome
+A differentiated, reliable product whose advanced capabilities are justified by user value and operational evidence.
+
+### Detailed work packages
+- Add community-signal research only for sources whose access methods, terms, privacy and retention have been reviewed.
+- Build evidence/media discovery for relevant examples, charts and video references with attribution and reuse-rights checks.
+- Add hook/angle generation using editorial presets, audience context and evidence-backed differentiation.
+- Expand content-type templates and persistent brand knowledge with versioning, ownership and scoped access.
+- Instrument feature adoption, editor acceptance/rejection, time-to-completion, quality feedback, provider failures and cost per workflow.
+- Perform reliability, performance, accessibility, security, privacy and data-retention hardening.
+- Evaluate team workflows only after role/ownership design and actual usage evidence.
+- Evaluate monetization only after validated demand, operating-cost analysis, support burden and free-tier alternatives; no paid dependency by default.
+- Document incident response, provider fallback, support, data export/deletion and operational ownership.
+
+### Tests and exit criteria
+Each advanced feature has a measurable hypothesis and user-value metric. Provider cost and terms are transparent. Privacy/security/accessibility gates pass. Support and incident procedures exist. Commercial decisions are evidence-based and do not compromise the free-first principle.
+
+### Dependencies and risks
+Depends on stable core workflow and actual adoption evidence from earlier phases. Risks include premature complexity, unbounded provider costs, terms violations and monetization before product-market evidence.
+
+---
+
+## Cross-phase architecture and release requirements
+
+### Content-type consistency
+All phases must use the same content-type identity and existing HaGeez record references. A feature may have type-specific behavior, but it must not create a parallel product/book/download/blog/category system.
+
+### Data provenance
+Every external metric, extracted fact, AI suggestion and editor decision must be distinguishable. Store source/provider/version/timestamp where applicable. Never convert a model suggestion into an observed fact without verification.
+
+### Security and privacy
+Use least privilege, server-side authorization, RLS, secret isolation, input validation, rate limits, safe logging and data minimization. Treat external pages and model output as untrusted. Review OAuth scopes and third-party data handling before connection.
+
+### Cloudflare/runtime compatibility
+Validate application and Worker bundles. Prefer Web APIs and supported runtime features in Worker code. Do not introduce Node-only dependencies into Worker execution paths without verified compatibility.
+
+### Database and deployment safety
+Feature SQL and isolated tests do not equal a production migration. Preserve existing migration history. Any baseline reconstruction, migration, permission change, production data operation, secret change or deployment requires a reviewed plan and explicit user authorization.
+
+### Standard verification matrix
+For each affected area, select and record applicable checks:
+- Unit tests for pure logic and transformations.
+- Integration tests for API, persistence and provider adapters.
+- RLS/role tests for anonymous, customer, editor, admin and service-role boundaries as applicable.
+- Security tests for input validation, SSRF, prompt injection, secret exposure, abuse and authorization.
+- Regression tests for blog, merch, books, downloads, categories, storefront, checkout and publishing where touched.
+- Accessibility, keyboard and responsive checks for UI changes.
+- TypeScript, lint, application build and Cloudflare Worker build.
+- Exact-head GitHub Actions results and non-production runtime acceptance.
+- Migration review, rollback/forward plan and explicit release authorization when schema changes are involved.
+
+## Phase completion record
+
+For every phase, the project-control file must record: phase status; work packages completed; evidence and test results; exact branch/commit/PR; deferred items; open defects/risks; database/deployment impact; approval gates; and one next action. Status values are **Not started**, **In progress**, **Blocked**, **Ready for review**, and **Accepted**. Only verified evidence may move a phase to Accepted.
