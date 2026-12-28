@@ -161,7 +161,26 @@ When a session ends mid-task, record the last completed step and the next precis
 
 Paste this into a new conversation if needed:
 
-> Continue the HaGeez AI SEO & AI-Search Assistant project. First read `docs/HAGEEZ_PROJECT_CONTROL.md`, `docs/AI_PRODUCT_MASTER_SPEC.md`, and `docs/AI_PRODUCT_IMPLEMENTATION_ROADMAP.md` from the GitHub repository `beteh2121-prog/hageez`. Then read `HAGEEZ_PROJECT_MASTER.md` and the relevant existing SEO/AI architecture documents. Verify the live main SHA, current phase branch/PR heads, exact-head CI, and any relevant Supabase/Cloudflare state. Continue from the exact next action recorded in the project-control file. Preserve the original uploaded product blueprint and whole-catalog scope. Do not restart, drift into unrelated work, duplicate existing systems, or make production changes without explicit authorization. Report evidence, not assumptions.
+> Continue as lead developer on the HaGeez AI SEO & AI-Search Assistant project in repository `beteh2121-prog/hageez`.
+>
+> **Required reading — fetch these files from the live GitHub repository before doing any work:**
+> 1. `docs/HAGEEZ_PROJECT_CONTROL.md` — current status, blockers and exact next action.
+> 2. `docs/AI_PRODUCT_MASTER_SPEC.md` — authoritative product scope and requirements.
+> 3. `docs/AI_PRODUCT_IMPLEMENTATION_ROADMAP.md` — 13-phase sequence and tracking.
+> 4. `docs/AI_PRODUCT_PHASE_EXECUTION_SPEC.md` — detailed engineering execution requirements for all 13 phases.
+> 5. `HAGEEZ_PROJECT_MASTER.md` — wider HaGeez architecture and operating rules.
+> 6. `docs/seo-ai-search-blogging-assistant-blueprint.md` — original AI blueprint working copy; remember the uploaded original remains authoritative where wording differs.
+> 7. Relevant existing SEO/AI audits, implementation records, CMS docs and source code for the current task.
+>
+> **Original reference material:** retain the supplied Surfer SEO YouTube channel reference: https://youtube.com/@surferseo . Check the relevant tutorial/reference video when it materially informs the task. Do not claim a specific video is the user's original video unless the exact video is confirmed.
+>
+> **Before continuing:** verify live main SHA, current branches and PRs, exact PR head SHAs, CI for those exact heads, changed files and review state. Check Supabase/Cloudflare only when relevant. Do not rely on old chat summaries as current evidence.
+>
+> **Execution rules:** identify the exact current phase and unfinished work from the project-control file; continue from that point without restarting or drifting into unrelated topics. Preserve the original end-to-end product vision and whole-catalog scope (blog, Fourthwall merchandise, KDP affiliate books, downloads/eBooks and collections/categories). Use free tools/free tiers by default. Reuse existing HaGeez editors, catalog models and publishing workflows. Explain any material AI-tool delegation before doing it.
+>
+> Do not invent implementation state, provider capabilities, test results or completion. Distinguish verified facts, proposals and unknowns. Do not change production SQL/DDL, data, RLS/permissions, credentials, secrets, migrations, deployment targets, merge PRs or deploy without explicit user authorization. Make additive, minimal changes; test regressions; update the project-control handover with evidence, exact commit/PR and the next action.
+>
+> **Your first response must summarize the verified current project position and the single next action, not repeat the entire roadmap.**
 
 ## 9. Change log
 
