@@ -428,13 +428,17 @@ ${source.title || source.url}`)) return;
     } else if (data) {
       setBriefId(data.id as string);
       toast.success('Content brief saved.');
-      await supabase
+      const { error: statusError } = await supabase
         .from('seo_research_projects')
         .update({ status: 'brief_ready', updated_at: new Date().toISOString() })
         .eq('id', selectedProject.id);
-      setProjects((current) => current.map((project) =>
-        project.id === selectedProject.id ? { ...project, status: 'brief_ready' } : project
-      ));
+      if (statusError) {
+        toast.error('Brief saved, but the project status could not be updated.');
+      } else {
+        setProjects((current) => current.map((project) =>
+          project.id === selectedProject.id ? { ...project, status: 'brief_ready' } : project
+        ));
+      }
     }
     setSavingBrief(false);
   }
