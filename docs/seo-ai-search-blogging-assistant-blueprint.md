@@ -396,3 +396,10 @@ A focused review of the Phase 1A workspace found that saving a content brief upd
 - The change remains limited to the research workspace and continues to support blog articles, merchandise, KDP books, eBooks, digital downloads, and collections/categories without modifying existing product, book, download, blog editor, storefront, checkout, or publishing flows.
 - CI run [#52374788508](https://github.com/beteh2121-prog/hageez/actions/runs/52374788508) predates this commit and is still running; it does not verify `d9bf980`. Fresh CI is required.
 - PR #118 remains open and unmerged. Authenticated non-production UI acceptance and reviewed Supabase CLI baseline/migration preparation remain outstanding. No production migration or deployment occurred.
+
+## Fresh CI verification — 2026-12-28
+
+- CI run [#52375161385](https://github.com/beteh2121-prog/hageez/actions/runs/52375161385) completed successfully against branch head `64bf952472a0ce03a2637cd10d7538010bd5b15d`.
+- All five jobs passed: lint/TypeScript, Blog CMS RLS tests, isolated B2 diagnostic Worker build, unit tests, and application/Cloudflare build verification.
+- This run includes the asynchronous workspace project-isolation correction in commit [`d9bf980`](https://github.com/beteh2121-prog/hageez/commit/d9bf98043b4b5d48d88daff467178fc52351d5e3).
+- The result verifies this exact head. Any subsequent commits require their own CI verification. Authenticated UI acceptance against the non-production Supabase project and reviewed CLI baseline/migration preparation remain outstanding. PR #118 remains open and unmerged; no production migration, merge, or deployment occurred.
