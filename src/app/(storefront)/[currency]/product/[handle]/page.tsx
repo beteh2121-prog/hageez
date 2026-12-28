@@ -75,10 +75,19 @@ const loadDigitalIds = cache(async (): Promise<Map<string, string>> => {
 
 /** One load per request, shared by generateMetadata and the page. */
 const loadProduct = cache(async (handle: string, currency: string) => {
-  const supabase = await withProductStage('supabase-client-initialization', () => createStaticClient());
-  console.error('[product-route] load-product-supabase-ready');
+  // Fourthwall is the authoritative source for live product details. Supabase
+  // enriches the page with HaGeez SEO/catalog fields, but must not prevent a
+  // valid Fourthwall product from rendering when the optional DB client fails.
+  let supabase: ReturnType<typeof createStaticClient> | null = null;
+  try {
+    supabase = await withProductStage('supabase-client-initialization', () => createStaticClient());
+    console.error('[product-route] load-product-supabase-ready');
+  } catch {
+    console.error('[product-route] optional-supabase-unavailable');
+  }
 
   const loadMerchBySlug = async (): Promise<Merch | null> => {
+    if (!supabase) return null;
     try {
       const { data } = await supabase.from('merch').select('*').eq('slug', handle).eq('status', 'active').maybeSingle();
       return (data as Merch | null) ?? null;
@@ -104,7 +113,7 @@ const loadProduct = cache(async (handle: string, currency: string) => {
     console.error('[product-route] load-product-fallback-ready', { found: Boolean(fw) });
   }
 
-  if (fw && !merch) {
+  if (fw && !merch && supabase) {
     try {
       const byId = await supabase.from('merch').select('*').eq('fourthwall_id', fw.id).eq('status', 'active').maybeSingle();
       merch = (byId.data as Merch | null) ?? null;
