@@ -711,7 +711,7 @@ Links:
 - Main CI #610 (ID `52297601321`) has four jobs passed; Build verification was still running at the latest check. Deployment #172 itself completed successfully.
 - A focused follow-up branch `diagnostics/isolate-merchandise-provider-lookups` adds an authenticated, CRON_SECRET-protected diagnostic endpoint that independently exercises the exact Fourthwall slug lookup or a minimal Supabase merch-row lookup. It returns only provider outcome/timing metadata, never product data, tokens, or request URLs. The deployment workflow is updated to invoke both modes and capture their safe responses.
 - This is diagnostic-only. It does not change normal product-page behavior, provider priority, checkout, product data, Supabase schema/RLS, or production secrets.
-- **Incident remains unresolved.** Do not declare fixed until the exact production merchandise URL returns HTTP 200 with valid Product structured data and usable product/checkout content, while the other public page families remain healthy.
+- **Historical status — superseded by Section 35.** At the time of deployment #172 and smoke #15, the merchandise incident was unresolved. The later PR #112 rendering-mode correction restored the route; see Section 35 for the verified production evidence.
 
 Links:
 - PR #107: https://github.com/beteh2121-prog/hageez/pull/107
@@ -746,13 +746,16 @@ Links:
 - PR #112 merge commit: `43112c33cb6fdf0dcd249d78214e2c3a1be56353`. Cloudflare deployment #177 (GitHub Actions run ID `52307249714`) completed successfully. Main CI #622 (run ID `52307249581`) passed all five jobs: Blog CMS RLS tests, isolated B2 diagnostic Worker build, lint/TypeScript, unit tests, and production/Cloudflare build verification.
 - Production SEO smoke run `52307749783` passed four executions against the deployed commit (initial run plus three job reruns). Each execution returned HTTP 200 for the exact merchandise URL and verified canonical/social metadata and Product structured data. Blog, KDP book, digital download, robots.txt, and sitemap.xml also passed.
 - A successful Worker tail request recorded both provider results as found, `load-product-complete`, `hasView=true`, `canBuyHere=true`, a configured checkout origin, four related products, and entry into `ProductExperience` with one image and one variant. This verifies that the page reached its product purchase UI, not merely that its route returned a status.
-- One of the three immediate deployment warm-up requests returned HTTP 500 while the other two returned HTTP 200. The subsequent four full production SEO smoke executions all passed. Treat the route as restored and repeatedly verified, but continue monitoring for recurrence rather than claiming the isolated warm-up anomaly is impossible.
+- The subsequent documentation-only merge commit `70ff096582ab649af919f8dbc916366fef8acc53` also triggered Cloudflare deployment #178 (run ID `52308478278`), which completed successfully. Its authenticated Fourthwall and Supabase diagnostic probes both returned HTTP 200 with outcome `found` (66 ms and 296 ms respectively). The production SEO smoke on that same current-main commit (run ID `52308845806`) again passed: merchandise HTTP 200 with canonical/social metadata and Product structured data; blog, book, digital download, robots.txt, and sitemap.xml also passed.
+- One of the three immediate deployment warm-up requests returned HTTP 500 while the other two returned HTTP 200. Four full production SEO smoke executions on the application-fix deployment passed, and a further full smoke on the latest main/deployment #178 passed. Treat the route as restored and repeatedly verified, but continue monitoring for recurrence rather than claiming the isolated warm-up anomaly is impossible.
 - The precise internal Next.js exception digest was not exposed by the production build. The ISR/runtime mismatch is the effective configuration corrected by PR #112; do not claim a more specific hidden exception than the available evidence supports.
 
 Links:
 - PR #110: https://github.com/beteh2121-prog/hageez/pull/110
 - PR #111: https://github.com/beteh2121-prog/hageez/pull/111
 - PR #112: https://github.com/beteh2121-prog/hageez/pull/112
-- Cloudflare deployment: https://github.com/beteh2121-prog/hageez/actions/runs/52307249714
+- Cloudflare deployment #177: https://github.com/beteh2121-prog/hageez/actions/runs/52307249714
+- Latest Cloudflare deployment #178: https://github.com/beteh2121-prog/hageez/actions/runs/52308478278
+- Latest production SEO smoke: https://github.com/beteh2121-prog/hageez/actions/runs/52308845806
 - Main CI #622: https://github.com/beteh2121-prog/hageez/actions/runs/52307249581
 - Production SEO smoke: https://github.com/beteh2121-prog/hageez/actions/runs/52307749783
