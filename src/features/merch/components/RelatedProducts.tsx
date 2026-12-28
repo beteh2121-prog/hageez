@@ -6,7 +6,7 @@ import type { RelatedProduct } from '@/lib/fourthwall/related';
 import { formatPriceWithCode } from '@/lib/utils/formatPrice';
 
 /** "Related products" grid under a product. Links keep the shopper's currency. */
-export default function RelatedProducts({ products }: { products: RelatedProduct[] }) {
+export default function RelatedProducts({ products, priceLabels }: { products: RelatedProduct[]; priceLabels: Record<string, string> }) {
   if (products.length === 0) return null;
 
   return (
@@ -40,7 +40,7 @@ export default function RelatedProducts({ products }: { products: RelatedProduct
               <h3 className="line-clamp-1 font-serif text-sm font-semibold text-brown">{product.name}</h3>
               <p className="mt-1 text-sm font-medium text-gold">
                 {product.hasPriceRange && <span className="mr-1 font-normal text-charcoal/50">From</span>}
-                {formatPriceWithCode(product.priceCents, product.currency)}
+                {priceLabels[product.id] ?? formatPriceWithCode(product.priceCents, product.currency)}
               </p>
             </div>
           </Link>
