@@ -261,3 +261,11 @@ A focused review of the Phase 1A workspace found that saving a content brief upd
 - Review-thread inspection found no outstanding inline review threads. This is not a substitute for a complete human/maintainer review.
 - Authenticated admin UI acceptance against a non-production Supabase schema and proper CLI baseline/reconciliation plus reviewed migration preparation remain outstanding. The current conversation does not expose Supabase database tools, so no database inspection or writes were performed in this continuation.
 - No production DDL, data writes, migration, merge, deployment, paid branch, or additional database project was created. Keep the existing storefront, checkout, catalog, book/download, and blog publishing systems protected.
+
+
+## Follow-up UI state isolation fix — 2026-12-28
+
+- Focused review found that when switching between research projects, the previous project's source references and brief could remain visible until the newly selected project's detail queries completed.
+- Fixed in commit [`fda111d`](https://github.com/beteh2121-prog/hageez/commit/fda111dae144e4063c444975354190edea567515): clear the detail state immediately when a project selection changes, before loading the selected project's sources and brief. The existing cancellation guard remains in place to prevent stale asynchronous responses from replacing the current selection.
+- This is an isolated UI-state correction. It does not change the database schema, existing blog/product/book/download editors, storefront, checkout, publishing, or production data.
+- Fresh CI against the updated branch head is required. Authenticated UI acceptance against the connected non-production Supabase project and reviewed CLI baseline/migration preparation remain outstanding. PR #118 remains open and unmerged; no migration or deployment occurred.
