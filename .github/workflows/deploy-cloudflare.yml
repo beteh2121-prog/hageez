@@ -108,10 +108,16 @@ jobs:
             echo "::warning::Cloudflare Worker tail subscription could not be confirmed before merchandise request."
           fi
 
-          # Capture the known failing merchandise request while Wrangler tail is active.
-          product_status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' --connect-timeout 10 --max-time 25 "$product_url")" || product_status="000"
-          echo "Merchandise product diagnostic request: HTTP $product_status"
-          sleep 2
+          # Use cache-busting query strings and no-cache headers so each probe
+          # must reach the Worker while the live tail is subscribed. Capture
+          # several requests because a single edge response may not emit an
+          # invocation event in the tail stream.
+          for attempt in 1 2 3; do
+            probe_url="${product_url}?__worker_tail_probe=${GITHUB_RUN_ID}-${attempt}"
+            product_status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' --connect-timeout 10 --max-time 25 --header 'Cache-Control: no-cache' "$probe_url")" || product_status="000"
+            echo "Merchandise product diagnostic request ${attempt}: HTTP $product_status"
+            sleep 2
+          done
 
           # Separate App Router route handlers from React Server Component rendering.
           api_status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --connect-timeout 10 --max-time 20 --header 'x-middleware-render-diagnostic: bypass' "$origin/api/render-health")" || api_status="000"
