@@ -449,3 +449,10 @@ A focused review of the Phase 1A workspace found that saving a content brief upd
 - Fixed in commit [`fda111d`](https://github.com/beteh2121-prog/hageez/commit/fda111dae144e4063c444975354190edea567515): clear the detail state immediately when a project selection changes, before loading the selected project's sources and brief. The existing cancellation guard remains in place to prevent stale asynchronous responses from replacing the current selection.
 - This is an isolated UI-state correction. It does not change the database schema, existing blog/product/book/download editors, storefront, checkout, publishing, or production data.
 - Fresh CI against the updated branch head is required. Authenticated UI acceptance against the connected non-production Supabase project and reviewed CLI baseline/migration preparation remain outstanding. PR #118 remains open and unmerged; no migration or deployment occurred.
+
+## Follow-up asynchronous workspace isolation fix — 2026-12-28
+
+- Commit [`d9bf980`](https://github.com/beteh2121-prog/hageez/commit/d9bf98043b4b5d48d88daff467178fc52351d5e3) prevents late source and brief operations from updating the visible detail state after the selected research project changes. It also keeps project edit/delete completion from closing another project's edit UI.
+- The change is limited to `SeoResearchWorkspace` and preserves existing cancellation behavior for project-detail loading.
+- CI run [#52374788508](https://github.com/beteh2121-prog/hageez/actions/runs/52374788508) predates `d9bf980` and is not verification of this correction. A new exact-head CI run must complete before this change is marked verified.
+- Remaining gates are unchanged: authenticated non-production UI acceptance, Supabase CLI setup and full schema/history reconciliation, reviewed tracked migration preparation, and final PR review. No production migration, merge, or deployment is authorized.
