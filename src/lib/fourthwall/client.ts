@@ -128,30 +128,33 @@ export async function fetchFourthwallProductBySlug(
     console.error('[fourthwall] product-by-slug lookup skipped', { hasToken: Boolean(token), hasSlug: Boolean(slug) });
     return null;
   }
+  const lookupStartedAt = Date.now();
+  console.error('[fourthwall] product-by-slug lookup start', { slug, currency });
   try {
     const response = await fetch(
       `${STOREFRONT_API_BASE}/products/${encodeURIComponent(slug)}?storefront_token=${token}&currency=${encodeURIComponent(currency)}`,
       { next: { revalidate: 300, tags: [`product-${slug}`, 'fw-products'] }, signal: AbortSignal.timeout(5_000) }
     );
     if (!response.ok) {
-      console.error('[fourthwall] product-by-slug lookup returned non-success', { status: response.status });
+      console.error('[fourthwall] product-by-slug lookup returned non-success', { status: response.status, elapsedMs: Date.now() - lookupStartedAt });
       return null;
     }
     const payload: unknown = await response.json();
     if (!payload || typeof payload !== 'object') {
-      console.error('[fourthwall] product-by-slug lookup returned invalid payload');
+      console.error('[fourthwall] product-by-slug lookup returned invalid payload', { elapsedMs: Date.now() - lookupStartedAt });
       return null;
     }
     const candidate = payload as Partial<FourthwallStorefrontProduct>;
     if (typeof candidate.id !== 'string' || typeof candidate.slug !== 'string') {
-      console.error('[fourthwall] product-by-slug lookup returned incomplete product');
+      console.error('[fourthwall] product-by-slug lookup returned incomplete product', { elapsedMs: Date.now() - lookupStartedAt });
       return null;
     }
-    console.error('[fourthwall] product-by-slug lookup complete', { found: true });
+    console.error('[fourthwall] product-by-slug lookup complete', { found: true, elapsedMs: Date.now() - lookupStartedAt });
     return candidate as FourthwallStorefrontProduct;
   } catch (error) {
     console.error('[fourthwall] product-by-slug lookup threw', {
       name: error instanceof Error ? error.name : 'UnknownError',
+      elapsedMs: Date.now() - lookupStartedAt,
     });
     return null;
   }
