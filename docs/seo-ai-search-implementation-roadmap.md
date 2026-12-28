@@ -315,3 +315,17 @@ This is **in progress, not production-ready**. CI has now passed on the correcte
 ## 13. Corrected SQL CI verification — 2026-12-28
 
 PR #118 CI run [#52338879926](https://github.com/beteh2121-prog/hageez/actions/runs/52338879926) completed successfully. All five jobs passed, including the integrated PostgreSQL RLS test suite. The SQL foundation remains an isolated test input under `supabase/sql/`, not a production migration. Next gates are code review, completing project/source management UX acceptance, preparing a proper Supabase CLI migration, and controlled production verification only after explicit approval.
+
+
+## 14. Project and source lifecycle controls — 2026-12-28
+
+The /admin/seo-research workspace now includes:
+- Project edit for title, topic, and primary keyword.
+- Project deletion with explicit confirmation that related source references and the brief will also be deleted.
+- Source edit for URL, title, publisher, and editor-entered evidence notes.
+- Individual source deletion with confirmation.
+- HTTP/HTTPS-only source URL validation and the same normalized URL convention used during source creation.
+
+The schema confirms ON DELETE CASCADE for source references and content briefs. The RLS suite has been extended to test editor source update/delete and project deletion cascade behavior. The test extension is committed at 6550c6936f868c280d91853e92d1bd2ab0d5551e; no CI run for that exact commit was visible at the time of this update. Run #52341650756 passed its RLS job but was started before this test extension, and its other jobs remained in progress at the latest poll. Do not treat that run as full validation of the latest head.
+
+No production migration or deployment has occurred. Remaining gates: CI on the exact latest commit, authenticated UI/runtime acceptance, Supabase CLI baseline/migration preparation, and complete PR review.
