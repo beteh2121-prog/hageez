@@ -7,9 +7,9 @@
 
 ## Executive decision
 
-Build the research assistant as an additive feature inside the existing authenticated HaGeez admin area. Reuse the native Blog CMS, existing Supabase Auth/profile roles, existing Portable Text content model, and current admin design system. Do not replace the editor, create a parallel publishing system, alter existing blog records, or introduce a paid SERP/LLM dependency in the MVP.
+Build one unified SEO and AI-search research assistant as an additive feature inside the existing authenticated HaGeez admin area. It must support the whole HaGeez content ecosystem: blog articles, physical merchandise, KDP books, eBooks, digital downloads, and public collections/categories. Reuse the existing product/blog SEO foundation, metadata and structured-data helpers, native Blog CMS, Supabase Auth/profile roles, and current admin design system. Do not replace existing editors, create a parallel publishing or catalog system, alter existing content records, or introduce a paid SERP/LLM dependency in the MVP.
 
-The first useful release should be a **manual-first research workspace**: create a topic project, record the primary keyword and editorial context, save source references with provenance, and create an editable content brief. It must remain useful when no external provider is configured.
+The first useful release should be a **manual-first, content-type-neutral research workspace**: create a project for a selected content type and (where applicable) link it to an existing HaGeez content/product record; record topic/keyword and editorial context; save source references with provenance; and create an editable, content-type-appropriate brief. It must remain useful when no external provider is configured.
 
 ## Repository evidence inspected
 
@@ -35,20 +35,21 @@ Supabase security/performance checks currently report pre-existing findings, inc
 
 1. **Keep publishing unchanged.** Research data is separate from `blog_posts`. An approved brief can later be used as a starting point for a normal native CMS draft, but the MVP must not publish or mutate an article automatically.
 2. **No second editor.** The current Portable Text-compatible editor remains the only article editor. The research workspace stores briefs and structured notes, not a parallel article body format.
-3. **Manual-first, provider-optional.** The MVP accepts a manually entered topic/keyword, locale, language, audience, content type, search-intent notes, and source URLs. Do not display invented search volume, keyword difficulty, ranking, competitor, or AI-citation metrics.
-4. **Source provenance is mandatory.** A source record should capture URL, title, publisher/domain, retrieval timestamp, optional publication date, short editor-entered evidence excerpt, notes, and a verification state. Clearly distinguish editor-entered material from machine-retrieved evidence in later phases.
-5. **Do not fetch arbitrary URLs in the first release.** Store and validate source URLs only. Any later server-side crawler must have SSRF protections, DNS/IP validation, redirect limits, content-size/time limits, robots/terms review, and a strict allow/deny policy before it is enabled.
-6. **Use the existing authorization model.** Only authenticated users with `profiles.role IN ('admin','editor')` can access research workspaces. Apply RLS to every new public-schema table. Keep service-role credentials out of client code and do not rely on client-side role checks.
-7. **Keep records auditable.** Research projects and source/brief records should retain `created_by`, timestamps, and stable IDs. Validate input length and URL format server-side as well as in the UI.
-8. **No background queue until there is real work to run.** Manual research capture is synchronous. Introduce durable job/run records only when a later provider-backed process genuinely needs asynchronous execution, retries, progress, or cancellation. This avoids a queue that merely stores manual form submissions.
-9. **Cloudflare compatibility.** Use Web APIs and existing Next.js/Supabase patterns. Do not introduce Node-only crawling or file-system assumptions into Worker request paths.
-10. **Free-first provider boundary.** Any future SERP or model provider must be behind a replaceable adapter and reviewed for free-tier limits, payment-method requirements, terms, privacy, rate limits, freshness, and Cloudflare compatibility before integration.
+3. **Whole-catalog and content-type-aware.** Support blog articles, merchandise, KDP books, eBooks, digital downloads, and collections/categories through one project model. Use content-type-specific brief templates and optimization rules while sharing research, evidence, keyword context, and reporting. Link to existing content/product records where safe; never duplicate the catalog.
+4. **Manual-first, provider-optional.** The MVP accepts a manually entered topic/keyword, locale, language, audience, content type, optional existing-record reference, search-intent notes, and source URLs. Do not display invented search volume, keyword difficulty, ranking, competitor, or AI-citation metrics.
+5. **Source provenance is mandatory.** A source record should capture URL, title, publisher/domain, retrieval timestamp, optional publication date, short editor-entered evidence excerpt, notes, and a verification state. Clearly distinguish editor-entered material from machine-retrieved evidence in later phases.
+6. **Do not fetch arbitrary URLs in the first release.** Store and validate source URLs only. Any later server-side crawler must have SSRF protections, DNS/IP validation, redirect limits, content-size/time limits, robots/terms review, and a strict allow/deny policy before it is enabled.
+7. **Use the existing authorization model.** Only authenticated users with `profiles.role IN ('admin','editor')` can access research workspaces. Apply RLS to every new public-schema table. Keep service-role credentials out of client code and do not rely on client-side role checks.
+8. **Keep records auditable.** Research projects and source/brief records should retain `created_by`, timestamps, and stable IDs. Validate input length and URL format server-side as well as in the UI.
+9. **No background queue until there is real work to run.** Manual research capture is synchronous. Introduce durable job/run records only when a later provider-backed process genuinely needs asynchronous execution, retries, progress, or cancellation. This avoids a queue that merely stores manual form submissions.
+10. **Cloudflare compatibility.** Use Web APIs and existing Next.js/Supabase patterns. Do not introduce Node-only crawling or file-system assumptions into Worker request paths.
+11. **Free-first provider boundary.** Any future SERP or model provider must be behind a replaceable adapter and reviewed for free-tier limits, payment-method requirements, terms, privacy, rate limits, freshness, and Cloudflare compatibility before integration.
 
 ## Proposed Phase 1 data model (design only; not migrated)
 
 After the first implementation PR is reviewed, add a small, additive schema for:
 
-- `seo_research_projects`: title, primary keyword/topic, locale, language, device, audience, content type, editorial context, owner/editor audit fields, timestamps, and lifecycle status.
+- `seo_research_projects`: title, primary keyword/topic, locale, language, device, audience, **content type**, optional reference to an existing HaGeez content/product/category record, editorial context, owner/editor audit fields, timestamps, and lifecycle status. Content type must cover blog article, merchandise, book, eBook, digital download, and collection/category at minimum.
 - `seo_research_sources`: project reference, normalized URL, title, publisher/domain, publication/retrieval dates, short evidence excerpt, editorial notes, verification state, creator, and timestamps.
 - `seo_content_briefs`: project reference, search-intent assessment and confidence, recommended format, editable outline JSON, unique-angle notes, status, creator/editor audit fields, and timestamps.
 
@@ -81,10 +82,20 @@ Use foreign keys and indexes for project lookups, uniqueness rules that prevent 
 - Lint, TypeScript, unit tests, RLS tests, production build, Cloudflare Worker build, and production smoke checks pass.
 - Documentation records exact PR, migration, CI, deployment, and verification evidence.
 
+## Whole-catalog coverage requirements
+
+- **Blog articles:** topic/intent, editorial angle, outline, evidence, internal links, and handoff to the existing Blog CMS.
+- **Merchandise:** product intent, audience/use case, accurate product attributes, title/description, category and Product/Offer structured-data review against real catalog facts.
+- **Books:** author/title/topic positioning, accurate bibliographic details, Book structured-data review, and discovery links.
+- **eBooks and digital downloads:** format, audience, use case, file/delivery facts, landing-page copy, and DigitalDocument/Product schema review where applicable.
+- **Collections/categories:** category intent, unique introductory content, canonical/indexability checks, and relevant product links.
+
+Use type-specific fields only when the source record actually supports them. Do not invent prices, stock, ratings, authors, formats, or file details. Existing product/editor workflows remain authoritative for saving catalog changes.
+
 ## Explicit non-goals for this phase
 
 No SERP scraping, competitor crawling, search-volume/KD estimates, AI model integrations, automatic article generation, automatic optimization, plagiarism claims, Google Search Console connection, auto-publishing, changes to the current blog editor's content model, or changes to merchandise/checkout.
 
 ## Current decision
 
-Proceed with Phase 1A as an isolated, additive feature. Do not apply a production migration or deploy a new research UI until the implementation PR has passed review and the isolated RLS/security tests. The existing production website remains untouched by this audit.
+Proceed with Phase 1A as an isolated, additive feature. Do not apply a production migration or deploy a new research UI until the implementation PR has passed review and the isolated RLS/security tests. The existing production website remains untouched by this audit. The architecture and next implementation slice are whole-catalog, not blog-only.
