@@ -796,3 +796,12 @@ Links:
 - CI run [#52337545944](https://github.com/beteh2121-prog/hageez/actions/runs/52337545944) passed lint/TypeScript, unit tests, application build, and Cloudflare Worker build. The Blog CMS RLS test failed while parsing `supabase/sql/seo_research_assistant_foundation.sql`.
 - PostgreSQL reported a syntax error at `unverified`. Inspection found that the `normalized_url` CHECK expression was truncated and stale SQL fragments remained after the transaction terminator. The SQL file has been repaired and deduplicated; branch verification confirms one source-table definition, one transaction terminator, and a complete URL regex constraint.
 - Fresh CI run [#52338879926](https://github.com/beteh2121-prog/hageez/actions/runs/52338879926) passed all five jobs: lint/TypeScript, unit tests, integrated PostgreSQL RLS tests, application build, and Cloudflare Worker build. PR #118 remains open and unmerged pending review and UI/runtime acceptance. No production Supabase migration or deployment has occurred. See the [Phase 1 architecture audit](docs/seo-ai-search-phase-1-architecture-audit.md) and [implementation roadmap](docs/seo-ai-search-implementation-roadmap.md) for the detailed verification and remaining gates.
+
+
+## 40. PR #118 — project/source lifecycle review — 2026-12-28
+
+- The /admin/seo-research workspace now includes project edit/delete and source edit/delete controls. Project deletion asks for confirmation and relies on the schema's ON DELETE CASCADE relationships for source references and the content brief.
+- Source edits apply the same HTTP/HTTPS-only validation and URL normalization as source creation. Project edits update the project title, topic, primary keyword, and audit timestamp/actor.
+- The isolated PostgreSQL RLS suite has been extended to exercise editor source update/delete permissions and verify that project deletion cascades to both source and brief records. This additional lifecycle test was committed as 6550c6936f868c280d91853e92d1bd2ab0d5551e; it still requires a CI run against that exact head.
+- CI run [#52341650756](https://github.com/beteh2121-prog/hageez/actions/runs/52341650756) passed the RLS job, but its two remaining jobs were still installing dependencies at the last poll. That run predates the lifecycle-test commit and must not be treated as validation of the added assertions.
+- No production migration or deployment has occurred. The CLI baseline and authenticated UI acceptance remain open gates.
