@@ -1,8 +1,8 @@
-# AI-Powered SEO & AI-Search Blogging Assistant
+# HaGeez Unified SEO & AI-Search Content Assistant — Product Blueprint
 
 > **Document type:** Product and technical blueprint  
 > **Status:** Proposal/reference specification — this document does not mean the features are already implemented.  
-> **Goal:** Build an end-to-end content intelligence and AI writing platform (inspired by Surfer SEO) that takes a user from a single target keyword to a fully optimized, published article engineered to rank on **Traditional Search (Google)** and get cited in **AI Search (ChatGPT, Perplexity, Gemini, Google AI Overviews)**.
+> **Goal:** Build one end-to-end content intelligence and optimization workspace for the full HaGeez catalog—blog articles, physical merchandise, KDP books, eBooks, digital downloads, and public collections/categories. Shared research and evidence support content-type-specific briefs, SEO recommendations, and AI-search readiness. The blog workflow described below is one detailed content workflow, not the product's entire scope.
 
 ## Reference
 
@@ -246,3 +246,19 @@ This is a **planning reference**, not an instruction to copy Surfer SEO's interf
 5. Check current provider pricing, free-tier limits, API terms, privacy requirements, and operational costs before selecting integrations.
 6. Preserve draft/preview/published parity and all existing blog media, links, and editor behavior during implementation.
 7. Add automated tests for scoring, content transformations, links/media preservation, and published rendering before deployment.
+
+
+## 6. Whole-catalog product scope — HaGeez
+
+This blueprint is the detailed product reference for a **unified** HaGeez assistant, not a blog-only product. The stages and editor examples above describe the blog/article workflow in detail; apply the shared research and review capabilities to the other supported content families through type-specific templates:
+
+- **Blog articles:** search intent, audience questions, outline, evidence, internal links, metadata, and deliberate handoff to the existing Blog CMS.
+- **Physical merchandise:** product search intent, audience/use case, accurate catalog attributes, product title/description recommendations, category context, and Product/Offer structured-data review.
+- **KDP books:** title/topic positioning, author and bibliographic facts, discovery context, and Book structured-data review.
+- **eBooks:** reader use case, format, accurate delivery facts, landing-page copy, and applicable DigitalDocument/Product schema checks.
+- **Digital downloads:** file type, audience, use case, delivery facts, landing-page metadata, and applicable structured-data review.
+- **Collections/categories:** category intent, useful unique introduction, canonical/indexability checks, and relevant product links.
+
+Use one shared project/research/source/brief model with a content-type field and type-specific guidance. Do not create separate disconnected research systems, duplicate existing catalog records, or replace current editors and publishing/commerce flows. Any later handoff from a brief to an existing editor must be an explicit user action.
+
+The first release is manual-first and provider-optional. Do not fabricate keyword volume, difficulty, ranking, competitor, or AI-citation metrics. Do not fetch arbitrary URLs, automatically mutate content, or auto-publish. The current implementation plan and verified status are maintained in the [Implementation Roadmap](seo-ai-search-implementation-roadmap.md) and [Phase 1 Architecture Audit](seo-ai-search-phase-1-architecture-audit.md).
