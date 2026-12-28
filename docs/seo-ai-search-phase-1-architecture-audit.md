@@ -1,0 +1,90 @@
+# Phase 1 Architecture Audit — SEO Research Assistant
+
+**Status:** Read-only implementation audit completed; no application or database changes made.
+**Date:** 2026-12-28
+**Repository:** `beteh2121-prog/hageez`
+**Scope:** Validate the existing CMS, admin authorization, Supabase schema/RLS, and Cloudflare-compatible boundaries before the first research-assistant implementation.
+
+## Executive decision
+
+Build the research assistant as an additive feature inside the existing authenticated HaGeez admin area. Reuse the native Blog CMS, existing Supabase Auth/profile roles, existing Portable Text content model, and current admin design system. Do not replace the editor, create a parallel publishing system, alter existing blog records, or introduce a paid SERP/LLM dependency in the MVP.
+
+The first useful release should be a **manual-first research workspace**: create a topic project, record the primary keyword and editorial context, save source references with provenance, and create an editable content brief. It must remain useful when no external provider is configured.
+
+## Repository evidence inspected
+
+- `src/app/admin/layout.tsx`: server-side defense-in-depth authorization calls Supabase `auth.getUser()`, then checks `profiles.role` for `admin` or `editor`.
+- `src/middleware.ts`: existing admin route guard; keep it intact.
+- `src/app/admin/blog/page.tsx`, `src/app/admin/blog/new/page.tsx`, and `src/app/admin/blog/[id]/page.tsx`: current native blog admin entry points.
+- `src/components/admin/BlogPostEditor.tsx`: existing editor loads and saves native CMS records using the browser Supabase client; it preserves revisions before updating posts and handles SEO metadata, author, category, tags, featured media, and preview.
+- `src/components/admin/BlogContentEditor.tsx`: custom contentEditable editor that serializes to the current Portable-Text-compatible JSON block model. It supports text formatting, links, tables, images, video and custom embeds. This is a high-regression-risk component and must not be replaced or modified for research-assistant MVP.
+- `src/components/admin/BlogPostPreview.tsx`: existing preview path; preserve it.
+- `src/components/admin/AdminSidebar.tsx`: admin navigation is centrally defined and already links to `/admin/blog` and `/admin/seo`.
+- `src/app/admin/seo/page.tsx` and `src/components/admin/SeoHealthDashboard.tsx`: existing SEO health dashboard is a read-only audit with editor-reviewed copy suggestions, not a research workspace.
+- `src/app/api/admin/blog/media/route.ts`: established server API pattern verifies request origin, Supabase user, and profile role; it uses service-role access only for the storage reservation workflow. This pattern is a reference, not a reason to use service role for ordinary research CRUD.
+- `src/lib/supabase/client.ts`, `server.ts`, and `service.ts`: browser/server/service clients are separated. The service client bypasses RLS and must not be used for ordinary user-facing research reads/writes.
+- `supabase/sql/blog_cms_initial_schema.sql` and `supabase/tests/blog_cms_rls.sql`: the native CMS has explicit grants and RLS tests. Existing blog tables include posts, authors, categories, tags, revisions, and media.
+
+## Live Supabase baseline — read-only
+
+The authoritative project `ppyvxclxdyyvtrmeklqq` was confirmed `ACTIVE_HEALTHY` on PostgreSQL 17.6. The live schema contains the native blog tables and all inspected blog tables have RLS enabled. Migration history includes the native blog CMS and subsequent media lifecycle migrations.
+
+Supabase security/performance checks currently report pre-existing findings, including two **critical SECURITY DEFINER view** findings for `public.affiliate_stats` and `public.featured_content`, plus existing function-execution and RLS-performance warnings. These are not caused by this feature and were not changed. They should be handled as a separate security-hardening task with independent review and regression tests. Do not silently bundle unrelated fixes into the research-assistant work.
+
+## Architecture decisions for Phase 1
+
+1. **Keep publishing unchanged.** Research data is separate from `blog_posts`. An approved brief can later be used as a starting point for a normal native CMS draft, but the MVP must not publish or mutate an article automatically.
+2. **No second editor.** The current Portable Text-compatible editor remains the only article editor. The research workspace stores briefs and structured notes, not a parallel article body format.
+3. **Manual-first, provider-optional.** The MVP accepts a manually entered topic/keyword, locale, language, audience, content type, search-intent notes, and source URLs. Do not display invented search volume, keyword difficulty, ranking, competitor, or AI-citation metrics.
+4. **Source provenance is mandatory.** A source record should capture URL, title, publisher/domain, retrieval timestamp, optional publication date, short editor-entered evidence excerpt, notes, and a verification state. Clearly distinguish editor-entered material from machine-retrieved evidence in later phases.
+5. **Do not fetch arbitrary URLs in the first release.** Store and validate source URLs only. Any later server-side crawler must have SSRF protections, DNS/IP validation, redirect limits, content-size/time limits, robots/terms review, and a strict allow/deny policy before it is enabled.
+6. **Use the existing authorization model.** Only authenticated users with `profiles.role IN ('admin','editor')` can access research workspaces. Apply RLS to every new public-schema table. Keep service-role credentials out of client code and do not rely on client-side role checks.
+7. **Keep records auditable.** Research projects and source/brief records should retain `created_by`, timestamps, and stable IDs. Validate input length and URL format server-side as well as in the UI.
+8. **No background queue until there is real work to run.** Manual research capture is synchronous. Introduce durable job/run records only when a later provider-backed process genuinely needs asynchronous execution, retries, progress, or cancellation. This avoids a queue that merely stores manual form submissions.
+9. **Cloudflare compatibility.** Use Web APIs and existing Next.js/Supabase patterns. Do not introduce Node-only crawling or file-system assumptions into Worker request paths.
+10. **Free-first provider boundary.** Any future SERP or model provider must be behind a replaceable adapter and reviewed for free-tier limits, payment-method requirements, terms, privacy, rate limits, freshness, and Cloudflare compatibility before integration.
+
+## Proposed Phase 1 data model (design only; not migrated)
+
+After the first implementation PR is reviewed, add a small, additive schema for:
+
+- `seo_research_projects`: title, primary keyword/topic, locale, language, device, audience, content type, editorial context, owner/editor audit fields, timestamps, and lifecycle status.
+- `seo_research_sources`: project reference, normalized URL, title, publisher/domain, publication/retrieval dates, short evidence excerpt, editorial notes, verification state, creator, and timestamps.
+- `seo_content_briefs`: project reference, search-intent assessment and confidence, recommended format, editable outline JSON, unique-angle notes, status, creator/editor audit fields, and timestamps.
+
+Use foreign keys and indexes for project lookups, uniqueness rules that prevent accidental duplicate source records within a project, check constraints for status values, and explicit RLS policies. Do not modify existing blog table policies or schemas. Confirm the actual deployed helper-function behavior and grants before referencing any existing helper in new policies. The migration must include isolated PostgreSQL RLS tests for anonymous, customer, editor, and admin behavior.
+
+## Phase 1 delivery slices
+
+### 1A — Research workspace foundation
+
+- Add an admin entry point that is visible only within the existing protected admin shell.
+- Add project create/list/detail flows for manually entered topic and keyword context.
+- Add source capture with URL validation and provenance fields; no server-side URL retrieval.
+- Add a basic editable brief with intent notes and outline sections.
+- Add additive schema and RLS tests only after the migration has been locally/CI-tested.
+- Keep all AI/provider functionality absent or explicitly disabled until a later phase.
+
+### 1B — Research quality and UX
+
+- Add robust empty/loading/error states, safe retry behavior, form validation, duplicate-source feedback, and accessible controls.
+- Add unit and integration coverage for validation, ownership, CRUD, and malformed input.
+- Verify existing blog editor, preview, publish flow, product routes, and checkout are unchanged.
+
+### 1C — Phase acceptance
+
+- Admin/editor can create, edit, list, and delete only permitted research records.
+- Anonymous users and customer-role users cannot read or write research records.
+- Source URLs are stored but never fetched by the MVP.
+- Brief content can be copied or used as a deliberate starting point for a native CMS draft; no silent publishing or mutation.
+- Existing blog draft/preview/published behavior and the production storefront remain healthy.
+- Lint, TypeScript, unit tests, RLS tests, production build, Cloudflare Worker build, and production smoke checks pass.
+- Documentation records exact PR, migration, CI, deployment, and verification evidence.
+
+## Explicit non-goals for this phase
+
+No SERP scraping, competitor crawling, search-volume/KD estimates, AI model integrations, automatic article generation, automatic optimization, plagiarism claims, Google Search Console connection, auto-publishing, changes to the current blog editor's content model, or changes to merchandise/checkout.
+
+## Current decision
+
+Proceed with Phase 1A as an isolated, additive feature. Do not apply a production migration or deploy a new research UI until the implementation PR has passed review and the isolated RLS/security tests. The existing production website remains untouched by this audit.
