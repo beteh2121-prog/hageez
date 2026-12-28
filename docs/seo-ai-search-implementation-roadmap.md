@@ -334,3 +334,8 @@ No production migration or deployment has occurred. Remaining gates: CI on the e
 ## 15. Lifecycle test coverage correction — 2026-12-28
 
 A deeper review found that the prior lifecycle-test commit did not actually add the lifecycle assertions described by its commit message and earlier documentation. The SQL test file has now been corrected in [commit `b922e7e`](https://github.com/beteh2121-prog/hageez/commit/b922e7e94a957520d09f46b1639d80c901dc3d8a). It explicitly tests editor source update/delete and project deletion cascading to source and brief records. The earlier CI run #52342049953 predates this correction and is not evidence that these new assertions pass. Fresh CI against the corrected head is required. PR #118 remains open; no production migration or deployment has occurred.
+
+
+## 15. Corrected lifecycle-test verification — 2026-12-28
+
+Fresh CI run [#52343080375](https://github.com/beteh2121-prog/hageez/actions/runs/52343080375) completed successfully across all five jobs against the corrected test file. The PostgreSQL RLS/lifecycle suite, isolated B2 Worker build, lint/TypeScript, unit tests, and application plus Cloudflare Worker build all passed. The application build and Cloudflare Worker build both completed successfully. This closes the automated CI gate for the current branch head, including source update/delete and project cascade assertions. Authenticated UI/runtime acceptance and Supabase CLI baseline/migration preparation remain outstanding. No production migration, merge, or deployment has occurred.
