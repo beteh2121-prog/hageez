@@ -111,4 +111,71 @@ end;
 $$;
 reset role;
 
-\echo 'SEO research workspace RLS tests passed.'
+-- Editors can update/delete a source and delete a project with dependent records.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', false);
+do $$
+declare
+  v_project_id uuid;
+  v_source_id uuid;
+begin
+  select id into v_project_id
+  from public.seo_research_projects
+  where title = 'Merchandise research';
+
+  if v_project_id is null then
+    raise exception 'editor lifecycle test could not find its project';
+  end if;
+
+  select id into v_source_id
+  from public.seo_research_sources
+  where project_id = v_project_id;
+
+  update public.seo_research_sources
+  set title = 'Updated reference source', updated_at = now()
+  where id = v_source_id;
+
+  if not exists (
+    select 1 from public.seo_research_sources
+    where id = v_source_id and title = 'Updated reference source'
+  ) then
+    raise exception 'editor could not update a source';
+  end if;
+
+  delete from public.seo_research_sources where id = v_source_id;
+
+  if exists (
+    select 1 from public.seo_research_sources where id = v_source_id
+  ) then
+    raise exception 'editor could not delete a source';
+  end if;
+
+  insert into public.seo_research_sources (
+    project_id, url, normalized_url, title
+  ) values (
+    v_project_id, 'https://example.org/cascade-check',
+    'https://example.org/cascade-check', 'Cascade check source'
+  );
+
+  delete from public.seo_research_projects where id = v_project_id;
+
+  if exists (
+    select 1 from public.seo_research_projects where id = v_project_id
+  ) then
+    raise exception 'editor could not delete a project';
+  end if;
+  if exists (
+    select 1 from public.seo_research_sources where project_id = v_project_id
+  ) then
+    raise exception 'project deletion did not cascade to sources';
+  end if;
+  if exists (
+    select 1 from public.seo_content_briefs where project_id = v_project_id
+  ) then
+    raise exception 'project deletion did not cascade to its content brief';
+  end if;
+end;
+$$;
+reset role;
+
+\echo 'SEO research workspace RLS and lifecycle tests passed.'
