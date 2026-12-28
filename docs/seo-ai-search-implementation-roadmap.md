@@ -326,9 +326,9 @@ The /admin/seo-research workspace now includes:
 - Individual source deletion with confirmation.
 - HTTP/HTTPS-only source URL validation and the same normalized URL convention used during source creation.
 
-The schema confirms ON DELETE CASCADE for source references and content briefs. The RLS suite has been extended to test editor source update/delete and project deletion cascade behavior. The earlier lifecycle-test discrepancy was corrected in commit `b922e7e`. Fresh CI run [#52345990184](https://github.com/beteh2121-prog/hageez/actions/runs/52345990184) validates the corrected RLS assertions and has passed the RLS, isolated Worker, lint/TypeScript, and unit-test jobs. The final application/Cloudflare build-verification job is still running; full CI is not yet confirmed.
+The schema confirms ON DELETE CASCADE for source references and content briefs. The RLS suite tests editor source update/delete and project deletion cascade behavior. The earlier lifecycle-test discrepancy was corrected in commit `b922e7e`. Fresh CI run [#52345990184](https://github.com/beteh2121-prog/hageez/actions/runs/52345990184) validates the corrected assertions and completed successfully across all five jobs: RLS/lifecycle tests, isolated Worker build, lint/TypeScript, unit tests, and application/Cloudflare build verification.
 
-No production migration or deployment has occurred. Remaining gates: CI on the exact latest commit, authenticated UI/runtime acceptance, Supabase CLI baseline/migration preparation, and complete PR review.
+No production migration or deployment has occurred. Remaining gates: authenticated UI/runtime acceptance against a non-production schema, Supabase CLI baseline/migration preparation, and complete PR review.
 
 
 ## 15. Lifecycle test coverage correction — 2026-12-28
