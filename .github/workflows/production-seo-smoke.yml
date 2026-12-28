@@ -1,6 +1,10 @@
 name: Production SEO smoke
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/production-seo-smoke.yml'
   workflow_run:
     workflows: ["Deploy to Cloudflare"]
     types: [completed]
@@ -12,7 +16,7 @@ permissions:
 
 jobs:
   verify-public-seo:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - name: Verify robots and sitemap endpoints
