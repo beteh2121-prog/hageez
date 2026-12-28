@@ -202,7 +202,7 @@ do $profile_anon_postcondition$
 begin
   if (select role from public.profiles
       where id = '00000000-0000-0000-0000-000000000001') <> 'customer' then
-    raise exception 'anon changed the customer's profile role';
+    raise exception 'anon changed the customer profile role';
   end if;
 end;
 $profile_anon_postcondition$;
