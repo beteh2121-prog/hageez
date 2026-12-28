@@ -718,3 +718,20 @@ Links:
 - Cloudflare deployment #172: https://github.com/beteh2121-prog/hageez/actions/runs/52297601346
 - Main CI #610: https://github.com/beteh2121-prog/hageez/actions/runs/52297601321
 - Production SEO smoke #15: https://github.com/beteh2121-prog/hageez/actions/runs/52298021680
+
+
+## 34. Merchandise provider diagnostics — Worker secret mismatch follow-up — 2026-12-28
+
+- PR #108 deployed successfully in Cloudflare deployment #173 (run ID `52299569005`, merge commit `f7d16dc7fb0897645a082da4b791617d208fef0d`). The Cloudflare build and Worker deployment steps passed, and the deployment job completed successfully.
+- The deployment workflow's three exact merchandise requests all returned HTTP 500. The Worker tail again captured the product route, Supabase client readiness, Fourthwall lookup start, Supabase lookup start, and metadata start, but neither provider lookup emitted a completion checkpoint before the request failed.
+- The newly deployed `/api/diagnostics/merchandise-provider` route was included in the Worker build, but both isolated provider requests returned HTTP 404. The endpoint intentionally returns 404 when its runtime `CRON_SECRET` is absent or does not match the request's bearer token. The GitHub deployment job has access to the GitHub Actions secret, but the workflow previously did not explicitly synchronize that secret into the Cloudflare Worker runtime. Therefore these 404s do not reveal provider health; they expose an authentication/configuration gap in the diagnostic setup. The precise Worker-side condition (missing vs mismatched secret) has not been independently observed.
+- Follow-up PR adds an explicit Wrangler secret synchronization step using the existing GitHub Actions `CRON_SECRET`, scoped to Worker `ethio-orthodox-store`, before the authenticated provider probes. The value is piped to Wrangler and is never printed. This makes the endpoint's expected runtime secret match the workflow caller's existing secret; it does not change product data flow, provider priority, checkout, schema, Supabase data/RLS, or other credentials.
+- Production SEO smoke #16 (run ID `52300032965`) failed only on the merchandise page: exact merchandise URL HTTP 500. Blog HTTP 200 with BlogPosting schema; book HTTP 200 with Book schema; digital download HTTP 200 with DigitalDocument schema; robots.txt and sitemap.xml passed.
+- Main CI #612 (run ID `52299569117`) had four jobs passed; its final production/Cloudflare build-verification job was still running at the time this section was written.
+- **Incident remains unresolved.** The next diagnostic run must confirm the provider endpoint returns authenticated JSON and identify whether Fourthwall or Supabase independently fails. Do not claim root cause or a fix until that evidence and the product acceptance checks are complete.
+
+Links:
+- PR #108: https://github.com/beteh2121-prog/hageez/pull/108
+- Deployment #173: https://github.com/beteh2121-prog/hageez/actions/runs/52299569005
+- Main CI #612: https://github.com/beteh2121-prog/hageez/actions/runs/52299569117
+- Production SEO smoke #16: https://github.com/beteh2121-prog/hageez/actions/runs/52300032965
