@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Plus, Search, Link2, Save, FileText, Layers3 } from 'lucide-react';
+import { Plus, Search, Link2, Save, FileText, Layers3, Pencil, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import Breadcrumb from '@/components/admin/Breadcrumb';
 import { createClient } from '@/lib/supabase/client';
@@ -88,6 +88,9 @@ export default function SeoResearchWorkspace() {
   const [projects, setProjects] = useState<ResearchProject[]>([]);
   const [loading, setLoading] = useState(true);
   const [savingProject, setSavingProject] = useState(false);
+  const [editingProject, setEditingProject] = useState(false);
+  const [projectEdit, setProjectEdit] = useState({ title: '', topic: '', keyword: '' });
+  const [savingProjectEdit, setSavingProjectEdit] = useState(false);
   const [pageError, setPageError] = useState('');
   const [search, setSearch] = useState('');
   const [selectedProjectId, setSelectedProjectId] = useState('');
@@ -113,6 +116,9 @@ export default function SeoResearchWorkspace() {
   const [sourceTitle, setSourceTitle] = useState('');
   const [sourcePublisher, setSourcePublisher] = useState('');
   const [sourceEvidence, setSourceEvidence] = useState('');
+  const [editingSourceId, setEditingSourceId] = useState<string | null>(null);
+  const [sourceEdit, setSourceEdit] = useState({ title: '', publisher: '', evidence: '' });
+  const [savingSourceEdit, setSavingSourceEdit] = useState(false);
 
   const loadProjects = useCallback(async () => {
     setLoading(true);
@@ -239,6 +245,96 @@ export default function SeoResearchWorkspace() {
       toast.success('Research project created.');
     }
     setSavingProject(false);
+  }
+
+  function beginProjectEdit(project: ResearchProject) {
+    setProjectEdit({ title: project.title, topic: project.topic, keyword: project.primary_keyword ?? '' });
+    setEditingProject(true);
+  }
+
+  async function saveProjectEdit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedProject || !projectEdit.title.trim() || !projectEdit.topic.trim()) return;
+    setSavingProjectEdit(true);
+    const { data, error } = await supabase
+      .from('seo_research_projects')
+      .update({
+        title: projectEdit.title.trim(),
+        topic: projectEdit.topic.trim(),
+        primary_keyword: projectEdit.keyword.trim() || null,
+        updated_at: new Date().toISOString(),
+        updated_by: (await supabase.auth.getUser()).data.user?.id ?? null,
+      })
+      .eq('id', selectedProject.id)
+      .select('id,title,content_type,topic,primary_keyword,locale,language,device,status,updated_at')
+      .single();
+    if (error) {
+      toast.error(error.message || 'Could not update project.');
+    } else {
+      setProjects((current) => current.map((item) => item.id === selectedProject.id ? data as ResearchProject : item));
+      setEditingProject(false);
+      toast.success('Research project updated.');
+    }
+    setSavingProjectEdit(false);
+  }
+
+  async function deleteProject() {
+    if (!selectedProject) return;
+    const confirmed = window.confirm(`Delete "${selectedProject.title}" and its saved sources and content brief? This cannot be undone.`);
+    if (!confirmed) return;
+    const id = selectedProject.id;
+    const { error } = await supabase.from('seo_research_projects').delete().eq('id', id);
+    if (error) {
+      toast.error(error.message || 'Could not delete project.');
+      return;
+    }
+    setProjects((current) => current.filter((item) => item.id !== id));
+    setSelectedProjectId((current) => current === id ? '' : current);
+    setEditingProject(false);
+    toast.success('Research project and its associated research records deleted.');
+  }
+
+  function beginSourceEdit(source: ResearchSource) {
+    setEditingSourceId(source.id);
+    setSourceEdit({ title: source.title ?? '', publisher: source.publisher ?? '', evidence: source.evidence_excerpt ?? '' });
+  }
+
+  async function saveSourceEdit(event: FormEvent<HTMLFormElement>, sourceId: string) {
+    event.preventDefault();
+    setSavingSourceEdit(true);
+    const { data, error } = await supabase
+      .from('seo_research_sources')
+      .update({
+        title: sourceEdit.title.trim() || null,
+        publisher: sourceEdit.publisher.trim() || null,
+        evidence_excerpt: sourceEdit.evidence.trim() || null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', sourceId)
+      .select('id,project_id,url,title,publisher,evidence_excerpt,verification_status,captured_at')
+      .single();
+    if (error) {
+      toast.error(error.message || 'Could not update source.');
+    } else {
+      setSources((current) => current.map((item) => item.id === sourceId ? data as ResearchSource : item));
+      setEditingSourceId(null);
+      toast.success('Source reference updated.');
+    }
+    setSavingSourceEdit(false);
+  }
+
+  async function deleteSource(source: ResearchSource) {
+    if (!window.confirm(`Delete this saved source reference?
+
+${source.title || source.url}`)) return;
+    const { error } = await supabase.from('seo_research_sources').delete().eq('id', source.id);
+    if (error) {
+      toast.error(error.message || 'Could not delete source.');
+      return;
+    }
+    setSources((current) => current.filter((item) => item.id !== source.id));
+    if (editingSourceId === source.id) setEditingSourceId(null);
+    toast.success('Source reference deleted.');
   }
 
   async function addSource(event: React.FormEvent<HTMLFormElement>) {
@@ -450,8 +546,24 @@ export default function SeoResearchWorkspace() {
                     <p className="mt-1 text-sm text-charcoal/60">{selectedProject.topic}</p>
                     {selectedProject.primary_keyword && <p className="mt-2 text-xs text-charcoal/50">Primary keyword: {selectedProject.primary_keyword}</p>}
                   </div>
-                  <span className="rounded-full bg-cream px-3 py-1 text-xs capitalize text-charcoal/60">{selectedProject.status.replace('_', ' ')}</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-cream px-3 py-1 text-xs capitalize text-charcoal/60">{selectedProject.status.replace('_', ' ')}</span>
+                    <button type="button" onClick={() => editingProject ? setEditingProject(false) : beginProjectEdit(selectedProject)} className="inline-flex items-center gap-1 rounded-brand border border-gold/20 px-2 py-1 text-xs text-brown">
+                      {editingProject ? <X className="h-3 w-3" /> : <Pencil className="h-3 w-3" />}{editingProject ? 'Cancel edit' : 'Edit project'}
+                    </button>
+                    <button type="button" onClick={() => void deleteProject()} className="inline-flex items-center gap-1 rounded-brand border border-red-200 px-2 py-1 text-xs text-red-700">
+                      <Trash2 className="h-3 w-3" /> Delete
+                    </button>
+                  </div>
                 </div>
+                {editingProject && (
+                  <form onSubmit={saveProjectEdit} className="mt-4 grid gap-2 border-t border-gold/10 pt-4 md:grid-cols-2">
+                    <label className="text-xs text-charcoal/60">Project name<input required maxLength={180} value={projectEdit.title} onChange={(event) => setProjectEdit((v) => ({ ...v, title: event.target.value }))} className="mt-1 w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal" /></label>
+                    <label className="text-xs text-charcoal/60">Primary keyword<input maxLength={200} value={projectEdit.keyword} onChange={(event) => setProjectEdit((v) => ({ ...v, keyword: event.target.value }))} className="mt-1 w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal" /></label>
+                    <label className="text-xs text-charcoal/60 md:col-span-2">Topic<input required maxLength={500} value={projectEdit.topic} onChange={(event) => setProjectEdit((v) => ({ ...v, topic: event.target.value }))} className="mt-1 w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal" /></label>
+                    <div className="md:col-span-2"><button type="submit" disabled={savingProjectEdit} className="btn-primary text-sm disabled:opacity-50">{savingProjectEdit ? 'Saving…' : 'Save project changes'}</button></div>
+                  </form>
+                )}
               </div>
 
               <div className="grid gap-5 lg:grid-cols-2">
@@ -474,9 +586,22 @@ export default function SeoResearchWorkspace() {
                   <ul className="mt-4 space-y-3 border-t border-gold/10 pt-3">
                     {sources.map((source) => (
                       <li key={source.id} className="min-w-0">
-                        <a href={source.url} target="_blank" rel="noreferrer" className="break-all text-sm font-medium text-brown hover:underline">{source.title || source.url}</a>
-                        <p className="mt-1 text-xs text-charcoal/45">{source.publisher || 'Publisher not recorded'} · {source.verification_status.replace('_', ' ')}</p>
-                        {source.evidence_excerpt && <p className="mt-1 text-xs leading-relaxed text-charcoal/60">{source.evidence_excerpt}</p>}
+                        {editingSourceId === source.id ? (
+                          <form onSubmit={(event) => void saveSourceEdit(event, source.id)} className="space-y-2 rounded-brand border border-gold/20 bg-cream/40 p-3">
+                            <p className="break-all text-xs text-charcoal/50">{source.url}</p>
+                            <input value={sourceEdit.title} onChange={(event) => setSourceEdit((v) => ({ ...v, title: event.target.value }))} maxLength={500} placeholder="Source title" className="w-full rounded-brand border border-gold/20 px-2 py-1.5 text-sm" />
+                            <input value={sourceEdit.publisher} onChange={(event) => setSourceEdit((v) => ({ ...v, publisher: event.target.value }))} maxLength={250} placeholder="Publisher" className="w-full rounded-brand border border-gold/20 px-2 py-1.5 text-sm" />
+                            <textarea value={sourceEdit.evidence} onChange={(event) => setSourceEdit((v) => ({ ...v, evidence: event.target.value }))} maxLength={5000} rows={3} placeholder="Evidence excerpt or notes" className="w-full rounded-brand border border-gold/20 px-2 py-1.5 text-sm" />
+                            <div className="flex gap-2"><button type="submit" disabled={savingSourceEdit} className="btn-secondary text-xs">{savingSourceEdit ? 'Saving…' : 'Save'}</button><button type="button" onClick={() => setEditingSourceId(null)} className="rounded-brand border border-gold/20 px-3 py-1 text-xs">Cancel</button></div>
+                          </form>
+                        ) : (
+                          <>
+                            <a href={source.url} target="_blank" rel="noreferrer" className="break-all text-sm font-medium text-brown hover:underline">{source.title || source.url}</a>
+                            <p className="mt-1 text-xs text-charcoal/45">{source.publisher || 'Publisher not recorded'} · {source.verification_status.replace('_', ' ')}</p>
+                            {source.evidence_excerpt && <p className="mt-1 text-xs leading-relaxed text-charcoal/60">{source.evidence_excerpt}</p>}
+                            <div className="mt-2 flex gap-3"><button type="button" onClick={() => beginSourceEdit(source)} className="inline-flex items-center gap-1 text-xs text-brown hover:underline"><Pencil className="h-3 w-3" /> Edit</button><button type="button" onClick={() => void deleteSource(source)} className="inline-flex items-center gap-1 text-xs text-red-700 hover:underline"><Trash2 className="h-3 w-3" /> Delete</button></div>
+                          </>
+                        )}
                       </li>
                     ))}
                     {!loadingDetails && sources.length === 0 && <li className="text-xs text-charcoal/40">No source references saved.</li>}
