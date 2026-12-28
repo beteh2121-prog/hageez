@@ -284,3 +284,10 @@ A focused review of the Phase 1A workspace found that saving a content brief upd
 - All five jobs passed: lint/TypeScript, Blog CMS RLS tests, isolated B2 diagnostic Worker build, unit tests, and application/Cloudflare build verification.
 - This run includes the asynchronous workspace project-isolation correction in commit [`d9bf980`](https://github.com/beteh2121-prog/hageez/commit/d9bf98043b4b5d48d88daff467178fc52351d5e3).
 - The result verifies this exact head. Any subsequent commits require their own CI verification. Authenticated UI acceptance against the non-production Supabase project and reviewed CLI baseline/migration preparation remain outstanding. PR #118 remains open and unmerged; no production migration, merge, or deployment occurred.
+
+## Synchronous project-selection guard — 2026-12-28
+
+- Review found that the async project-isolation ref was updated by an effect rather than in the selection event, leaving a short timing window for a late response from the previous project.
+- Commit [`aaaf3e0`](https://github.com/beteh2121-prog/hageez/commit/aaaf3e0e594338ea3beb600c88a8ee22f40131d0) introduces one selection helper that synchronizes the ref and React state in the same event. All project-selection paths use it.
+- Scope is limited to the Phase 1A workspace component. No SQL, schema, existing commerce/editorial flows, production database, or deployment changed.
+- CI for this exact commit is required. Non-production authenticated UI acceptance and Supabase CLI baseline/reconciliation plus reviewed migration preparation remain open gates.
