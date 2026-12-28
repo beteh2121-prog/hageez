@@ -1,6 +1,6 @@
 # HaGeez SEO & AI-Search Blogging Assistant — Implementation Roadmap
 
-**Status:** Phase 0 audit complete; feature implementation has not started  
+**Status:** Phase 0 audit complete; Phase 1 architecture audit complete; Phase 1A implementation not yet started  
 **Repository:** https://github.com/beteh2121-prog/hageez  
 **Product reference:** [SEO & AI-Search Product Blueprint](seo-ai-search-blogging-assistant-blueprint.md)  
 **Inspiration/reference:** [Surfer SEO YouTube channel](https://youtube.com/@surferseo)
@@ -275,3 +275,14 @@ Implemented in PR #88 using the existing native blog_posts SEO columns and edito
 - Lint, TypeScript, unit tests, RLS tests where applicable, production build, Cloudflare Worker build, CI, and post-deployment route checks pass.
 - No production database migration or external integration is added unless the audit proves it is required and the change is reviewed.
 
+
+
+## 9. Phase 1 architecture audit — 2026-12-28
+
+The read-only architecture audit is recorded in [Phase 1 Architecture Audit](seo-ai-search-phase-1-architecture-audit.md). It confirms that HaGeez already has a native Portable Text-compatible Blog CMS, a custom content editor, an authenticated admin shell, a deployed SEO health dashboard, and an RLS-protected blog schema. The research assistant must extend this system rather than replace it.
+
+The live authoritative Supabase project `ppyvxclxdyyvtrmeklqq` was read-only inspected and is ACTIVE_HEALTHY on PostgreSQL 17.6. All inspected blog tables have RLS enabled. The current Supabase advisor baseline includes two pre-existing critical SECURITY DEFINER view findings (`affiliate_stats` and `featured_content`) and additional warnings; these are explicitly out of scope for the research feature and require a separate security-hardening review.
+
+**Phase 1A decision:** implement a manual-first research workspace with topic/keyword context, source URL capture with provenance, and editable content briefs. Store research records separately from `blog_posts`; do not fetch arbitrary URLs, call paid APIs, alter the current editor, or publish automatically. Do not create an asynchronous job queue until provider-backed work requires it. Add only additive tables with explicit RLS and isolated tests after the schema and policies are reviewed.
+
+No application code, database schema, production data, secrets, or deployment settings were changed during this audit. Phase 1A implementation remains pending.
