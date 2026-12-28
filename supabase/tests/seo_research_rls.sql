@@ -25,7 +25,7 @@ $$;
 -- A customer has authenticated table grants but no matching RLS policy.
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', false);
-do $
+do $customer_rls$
 begin
   if (select count(*) from public.seo_research_projects) <> 0
     or (select count(*) from public.seo_research_sources) <> 0
@@ -58,7 +58,7 @@ begin
     null;
   end;
 end;
-$;
+$customer_rls$;
 reset role;
 
 -- Editors can create projects, sources, and briefs across content types.
