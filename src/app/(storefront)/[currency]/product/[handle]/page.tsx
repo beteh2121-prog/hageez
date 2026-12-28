@@ -183,7 +183,7 @@ export default async function ProductPage({ params }: { params: PageParams }) {
   if (!fw && !merch) notFound();
 
   // Ebooks / downloads sold on Fourthwall belong on their Downloads page, not under Merch.
-  const digitalIds = await loadDigitalIds();
+  const digitalIds = await withProductStage('digital-product-classification', () => loadDigitalIds());
   const digitalId = fw?.id ?? merch?.fourthwall_id;
   const digitalSlug = digitalId ? digitalIds.get(digitalId) : undefined;
   if (digitalSlug) permanentRedirect(`/downloads/${digitalSlug}`);
