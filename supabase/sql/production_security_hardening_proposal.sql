@@ -1,0 +1,84 @@
+-- PRODUCTION SECURITY HARDENING PROPOSAL — REVIEW ONLY.
+-- This is NOT a Supabase migration and must NOT be run until:
+--   1. The production migration baseline is reconciled.
+--   2. The SQL is reviewed against the current live schema.
+--   3. The matching isolated regression tests pass.
+--   4. A separately authorized maintenance/deployment plan exists.
+--
+-- Findings addressed:
+--   * profiles: authenticated users currently have table-wide UPDATE, including role.
+--   * affiliate_stats: owner-rights view can bypass source-table RLS and expose aggregates.
+--   * featured_content: owner-rights view can bypass source-table RLS.
+--
+-- Expected compatibility:
+--   * Normal profile editing remains limited to full_name and avatar_url.
+--   * Existing profile SELECT policy is retained.
+--   * affiliate_stats keeps its existing eight output columns.
+--   * Admin dashboard and service_role retain aggregate access.
+--   * featured_content keeps its existing query/output and public read behavior,
+--     now evaluated with the caller's underlying-table privileges and RLS.
+
+begin;
+
+-- 1. Prevent self-service privilege escalation through profiles.
+-- Remove table-wide UPDATE and grant only the two profile fields used by
+-- src/hooks/useAuth.ts. The current production schema has no column ACLs,
+-- so the table revoke removes the observed broad grants before the narrow grant.
+revoke update on table public.profiles
+  from public, anon, authenticated;
+
+grant update (full_name, avatar_url)
+  on table public.profiles
+  to authenticated;
+
+drop policy if exists "Users update own profile" on public.profiles;
+
+create policy "Users update own profile"
+  on public.profiles
+  for update
+  to authenticated
+  using (auth.uid() = id)
+  with check (auth.uid() = id);
+
+-- 2. Make affiliate aggregates caller-context views and explicitly admin-only.
+-- The output column names and aggregation semantics are preserved for the
+-- existing admin dashboard and CSV export.
+create or replace view public.affiliate_stats
+with (security_invoker = true)
+as
+select
+  b.id,
+  b.title,
+  b.asin,
+  b.author,
+  count(ac.id) as total_clicks,
+  count(ac.id) filter (
+    where ac.clicked_at > (now() - interval '7 days')
+  ) as clicks_7d,
+  count(ac.id) filter (
+    where ac.clicked_at > (now() - interval '30 days')
+  ) as clicks_30d,
+  count(distinct ac.session_id) as unique_sessions
+from public.kdp_books as b
+left join public.affiliate_clicks as ac
+  on ac.book_id = b.id
+where
+  current_user = 'service_role'
+  or exists (
+    select 1
+    from public.profiles as p
+    where p.id = (select auth.uid())
+      and p.role = 'admin'
+  )
+group by b.id, b.title, b.asin, b.author;
+
+revoke select on table public.affiliate_stats from anon;
+grant select on table public.affiliate_stats to authenticated;
+-- Do not revoke service_role access; the service role retains its existing grant.
+
+-- 3. Make public featured content respect each caller's source-table RLS.
+-- The view definition and existing SELECT grants remain unchanged.
+alter view public.featured_content
+  set (security_invoker = true);
+
+commit;
