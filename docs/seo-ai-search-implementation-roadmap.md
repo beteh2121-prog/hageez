@@ -1,6 +1,6 @@
 # HaGeez Unified SEO & AI-Search Content Assistant — Implementation Roadmap
 
-**Status:** Phase 0 audit complete; Phase 1 architecture audit complete; Phase 1A implementation not yet started  
+**Status:** Phase 0 audit and Phase 1 architecture audit complete; Phase 1A implementation in progress on a dedicated branch  
 **Repository:** https://github.com/beteh2121-prog/hageez  
 **Product reference:** [SEO & AI-Search Product Blueprint](seo-ai-search-blogging-assistant-blueprint.md)  
 **Inspiration/reference:** [Surfer SEO YouTube channel](https://youtube.com/@surferseo)
@@ -299,3 +299,12 @@ Projects should optionally reference existing HaGeez content/product records wit
 The technical SEO foundation and /admin/seo dashboard already cover product and blog page families. The assistant should build on those capabilities, not recreate them. Phase 1A's manual-first project/source/brief foundation must therefore include a content-type field and support the full catalog from its initial schema, even if provider-backed research and AI assistance are deferred.
 
 Do not fabricate metrics or catalog facts. Product schema recommendations must be grounded in actual product data. Do not fetch arbitrary URLs or automatically mutate/publish content in the MVP. Regression tests must cover blog, merchandise, books, downloads, collection pages, storefront, and checkout.
+
+
+## 12. Phase 1A implementation started — 2026-12-28
+
+Implementation branch: [`feat/unified-seo-research-workspace-phase-1a`](https://github.com/beteh2121-prog/hageez/tree/feat/unified-seo-research-workspace-phase-1a).
+
+The current slice introduces the three-table manual research foundation (`seo_research_projects`, `seo_research_sources`, and `seo_content_briefs`), explicit editor/admin RLS policies using the inspected existing `public.is_blog_editor()` helper, and isolated PostgreSQL role tests. The admin workspace route is `/admin/seo-research` and supports whole-catalog project creation/listing, manual source references, and editable content briefs.
+
+This is **in progress, not production-ready**. CI has not yet verified the branch, the SQL has not been applied to production, and no deployment has occurred. The SQL currently lives under `supabase/sql/` for isolated test execution; before production use it must be converted to a tracked Supabase migration using the CLI migration workflow and reviewed separately. Existing content editors, product records, publishing, and checkout remain unchanged.
