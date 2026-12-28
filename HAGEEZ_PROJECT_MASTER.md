@@ -837,3 +837,12 @@ Links:
 - The architecture audit, implementation roadmap, product blueprint, and this master guide were reconciled with the completed five-job CI run #52345990184; stale 'still running' status text was corrected.
 - The production Supabase database remains unchanged: no new research tables, migration, DDL, or deployment has been applied. Authenticated UI acceptance and proper CLI baseline/migration preparation remain open gates.
 - Existing blog editor, merchandise, books, downloads, publishing, storefront, and checkout workflows remain outside this PR's change scope.
+
+
+## 45. Latest PR #118 verification — 2026-12-28
+
+- Fresh CI run [#52347631113](https://github.com/beteh2121-prog/hageez/actions/runs/52347631113) ran on the documentation-updated branch commit and completed successfully across all five jobs: isolated B2 diagnostic Worker build, PostgreSQL RLS/lifecycle tests, lint/TypeScript, unit tests, and application plus Cloudflare Worker build verification.
+- This is the latest verified CI run and supersedes the earlier run references in Sections 40–44. The corrected lifecycle assertions are included in the passing RLS suite.
+- Earlier statements that lifecycle assertions were still awaiting CI are historical notes only; the corrected assertions passed in run #52343080375 and again in #52347631113.
+- PR #118 remains open and unmerged. No production migration, DDL, or deployment has occurred. Authenticated admin UI acceptance against a non-production schema and reviewed Supabase CLI baseline/migration preparation remain outstanding.
+- No code changes were made to the existing blog, merchandise, book, download, publishing, storefront, or checkout workflows.
