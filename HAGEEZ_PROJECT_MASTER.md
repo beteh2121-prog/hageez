@@ -788,9 +788,7 @@ Links:
 - The new admin workspace route is `/admin/seo-research`. It is designed for editor/admin-only use through the existing admin layout and RLS helper. It provides project creation/listing, manual source URL capture with editor-entered evidence, and an editable brief. It does not fetch source URLs, fabricate metrics, generate content with an external model, mutate catalog records, or publish.
 - The existing blog, merchandise, book, download, category, storefront, and checkout editors/routes remain unchanged. Existing SEO Health remains a separate read-only dashboard.
 - The schema SQL and isolated role tests are being added to the repository CI harness. **No production Supabase migration has been applied and no production deployment has been made.** Before production use, convert the reviewed SQL into a proper Supabase migration using the project CLI workflow, run isolated RLS/security checks, review the PR, and only then plan a separately authorized production migration/deployment.
-- Current status: implementation in progress; CI and runtime acceptance are pending. Do not mark Phase 1A complete until the project/source/brief flows and role restrictions have been verified.
-
-- First CI attempt for PR #118: lint/TypeScript, unit tests, build verification, and the isolated Cloudflare Worker build passed. The Blog CMS RLS job found a malformed source-URL validation constraint in the new SQL foundation. The malformed expression was corrected in commit `714e0ba8710a9a640a65f55b5883c619dae4fb58`; a fresh CI result for that corrected head is still pending. PR #118 remains open and must not be merged until the RLS suite passes.
+- Current status: implementation is in progress. CI run #52338879926 passed all five jobs, including PostgreSQL RLS tests. UI/runtime acceptance, project/source lifecycle review, migration preparation, and PR review remain pending. Do not mark Phase 1A complete yet.
 
 
 ## 39. PR #118 — second CI finding, correction, and successful rerun — 2026-12-28
