@@ -1,0 +1,528 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Plus, Search, Link2, Save, BookOpen, FileText, Layers3 } from 'lucide-react';
+import { toast } from 'sonner';
+import Breadcrumb from '@/components/admin/Breadcrumb';
+import { createClient } from '@/lib/supabase/client';
+
+type ContentType =
+  | 'blog_article'
+  | 'merchandise'
+  | 'book'
+  | 'ebook'
+  | 'digital_download'
+  | 'collection_category';
+
+type ProjectStatus = 'draft' | 'researching' | 'brief_ready' | 'archived';
+
+interface ResearchProject {
+  id: string;
+  title: string;
+  content_type: ContentType;
+  topic: string;
+  primary_keyword: string | null;
+  locale: string;
+  language: string;
+  device: 'all' | 'desktop' | 'mobile';
+  status: ProjectStatus;
+  updated_at: string;
+}
+
+interface ResearchSource {
+  id: string;
+  project_id: string;
+  url: string;
+  title: string | null;
+  publisher: string | null;
+  evidence_excerpt: string | null;
+  verification_status: 'unverified' | 'editor_verified' | 'needs_review';
+  captured_at: string;
+}
+
+interface ContentBrief {
+  id: string;
+  project_id: string;
+  search_intent: string | null;
+  intent_confidence: 'not_assessed' | 'low' | 'medium' | 'high';
+  recommended_format: string | null;
+  unique_angle: string | null;
+  outline: Array<{ heading?: string; level?: number }>;
+  status: 'draft' | 'in_review' | 'approved';
+}
+
+const CONTENT_TYPES: Array<{ value: ContentType; label: string; hint: string }> = [
+  { value: 'blog_article', label: 'Blog article', hint: 'Article outline, reader questions, evidence, and internal links.' },
+  { value: 'merchandise', label: 'Physical merchandise', hint: 'Product intent, audience, accurate attributes, and Product/Offer review.' },
+  { value: 'book', label: 'KDP book', hint: 'Book topic, author/title positioning, bibliographic facts, and Book schema.' },
+  { value: 'ebook', label: 'eBook', hint: 'Reader use case, format, delivery facts, and landing-page content.' },
+  { value: 'digital_download', label: 'Digital download', hint: 'File format, use case, delivery details, and DigitalDocument review.' },
+  { value: 'collection_category', label: 'Collection / category', hint: 'Category intent, unique introduction, canonical checks, and relevant items.' },
+];
+
+const EMPTY_BRIEF = {
+  searchIntent: '',
+  confidence: 'not_assessed' as ContentBrief['intent_confidence'],
+  format: '',
+  uniqueAngle: '',
+  outline: '',
+};
+
+function contentTypeLabel(value: ContentType): string {
+  return CONTENT_TYPES.find((item) => item.value === value)?.label ?? value;
+}
+
+function suggestedFormat(value: ContentType): string {
+  switch (value) {
+    case 'blog_article': return 'Helpful article / guide';
+    case 'merchandise': return 'Product detail page';
+    case 'book': return 'Book detail page';
+    case 'ebook': return 'eBook landing page';
+    case 'digital_download': return 'Digital product page';
+    case 'collection_category': return 'Collection / category page';
+  }
+}
+
+export default function SeoResearchWorkspace() {
+  const [supabase] = useState(() => createClient());
+  const [projects, setProjects] = useState<ResearchProject[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [savingProject, setSavingProject] = useState(false);
+  const [pageError, setPageError] = useState('');
+  const [search, setSearch] = useState('');
+  const [selectedProjectId, setSelectedProjectId] = useState('');
+
+  const [title, setTitle] = useState('');
+  const [topic, setTopic] = useState('');
+  const [keyword, setKeyword] = useState('');
+  const [contentType, setContentType] = useState<ContentType>('blog_article');
+  const [locale, setLocale] = useState('en-US');
+  const [language, setLanguage] = useState('English');
+  const [device, setDevice] = useState<'all' | 'desktop' | 'mobile'>('all');
+  const [audience, setAudience] = useState('');
+  const [targetRef, setTargetRef] = useState('');
+  const [editorialContext, setEditorialContext] = useState('');
+
+  const [sources, setSources] = useState<ResearchSource[]>([]);
+  const [briefId, setBriefId] = useState<string | null>(null);
+  const [brief, setBrief] = useState(EMPTY_BRIEF);
+  const [loadingDetails, setLoadingDetails] = useState(false);
+  const [savingSource, setSavingSource] = useState(false);
+  const [savingBrief, setSavingBrief] = useState(false);
+  const [sourceUrl, setSourceUrl] = useState('');
+  const [sourceTitle, setSourceTitle] = useState('');
+  const [sourcePublisher, setSourcePublisher] = useState('');
+  const [sourceEvidence, setSourceEvidence] = useState('');
+
+  const loadProjects = useCallback(async () => {
+    setLoading(true);
+    setPageError('');
+    const { data, error } = await supabase
+      .from('seo_research_projects')
+      .select('id,title,content_type,topic,primary_keyword,locale,language,device,status,updated_at')
+      .order('updated_at', { ascending: false });
+
+    if (error) {
+      setPageError(error.message);
+      setProjects([]);
+    } else {
+      const rows = (data ?? []) as ResearchProject[];
+      setProjects(rows);
+      if (!selectedProjectId && rows[0]) setSelectedProjectId(rows[0].id);
+    }
+    setLoading(false);
+  }, [selectedProjectId, supabase]);
+
+  useEffect(() => {
+    void loadProjects();
+  }, [loadProjects]);
+
+  const selectedProject = projects.find((project) => project.id === selectedProjectId) ?? null;
+  const filteredProjects = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (!term) return projects;
+    return projects.filter((project) =>
+      [project.title, project.topic, project.primary_keyword ?? '', contentTypeLabel(project.content_type)]
+        .some((value) => value.toLowerCase().includes(term))
+    );
+  }, [projects, search]);
+
+  useEffect(() => {
+    if (!selectedProjectId) {
+      setSources([]);
+      setBriefId(null);
+      setBrief(EMPTY_BRIEF);
+      return;
+    }
+
+    let cancelled = false;
+    async function loadDetails() {
+      setLoadingDetails(true);
+      const [sourceResult, briefResult] = await Promise.all([
+        supabase
+          .from('seo_research_sources')
+          .select('id,project_id,url,title,publisher,evidence_excerpt,verification_status,captured_at')
+          .eq('project_id', selectedProjectId)
+          .order('captured_at', { ascending: false }),
+        supabase
+          .from('seo_content_briefs')
+          .select('id,project_id,search_intent,intent_confidence,recommended_format,unique_angle,outline,status')
+          .eq('project_id', selectedProjectId)
+          .maybeSingle(),
+      ]);
+
+      if (cancelled) return;
+      if (sourceResult.error) {
+        toast.error('Could not load source references.');
+        setSources([]);
+      } else {
+        setSources((sourceResult.data ?? []) as ResearchSource[]);
+      }
+      if (briefResult.error) {
+        toast.error('Could not load the content brief.');
+        setBriefId(null);
+        setBrief(EMPTY_BRIEF);
+      } else if (briefResult.data) {
+        const saved = briefResult.data as ContentBrief;
+        setBriefId(saved.id);
+        setBrief({
+          searchIntent: saved.search_intent ?? '',
+          confidence: saved.intent_confidence,
+          format: saved.recommended_format ?? '',
+          uniqueAngle: saved.unique_angle ?? '',
+          outline: (saved.outline ?? []).map((item) => item.heading ?? '').join('\n'),
+        });
+      } else {
+        setBriefId(null);
+        setBrief({ ...EMPTY_BRIEF, format: suggestedFormat(selectedProject?.content_type ?? 'blog_article') });
+      }
+      setLoadingDetails(false);
+    }
+
+    void loadDetails();
+    return () => { cancelled = true; };
+  }, [selectedProjectId, selectedProject?.content_type, supabase]);
+
+  async function createProject(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!title.trim() || !topic.trim()) return;
+    setSavingProject(true);
+    const { data, error } = await supabase
+      .from('seo_research_projects')
+      .insert({
+        title: title.trim(),
+        content_type: contentType,
+        topic: topic.trim(),
+        primary_keyword: keyword.trim() || null,
+        locale: locale.trim(),
+        language: language.trim(),
+        device,
+        audience: audience.trim() || null,
+        target_content_ref: targetRef.trim() || null,
+        editorial_context: editorialContext.trim() || null,
+      })
+      .select('id,title,content_type,topic,primary_keyword,locale,language,device,status,updated_at')
+      .single();
+
+    if (error) {
+      toast.error(error.message || 'Could not create research project.');
+    } else if (data) {
+      const created = data as ResearchProject;
+      setProjects((current) => [created, ...current]);
+      setSelectedProjectId(created.id);
+      setTitle('');
+      setTopic('');
+      setKeyword('');
+      setAudience('');
+      setTargetRef('');
+      setEditorialContext('');
+      toast.success('Research project created.');
+    }
+    setSavingProject(false);
+  }
+
+  async function addSource(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedProject || !sourceUrl.trim()) return;
+    let parsed: URL;
+    try {
+      parsed = new URL(sourceUrl.trim());
+    } catch {
+      toast.error('Enter a valid source URL.');
+      return;
+    }
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      toast.error('Source URLs must use HTTP or HTTPS.');
+      return;
+    }
+    parsed.hash = '';
+    const safeUrl = parsed.toString();
+    const normalizedUrl = parsed.protocol + '//' + parsed.host.toLowerCase() + parsed.pathname + parsed.search;
+
+    setSavingSource(true);
+    const { data, error } = await supabase
+      .from('seo_research_sources')
+      .insert({
+        project_id: selectedProject.id,
+        url: safeUrl,
+        normalized_url: normalizedUrl,
+        title: sourceTitle.trim() || null,
+        publisher: sourcePublisher.trim() || null,
+        evidence_excerpt: sourceEvidence.trim() || null,
+      })
+      .select('id,project_id,url,title,publisher,evidence_excerpt,verification_status,captured_at')
+      .single();
+
+    if (error) {
+      toast.error(error.code === '23505' ? 'This source is already saved in the project.' : error.message);
+    } else if (data) {
+      setSources((current) => [data as ResearchSource, ...current]);
+      setSourceUrl('');
+      setSourceTitle('');
+      setSourcePublisher('');
+      setSourceEvidence('');
+      toast.success('Source reference saved. HaGeez did not fetch the URL.');
+    }
+    setSavingSource(false);
+  }
+
+  async function saveBrief(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedProject) return;
+    const outline = brief.outline
+      .split('\n')
+      .map((heading) => heading.trim())
+      .filter(Boolean)
+      .map((heading) => ({ heading, level: 2 }));
+
+    setSavingBrief(true);
+    const { data, error } = await supabase
+      .from('seo_content_briefs')
+      .upsert({
+        project_id: selectedProject.id,
+        search_intent: brief.searchIntent.trim() || null,
+        intent_confidence: brief.confidence,
+        recommended_format: brief.format.trim() || null,
+        unique_angle: brief.uniqueAngle.trim() || null,
+        outline,
+        updated_by: (await supabase.auth.getUser()).data.user?.id ?? null,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'project_id' })
+      .select('id')
+      .single();
+
+    if (error) {
+      toast.error(error.message || 'Could not save the brief.');
+    } else if (data) {
+      setBriefId(data.id as string);
+      toast.success('Content brief saved.');
+      await supabase
+        .from('seo_research_projects')
+        .update({ status: 'brief_ready', updated_at: new Date().toISOString() })
+        .eq('id', selectedProject.id);
+      setProjects((current) => current.map((project) =>
+        project.id === selectedProject.id ? { ...project, status: 'brief_ready' } : project
+      ));
+    }
+    setSavingBrief(false);
+  }
+
+  return (
+    <div className="space-y-6">
+      <Breadcrumb items={[{ label: 'SEO Research' }]} />
+      <div>
+        <h1 className="font-serif text-2xl text-brown">Unified SEO & AI-Search Research</h1>
+        <p className="mt-1 max-w-3xl text-sm leading-relaxed text-charcoal/60">
+          Plan improvements for blog articles, merchandise, books, eBooks, downloads, and collections in one workspace.
+          Research notes and briefs stay separate from your existing catalog and publishing editors.
+        </p>
+      </div>
+
+      {pageError && (
+        <div className="rounded-brand border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          Research storage is not available yet. The feature needs its reviewed database migration before it can be used.
+          <p className="mt-1 text-xs opacity-80">{pageError}</p>
+        </div>
+      )}
+
+      <section className="rounded-brand-md border border-gold/10 bg-white p-5 shadow-gold-sm">
+        <div className="mb-4 flex items-center gap-2">
+          <Plus className="h-4 w-4 text-gold" />
+          <h2 className="font-serif text-lg text-brown">Create research project</h2>
+        </div>
+        <form onSubmit={createProject} className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <label className="text-sm text-charcoal/70">
+            Project name *
+            <input required maxLength={180} value={title} onChange={(event) => setTitle(event.target.value)} className="mt-1 w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal" placeholder="e.g. Improve the Orthodox study Bible page" />
+          </label>
+          <label className="text-sm text-charcoal/70">
+            Content type *
+            <select value={contentType} onChange={(event) => setContentType(event.target.value as ContentType)} className="mt-1 w-full rounded-brand border border-gold/20 bg-white px-3 py-2 text-sm text-charcoal">
+              {CONTENT_TYPES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+            </select>
+          </label>
+          <label className="text-sm text-charcoal/70">
+            Topic *
+            <input required maxLength={500} value={topic} onChange={(event) => setTopic(event.target.value)} className="mt-1 w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal" placeholder="What should this content help people find?" />
+          </label>
+          <label className="text-sm text-charcoal/70">
+            Primary keyword
+            <input maxLength={200} value={keyword} onChange={(event) => setKeyword(event.target.value)} className="mt-1 w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal" placeholder="Optional target phrase" />
+          </label>
+          <label className="text-sm text-charcoal/70">
+            Locale
+            <input required maxLength={35} value={locale} onChange={(event) => setLocale(event.target.value)} className="mt-1 w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal" />
+          </label>
+          <label className="text-sm text-charcoal/70">
+            Language
+            <input required maxLength={80} value={language} onChange={(event) => setLanguage(event.target.value)} className="mt-1 w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal" />
+          </label>
+          <label className="text-sm text-charcoal/70">
+            Device focus
+            <select value={device} onChange={(event) => setDevice(event.target.value as 'all' | 'desktop' | 'mobile')} className="mt-1 w-full rounded-brand border border-gold/20 bg-white px-3 py-2 text-sm text-charcoal">
+              <option value="all">All devices</option>
+              <option value="desktop">Desktop</option>
+              <option value="mobile">Mobile</option>
+            </select>
+          </label>
+          <label className="text-sm text-charcoal/70">
+            Existing content reference
+            <input maxLength={512} value={targetRef} onChange={(event) => setTargetRef(event.target.value)} className="mt-1 w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal" placeholder="Existing slug, ASIN, or record ID" />
+          </label>
+          <label className="text-sm text-charcoal/70">
+            Audience
+            <input maxLength={2000} value={audience} onChange={(event) => setAudience(event.target.value)} className="mt-1 w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal" placeholder="Optional audience context" />
+          </label>
+          <label className="text-sm text-charcoal/70 md:col-span-2 xl:col-span-3">
+            Editorial context
+            <textarea maxLength={10000} rows={2} value={editorialContext} onChange={(event) => setEditorialContext(event.target.value)} className="mt-1 w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal" placeholder="Brand voice, facts to preserve, goals, and constraints." />
+          </label>
+          <div className="flex items-center justify-between gap-3 md:col-span-2 xl:col-span-3">
+            <p className="text-xs text-charcoal/45">{CONTENT_TYPES.find((item) => item.value === contentType)?.hint}</p>
+            <button type="submit" disabled={savingProject || !title.trim() || !topic.trim() || Boolean(pageError)} className="btn-primary inline-flex shrink-0 items-center gap-2 disabled:opacity-50">
+              <Plus className="h-4 w-4" /> {savingProject ? 'Creating…' : 'Create project'}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <div className="grid gap-5 xl:grid-cols-[minmax(260px,0.8fr)_minmax(0,1.8fr)]">
+        <section className="rounded-brand-md border border-gold/10 bg-white p-4 shadow-gold-sm">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="font-serif text-lg text-brown">Research projects</h2>
+            <span className="text-xs text-charcoal/45">{projects.length}</span>
+          </div>
+          <label className="mb-3 flex items-center gap-2 rounded-brand border border-gold/15 px-3">
+            <Search className="h-4 w-4 text-charcoal/40" />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Filter projects…" className="w-full bg-transparent py-2 text-sm outline-none" />
+          </label>
+          {loading ? <p className="py-6 text-sm text-charcoal/50">Loading projects…</p> : (
+            <ul className="space-y-2">
+              {filteredProjects.map((project) => (
+                <li key={project.id}>
+                  <button type="button" onClick={() => setSelectedProjectId(project.id)} className={`w-full rounded-brand border p-3 text-left transition-colors ${selectedProjectId === project.id ? 'border-gold bg-cream' : 'border-transparent bg-cream/40 hover:border-gold/30'}`}>
+                    <span className="block text-xs font-semibold uppercase tracking-wide text-charcoal/45">{contentTypeLabel(project.content_type)}</span>
+                    <span className="mt-1 block font-medium text-brown">{project.title}</span>
+                    <span className="mt-1 block line-clamp-2 text-xs text-charcoal/55">{project.topic}</span>
+                    <span className="mt-2 inline-block rounded-full bg-white px-2 py-0.5 text-[11px] capitalize text-charcoal/55">{project.status.replace('_', ' ')}</span>
+                  </button>
+                </li>
+              ))}
+              {!filteredProjects.length && <li className="py-8 text-center text-sm text-charcoal/45">No research projects yet.</li>}
+            </ul>
+          )}
+        </section>
+
+        <section className="space-y-5">
+          {!selectedProject ? (
+            <div className="flex min-h-64 flex-col items-center justify-center rounded-brand-md border border-dashed border-gold/25 bg-white p-8 text-center">
+              <Layers3 className="mb-3 h-8 w-8 text-gold/60" />
+              <h2 className="font-serif text-lg text-brown">Choose a research project</h2>
+              <p className="mt-1 max-w-sm text-sm text-charcoal/50">Create a project or select one from the list to add source evidence and an editable content brief.</p>
+            </div>
+          ) : (
+            <>
+              <div className="rounded-brand-md border border-gold/10 bg-white p-5 shadow-gold-sm">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-charcoal/45">{contentTypeLabel(selectedProject.content_type)}</p>
+                    <h2 className="mt-1 font-serif text-xl text-brown">{selectedProject.title}</h2>
+                    <p className="mt-1 text-sm text-charcoal/60">{selectedProject.topic}</p>
+                    {selectedProject.primary_keyword && <p className="mt-2 text-xs text-charcoal/50">Primary keyword: {selectedProject.primary_keyword}</p>}
+                  </div>
+                  <span className="rounded-full bg-cream px-3 py-1 text-xs capitalize text-charcoal/60">{selectedProject.status.replace('_', ' ')}</span>
+                </div>
+              </div>
+
+              <div className="grid gap-5 lg:grid-cols-2">
+                <section className="rounded-brand-md border border-gold/10 bg-white p-5 shadow-gold-sm">
+                  <div className="mb-3 flex items-center gap-2">
+                    <Link2 className="h-4 w-4 text-gold" />
+                    <h3 className="font-serif text-lg text-brown">Source references</h3>
+                    <span className="ml-auto text-xs text-charcoal/45">{sources.length}</span>
+                  </div>
+                  <p className="mb-3 text-xs leading-relaxed text-charcoal/50">Save URLs and editor-entered evidence. This workspace does not crawl or fetch source pages.</p>
+                  <form onSubmit={addSource} className="space-y-2">
+                    <input required type="url" value={sourceUrl} onChange={(event) => setSourceUrl(event.target.value)} placeholder="https://example.com/source" className="w-full rounded-brand border border-gold/20 px-3 py-2 text-sm" />
+                    <input value={sourceTitle} onChange={(event) => setSourceTitle(event.target.value)} placeholder="Source title (optional)" className="w-full rounded-brand border border-gold/20 px-3 py-2 text-sm" />
+                    <input value={sourcePublisher} onChange={(event) => setSourcePublisher(event.target.value)} placeholder="Publisher (optional)" className="w-full rounded-brand border border-gold/20 px-3 py-2 text-sm" />
+                    <textarea rows={2} maxLength={5000} value={sourceEvidence} onChange={(event) => setSourceEvidence(event.target.value)} placeholder="Short evidence excerpt or notes (optional)" className="w-full rounded-brand border border-gold/20 px-3 py-2 text-sm" />
+                    <button type="submit" disabled={savingSource || !sourceUrl.trim()} className="btn-secondary inline-flex items-center gap-2 disabled:opacity-50">
+                      <Plus className="h-4 w-4" /> {savingSource ? 'Saving…' : 'Save source'}
+                    </button>
+                  </form>
+                  <ul className="mt-4 space-y-3 border-t border-gold/10 pt-3">
+                    {sources.map((source) => (
+                      <li key={source.id} className="min-w-0">
+                        <a href={source.url} target="_blank" rel="noreferrer" className="break-all text-sm font-medium text-brown hover:underline">{source.title || source.url}</a>
+                        <p className="mt-1 text-xs text-charcoal/45">{source.publisher || 'Publisher not recorded'} · {source.verification_status.replace('_', ' ')}</p>
+                        {source.evidence_excerpt && <p className="mt-1 text-xs leading-relaxed text-charcoal/60">{source.evidence_excerpt}</p>}
+                      </li>
+                    ))}
+                    {!loadingDetails && sources.length === 0 && <li className="text-xs text-charcoal/40">No source references saved.</li>}
+                  </ul>
+                </section>
+
+                <section className="rounded-brand-md border border-gold/10 bg-white p-5 shadow-gold-sm">
+                  <div className="mb-3 flex items-center gap-2">
+                    <FileText className="h-4 w-4 text-gold" />
+                    <h3 className="font-serif text-lg text-brown">Content brief</h3>
+                    {briefId && <span className="ml-auto text-xs text-green-700">Saved</span>}
+                  </div>
+                  <p className="mb-3 text-xs leading-relaxed text-charcoal/50">A shared brief structure with a content-type-specific recommended format. No content is generated or published automatically.</p>
+                  <form onSubmit={saveBrief} className="space-y-3">
+                    <label className="block text-xs text-charcoal/60">
+                      Search intent notes
+                      <textarea rows={3} maxLength={3000} value={brief.searchIntent} onChange={(event) => setBrief((current) => ({ ...current, searchIntent: event.target.value }))} className="mt-1 w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal" />
+                    </label>
+                    <label className="block text-xs text-charcoal/60">
+                      Confidence
+                      <select value={brief.confidence} onChange={(event) => setBrief((current) => ({ ...current, confidence: event.target.value as ContentBrief['intent_confidence'] }))} className="mt-1 w-full rounded-brand border border-gold/20 bg-white px-3 py-2 text-sm text-charcoal">
+                        <option value="not_assessed">Not assessed</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
+                      </select>
+                    </label>
+                    <label className="block text-xs text-charcoal/60">
+                      Recommended format
+                      <input maxLength={200} value={brief.format} onChange={(event) => setBrief((current) => ({ ...current, format: event.target.value }))} className="mt-1 w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal" />
+                    </label>
+                    <label className="block text-xs text-charcoal/60">
+                      Unique angle / value
+                      <textarea rows={2} maxLength={5000} value={brief.uniqueAngle} onChange={(event) => setBrief((current) => ({ ...current, uniqueAngle: event.target.value }))} className="mt-1 w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal" />
+                    </label>
+                    <label className="block text-xs text-charcoal/60">
+                      Outline — one heading per line
+                      <textarea rows={5} value={brief.outline} onChange={(event) => setBrief((current) => ({ ...current, outline: event.target.value }))} placeholder="Overview\nKey details\nQuestions to answer" className="mt-1 w-full w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal" />
+                    </label>
+                    <button type="submit" disabled={savingBrief || loadingDetails} className="btn-primary inline-flex items-center gap-2 disabled:opacity-50">
+                      <Save className="h-4 w-4" /> {savingBrief ? 'Saving…' : 'Save brief'}
+                    </button>
+                  </form>
+                </section>
+              </div>
+            </>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
