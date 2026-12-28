@@ -31,6 +31,9 @@ grant update (full_name, avatar_url)
   on table public.profiles
   to authenticated;
 
+-- Keep trusted backend administration explicit; never grant this to client roles.
+grant update on table public.profiles to service_role;
+
 drop policy if exists "Users update own profile" on public.profiles;
 
 create policy "Users update own profile"
