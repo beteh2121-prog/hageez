@@ -131,3 +131,20 @@ The implementation adds project edit/delete and source edit/delete operations to
 The isolated RLS tests have been extended beyond basic role visibility and inserts: they now assert editor source update/delete and project deletion cascade behavior. The extension is at commit 6550c6936f868c280d91853e92d1bd2ab0d5551e. CI run #52341650756 passed the RLS job but predates this test extension; the remaining jobs were still running at the last poll. A fresh run against the latest head is required before relying on the added test coverage.
 
 Production remains unchanged: no Supabase migration, application deployment, or data mutation has been performed. Supabase CLI configuration/baseline preparation and authenticated UI acceptance are still outstanding.
+
+
+## Supabase CLI baseline findings — 2026-12-28
+
+A read-only check of the authoritative Supabase migration history returned exactly five recorded migrations:
+
+- 20261224142457 — native_blog_cms_initial_schema
+- 20261224153134 — create_blog_media_storage_bucket
+- 20261225170526 — blog_media_b2_multi_account
+- 20261225221304 — blog_media_b2_deletion
+- 20261226133118 — blog_featured_image_metadata
+
+The repository branch still has no supabase/config.toml (or config.jsonc) and no supabase/migrations directory. The current feature SQL is intentionally under supabase/sql and is only included by the isolated PostgreSQL CI harness. It must not be copied into production or represented as a CLI migration without first establishing the existing remote schema baseline.
+
+The current Supabase CLI documentation for moving an existing hosted project to local development specifies: initialize the repo with supabase init; authenticate with supabase login; link the correct project ref; then run supabase db pull --remote to generate a baseline migration. The CLI asks whether to record that baseline as already applied in remote migration history; inspect the generated SQL and the effect before accepting. The initial pull can capture the entire remote schema, so it requires a full review and must preserve the five existing migration records. No CLI executable, Docker-compatible local stack, repository working tree, or Supabase access token is available in this GitHub connector session to perform that local baseline safely. No remote DDL or migration-history mutation was attempted.
+
+Reference: [Supabase local development workflow](https://supabase.com/docs/guides/local-development/cli-workflows).
