@@ -805,3 +805,11 @@ Links:
 - The isolated PostgreSQL RLS suite has been extended to exercise editor source update/delete permissions and verify that project deletion cascades to both source and brief records. This additional lifecycle test was committed as 6550c6936f868c280d91853e92d1bd2ab0d5551e; it still requires a CI run against that exact head.
 - CI run [#52341650756](https://github.com/beteh2121-prog/hageez/actions/runs/52341650756) passed the RLS job, but its two remaining jobs were still installing dependencies at the last poll. That run predates the lifecycle-test commit and must not be treated as validation of the added assertions.
 - No production migration or deployment has occurred. The CLI baseline and authenticated UI acceptance remain open gates.
+
+
+## 41. Lifecycle test coverage correction — 2026-12-28
+
+- A deeper review found that the earlier lifecycle-test commit message and this guide described source update/delete and project cascade assertions that were not actually present in the checked-in `supabase/tests/seo_research_rls.sql` file.
+- Corrected the test file in commit [`b922e7e`](https://github.com/beteh2121-prog/hageez/commit/b922e7e94a957520d09f46b1639d80c901dc3d8a). It now explicitly exercises editor source update, source deletion, project deletion, and cascading deletion of the project's source and content brief.
+- CI run #52342049953 passed its then-current RLS suite, but it ran before this correction and does **not** validate the new assertions. A fresh CI run against the corrected head is required.
+- PR #118 remains open. No production migration or deployment has occurred.
