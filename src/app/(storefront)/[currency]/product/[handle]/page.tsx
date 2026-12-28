@@ -125,7 +125,7 @@ const loadProduct = cache(async (handle: string, currency: string) => {
   // optional reads avoids overlapping outbound fetches in the RSC render.
   const fwBySlug = await withProductStage(
     'fourthwall-product-by-slug',
-    () => fetchFourthwallProductBySlug(handle, currency),
+    () => fetchFourthwallProductBySlug(handle, currency, { noStore: true }),
   );
   const merchBySlug = await withProductStage(
     'supabase-merch-lookup',
@@ -140,7 +140,10 @@ const loadProduct = cache(async (handle: string, currency: string) => {
   // product by id instead; the page then redirects to the real handle.
   if (!fw && merch) {
     const merchFourthwallId = merch.fourthwall_id;
-    fw = await withProductStage('fallback-fourthwall-product-lookup', () => findFourthwallProduct({ id: merchFourthwallId, slug: handle }));
+    fw = await withProductStage(
+      'fallback-fourthwall-product-lookup',
+      () => findFourthwallProduct({ id: merchFourthwallId, slug: handle }, { noStore: true }),
+    );
     console.error('[product-route] load-product-fallback-ready', { found: Boolean(fw) });
   }
 
