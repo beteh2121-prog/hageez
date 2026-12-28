@@ -18,7 +18,7 @@ This file is deliberately under `supabase/sql`, not `supabase/migrations`. The r
 
 ### Profiles
 
-- anon cannot UPDATE any profile column.
+- anon cannot UPDATE any profile column, verified by both privilege checks and an attempted update.
 - authenticated customer can update their own `full_name` and `avatar_url`.
 - customer cannot update their own `role` or `email`.
 - customer cannot update another user's profile.
@@ -39,7 +39,7 @@ This file is deliberately under `supabase/sql`, not `supabase/migrations`. The r
 ### featured_content
 
 - anon and authenticated users see only rows permitted by the source-table public-read policies.
-- unpublished books, inactive merchandise, and non-public downloads do not leak.
+- unpublished books and inactive merchandise do not leak. The current production downloads policy is public-read (`USING (true)`), so downloads remain public under the existing policy; there is no separate non-public download state to test.
 - admin/editor behavior remains compatible with existing catalog policies.
 - service_role behavior remains compatible.
 
