@@ -113,6 +113,7 @@ const loadProduct = cache(async (handle: string, currency: string) => {
 });
 
 export async function generateMetadata({ params }: { params: PageParams }): Promise<Metadata> {
+  return withProductStage('metadata-generation', async () => {
   const { fw, merch } = await loadProduct(params.handle, normalizeStoreCurrency(params.currency));
   if (!fw && !merch) return { title: 'Product not found', robots: { index: false, follow: false } };
 
@@ -168,6 +169,7 @@ export async function generateMetadata({ params }: { params: PageParams }): Prom
       images: image ? [image] : undefined,
     },
   };
+  });
 }
 
 export default async function ProductPage({ params }: { params: PageParams }) {
@@ -253,18 +255,25 @@ export default async function ProductPage({ params }: { params: PageParams }) {
   ) : null;
 
   const plainDescription = description.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const productSchema = await withProductStage('product-schema-generation', () =>
+    view
+      ? buildProductJsonLd(view, `${SITE_URL}${productPath(view.slug)}`, plainDescription)
+      : merch
+        ? buildProductSchema(merch, `${SITE_URL}${productPath(merch.slug)}`, plainDescription)
+        : null
+  );
+
+  console.info('[product-route] render checkpoint', {
+    stage: 'before-component-render',
+    hasView: Boolean(view),
+    canBuyHere,
+    hasMerch: Boolean(merch),
+    relatedCount: relatedProducts.length,
+  });
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-10">
-      {view ? (
-        <SchemaScript
-          schema={buildProductJsonLd(view, `${SITE_URL}${productPath(view.slug)}`, plainDescription)}
-        />
-      ) : merch ? (
-        <SchemaScript
-          schema={buildProductSchema(merch, `${SITE_URL}${productPath(merch.slug)}`, plainDescription)}
-        />
-      ) : null}
+      {productSchema ? <SchemaScript schema={productSchema} /> : null}
 
       <nav className="mb-8 flex items-center gap-2 text-sm text-charcoal/50">
         <Link href="/" className="hover:text-gold">Home</Link>
