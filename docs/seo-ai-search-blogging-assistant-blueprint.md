@@ -279,3 +279,8 @@ The RLS test file has been corrected to include editor source update/delete and 
 ### Corrected lifecycle-test CI result — 2026-12-28
 
 Fresh CI run [#52343080375](https://github.com/beteh2121-prog/hageez/actions/runs/52343080375) passed all five jobs against the corrected lifecycle assertions: RLS/lifecycle tests, isolated Worker build, lint/TypeScript, unit tests, and combined application/Cloudflare build. This confirms the added source update/delete and project cascade tests in the isolated CI database. It does not constitute authenticated UI acceptance or production migration verification. PR #118 remains open; no production migration or deployment has occurred.
+
+
+### Read-only Supabase migration readiness check — 2026-12-28
+
+The linked Supabase project is healthy and has five recorded migrations, ending at `20261226133118` (`blog_featured_image_metadata`). The existing `public.is_blog_editor()` helper is present; none of the three new research tables exist in the live schema. No SQL writes or migration application were performed. The foundation remains isolated CI SQL, not a production migration. The proper CLI baseline and a non-production authenticated UI acceptance run remain required before production use. Existing Supabase security-linter findings outside this feature's scope were observed and left unchanged for separate review.
