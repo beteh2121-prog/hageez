@@ -329,3 +329,8 @@ The /admin/seo-research workspace now includes:
 The schema confirms ON DELETE CASCADE for source references and content briefs. The RLS suite has been extended to test editor source update/delete and project deletion cascade behavior. The test extension is committed at 6550c6936f868c280d91853e92d1bd2ab0d5551e; no CI run for that exact commit was visible at the time of this update. Run #52341650756 passed its RLS job but was started before this test extension, and its other jobs remained in progress at the latest poll. Do not treat that run as full validation of the latest head.
 
 No production migration or deployment has occurred. Remaining gates: CI on the exact latest commit, authenticated UI/runtime acceptance, Supabase CLI baseline/migration preparation, and complete PR review.
+
+
+## 15. Lifecycle test coverage correction — 2026-12-28
+
+A deeper review found that the prior lifecycle-test commit did not actually add the lifecycle assertions described by its commit message and earlier documentation. The SQL test file has now been corrected in [commit `b922e7e`](https://github.com/beteh2121-prog/hageez/commit/b922e7e94a957520d09f46b1639d80c901dc3d8a). It explicitly tests editor source update/delete and project deletion cascading to source and brief records. The earlier CI run #52342049953 predates this correction and is not evidence that these new assertions pass. Fresh CI against the corrected head is required. PR #118 remains open; no production migration or deployment has occurred.
