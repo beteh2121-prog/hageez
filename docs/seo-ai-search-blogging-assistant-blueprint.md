@@ -268,7 +268,7 @@ The first release is manual-first and provider-optional. Do not fabricate keywor
 
 The admin workspace now provides project edit/delete and source edit/delete controls. Project deletion is explicitly confirmed and cascades to the project's source references and brief. Source editing uses the same HTTP/HTTPS validation and normalized-URL convention as source creation. These operations remain confined to the separate research tables and do not mutate catalog or publishing records.
 
-The RLS test suite includes editor source update/delete coverage and a project-deletion cascade assertion. These corrected assertions passed in fresh CI run [#52345990184](https://github.com/beteh2121-prog/hageez/actions/runs/52345990184). The overall workflow's application/Cloudflare build-verification job is still running. See the [implementation roadmap](seo-ai-search-implementation-roadmap.md) and [architecture audit](seo-ai-search-phase-1-architecture-audit.md) for remaining acceptance gates.
+The RLS test suite includes editor source update/delete coverage and a project-deletion cascade assertion. These corrected assertions passed in fresh CI run [#52345990184](https://github.com/beteh2121-prog/hageez/actions/runs/52345990184), which completed all five jobs successfully. See the [implementation roadmap](seo-ai-search-implementation-roadmap.md) and [architecture audit](seo-ai-search-phase-1-architecture-audit.md) for the remaining acceptance gates.
 
 
 ### Lifecycle test verification status
