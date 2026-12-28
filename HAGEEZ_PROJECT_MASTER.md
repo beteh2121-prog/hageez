@@ -963,3 +963,10 @@ A focused review of the Phase 1A workspace found that saving a content brief upd
 - All five jobs passed: lint/TypeScript, Blog CMS RLS tests, isolated B2 diagnostic Worker build, unit tests, and application/Cloudflare build verification.
 - This run includes the asynchronous workspace project-isolation correction in commit [`d9bf980`](https://github.com/beteh2121-prog/hageez/commit/d9bf98043b4b5d48d88daff467178fc52351d5e3).
 - The result verifies this exact head. Any subsequent commits require their own CI verification. Authenticated UI acceptance against the non-production Supabase project and reviewed CLI baseline/migration preparation remain outstanding. PR #118 remains open and unmerged; no production migration, merge, or deployment occurred.
+
+## Follow-up synchronous project-selection guard — 2026-12-28
+
+- Focused review identified a narrow timing window: the selected-project ref used by asynchronous response guards was synchronized in a React effect, so an old request could briefly pass the guard immediately after a selection event.
+- Corrected in commit [`aaaf3e0`](https://github.com/beteh2121-prog/hageez/commit/aaaf3e0e594338ea3beb600c88a8ee22f40131d0): the workspace now updates the selected-project ref and React state together through one selection helper. Project-list auto-selection, project creation, project switching, and deletion all use that helper.
+- This is limited to `SeoResearchWorkspace.tsx`. No database schema, SQL, existing blog/product/book/download editor, catalog, storefront, checkout, publishing flow, production data, or deployment was changed.
+- Fresh CI is required for this commit. Authenticated UI acceptance against the connected non-production Supabase project and reviewed CLI baseline/migration preparation remain outstanding. PR #118 remains open and unmerged.
