@@ -158,6 +158,7 @@ export default function SeoResearchWorkspace() {
       setSources([]);
       setBriefId(null);
       setBrief(EMPTY_BRIEF);
+      setLoadingDetails(false);
       return;
     }
 
