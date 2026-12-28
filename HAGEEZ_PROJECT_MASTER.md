@@ -728,10 +728,31 @@ Links:
 - Follow-up PR adds an explicit Wrangler synchronization step that copies the existing GitHub Actions `CRON_SECRET` into a dedicated Worker secret named `MERCH_DIAGNOSTIC_SECRET`, scoped to Worker `ethio-orthodox-store`, before the authenticated provider probes. The diagnostic step also receives the same GitHub Actions `CRON_SECRET` explicitly (step-level environment variables do not persist between GitHub Actions steps), so its bearer header matches the dedicated Worker secret. The value is piped to Wrangler and is never printed. The endpoint validates against this dedicated secret; the Worker’s existing `CRON_SECRET` binding is left untouched, avoiding side effects on other cron-protected routes.
 - Production SEO smoke #16 (run ID `52300032965`) failed only on the merchandise page: exact merchandise URL HTTP 500. Blog HTTP 200 with BlogPosting schema; book HTTP 200 with Book schema; digital download HTTP 200 with DigitalDocument schema; robots.txt and sitemap.xml passed.
 - Main CI #612 (run ID `52299569117`) had four jobs passed; its final production/Cloudflare build-verification job was still running at the time this section was written.
-- **Incident remains unresolved.** The next diagnostic run must confirm the provider endpoint returns authenticated JSON and identify whether Fourthwall or Supabase independently fails. Do not claim root cause or a fix until that evidence and the product acceptance checks are complete.
+- This section's unresolved status was superseded by Section 35 after the provider probes were authenticated and the merchandise route was restored.
 
 Links:
 - PR #108: https://github.com/beteh2121-prog/hageez/pull/108
 - Deployment #173: https://github.com/beteh2121-prog/hageez/actions/runs/52299569005
 - Main CI #612: https://github.com/beteh2121-prog/hageez/actions/runs/52299569117
 - Production SEO smoke #16: https://github.com/beteh2121-prog/hageez/actions/runs/52300032965
+
+
+## 35. Merchandise product route restored — 2026-12-28
+
+- The incident route is `/USD/product/2017-2nd-quarter-construction-works-only-direct-cost`.
+- PR #110 briefly changed the provider reads to sequential execution, but its deployment still returned HTTP 500. PR #111 added an opt-in uncached Fourthwall lookup for Server Component use; that deployment also still returned HTTP 500. PR #111 restored parallel provider reads, so the current route does not depend on serializing the providers.
+- The effective production change was PR #112: the merchandise detail route now declares `dynamic = 'force-dynamic'` and `revalidate = 0`. This matches the route's requirement for live Fourthwall data and runtime Cloudflare Worker secrets rather than five-minute ISR.
+- PR #111's route-specific `noStore` option is retained for the single-product Fourthwall read and its fallback. Other existing Fourthwall callers retain their previous five-minute Next data-cache behavior.
+- PR #112 merge commit: `43112c33cb6fdf0dcd249d78214e2c3a1be56353`. Cloudflare deployment run #? (GitHub Actions run ID `52307249714`) completed successfully. Main CI #622 (run ID `52307249581`) passed all five jobs: Blog CMS RLS tests, isolated B2 diagnostic Worker build, lint/TypeScript, unit tests, and production/Cloudflare build verification.
+- Production SEO smoke run `52307749783` passed four executions against the deployed commit (initial run plus three job reruns). Each execution returned HTTP 200 for the exact merchandise URL and verified canonical/social metadata and Product structured data. Blog, KDP book, digital download, robots.txt, and sitemap.xml also passed.
+- A successful Worker tail request recorded both provider results as found, `load-product-complete`, `hasView=true`, `canBuyHere=true`, a configured checkout origin, four related products, and entry into `ProductExperience` with one image and one variant. This verifies that the page reached its product purchase UI, not merely that its route returned a status.
+- One of the three immediate deployment warm-up requests returned HTTP 500 while the other two returned HTTP 200. The subsequent four full production SEO smoke executions all passed. Treat the route as restored and repeatedly verified, but continue monitoring for recurrence rather than claiming the isolated warm-up anomaly is impossible.
+- The precise internal Next.js exception digest was not exposed by the production build. The ISR/runtime mismatch is the effective configuration corrected by PR #112; do not claim a more specific hidden exception than the available evidence supports.
+
+Links:
+- PR #110: https://github.com/beteh2121-prog/hageez/pull/110
+- PR #111: https://github.com/beteh2121-prog/hageez/pull/111
+- PR #112: https://github.com/beteh2121-prog/hageez/pull/112
+- Cloudflare deployment: https://github.com/beteh2121-prog/hageez/actions/runs/52307249714
+- Main CI #622: https://github.com/beteh2121-prog/hageez/actions/runs/52307249581
+- Production SEO smoke: https://github.com/beteh2121-prog/hageez/actions/runs/52307749783
