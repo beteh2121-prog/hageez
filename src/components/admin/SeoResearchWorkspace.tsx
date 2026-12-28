@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus, Search, Link2, Save, BookOpen, FileText, Layers3 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Plus, Search, Link2, Save, FileText, Layers3 } from 'lucide-react';
 import { toast } from 'sonner';
 import Breadcrumb from '@/components/admin/Breadcrumb';
 import { createClient } from '@/lib/supabase/client';
@@ -203,7 +203,7 @@ export default function SeoResearchWorkspace() {
     return () => { cancelled = true; };
   }, [selectedProjectId, selectedProject?.content_type, supabase]);
 
-  async function createProject(event: React.FormEvent<HTMLFormElement>) {
+  async function createProject(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!title.trim() || !topic.trim()) return;
     setSavingProject(true);
@@ -511,7 +511,7 @@ export default function SeoResearchWorkspace() {
                     </label>
                     <label className="block text-xs text-charcoal/60">
                       Outline — one heading per line
-                      <textarea rows={5} value={brief.outline} onChange={(event) => setBrief((current) => ({ ...current, outline: event.target.value }))} placeholder="Overview\nKey details\nQuestions to answer" className="mt-1 w-full w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal" />
+                      <textarea rows={5} value={brief.outline} onChange={(event) => setBrief((current) => ({ ...current, outline: event.target.value }))} placeholder="Overview\nKey details\nQuestions to answer" className="mt-1 w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal" />
                     </label>
                     <button type="submit" disabled={savingBrief || loadingDetails} className="btn-primary inline-flex items-center gap-2 disabled:opacity-50">
                       <Save className="h-4 w-4" /> {savingBrief ? 'Saving…' : 'Save brief'}
