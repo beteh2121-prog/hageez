@@ -678,3 +678,25 @@ This section supersedes the Phase 1D status in Section 28, which listed the SEO 
 - PR #105, **Diagnose merchandise product render failure**, is open and unmerged: https://github.com/beteh2121-prog/hageez/pull/105. Its diagnostic-only changes add safe checkpoints around the Fourthwall slug lookup and Supabase merch lookup. It does not intentionally change rendering or checkout behavior, modify database/RLS/secrets, or log credentials/tokens.
 - PR #104 is therefore **not a verified fix**. Do not close the merchandise incident until a later root-cause correction is deployed and the exact production merchandise URL returns HTTP 200 with valid Product structured data and usable product/checkout content.
 - Main CI run #602 (ID `52293639575`) subsequently completed successfully with all five jobs passed, including production build and Cloudflare Worker build verification. This confirms the merged PR #104 code passes CI; it does not change the failed merchandise production smoke result.
+
+## 32. Merchandise HTTP 500 — PR #105 diagnostics deployed; incident remains open — 2026-12-28
+
+This section supersedes the PR #105 status and interim verification statements in Section 31.
+
+- PR #105, **Diagnose merchandise product render failure**, was merged. Merge commit: `2e6e4b6f89794511e547841f95c03e939c6f088a`.
+- Cloudflare deployment run #170 (ID `52295533220`) completed successfully on that commit. The deployment workflow's own diagnostic step completed, but that step's success is not merchandise acceptance.
+- Main CI run #603 (ID `52295533300`) completed successfully with all five jobs passed: lint/TypeScript, Blog CMS RLS tests, isolated B2 diagnostic Worker build, unit tests, and production/Cloudflare Worker build verification.
+- Production SEO smoke run #13 (ID `52295930475`) failed on the exact merchandise URL `/USD/product/2017-2nd-quarter-construction-works-only-direct-cost`, which returned HTTP 500. The same run verified: blog HTTP 200 with BlogPosting schema; KDP book HTTP 200 with Book schema; digital download HTTP 200 with DigitalDocument schema; and robots.txt/sitemap.xml checks passed.
+- The existing `.github/workflows/production-seo-smoke.yml` already enforces merchandise HTTP 200 plus canonical, Open Graph, Twitter, JSON-LD, and Product schema checks. No duplicate smoke workflow is needed. The separate deployment workflow's success does not override the failed production SEO smoke.
+- New Worker trace confirms the product request reaches the route, initializes the optional Supabase client, begins the Supabase merchandise lookup, and starts metadata generation. The captured trace then contains Next.js's generic production Server Components render error. It does not contain the Supabase lookup completion/error/thrown checkpoint or the primary-data-loaded checkpoint. This narrows the failure to the product data/render path but does not yet prove which awaited operation or component is responsible.
+- Source inspection confirms `loadProduct` runs the Fourthwall slug lookup and Supabase merch lookup concurrently with `Promise.all`. The Supabase lookup has error/throw fallbacks and the Fourthwall lookup catches fetch errors. No root cause is established; do not assume the Supabase query, Fourthwall API, metadata, or a component is responsible without more evidence.
+- No product code, Supabase data/schema/RLS, secrets, or Cloudflare settings were changed by this diagnostic deployment. No fix is claimed.
+- **Incident remains unresolved.** Acceptance still requires the exact production merchandise URL to return HTTP 200 with valid Product structured data and usable product content/checkout, while blog, book, download, sitemap, and robots remain healthy.
+- Next diagnostic step: capture a safe, explicit error digest and per-operation completion/failure timing around the product metadata/page load on Cloudflare, then isolate the failing operation before applying a narrowly scoped correction. Do not add speculative timeouts or bypass the product data source without evidence.
+
+Links:
+- PR #105: https://github.com/beteh2121-prog/hageez/pull/105
+- Merge commit: https://github.com/beteh2121-prog/hageez/commit/2e6e4b6f89794511e547841f95c03e939c6f088a
+- Cloudflare deployment run #170: https://github.com/beteh2121-prog/hageez/actions/runs/52295533220
+- Main CI run #603: https://github.com/beteh2121-prog/hageez/actions/runs/52295533300
+- Production SEO smoke run #13: https://github.com/beteh2121-prog/hageez/actions/runs/52295930475
