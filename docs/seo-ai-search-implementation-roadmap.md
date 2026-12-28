@@ -1,6 +1,6 @@
-# HaGeez SEO & AI-Search Blogging Assistant — Implementation Roadmap
+# HaGeez Unified SEO & AI-Search Content Assistant — Implementation Roadmap
 
-**Status:** Phase 0 audit complete; feature implementation has not started  
+**Status:** Phase 0 audit complete; Phase 1 architecture audit complete; Phase 1A implementation not yet started  
 **Repository:** https://github.com/beteh2121-prog/hageez  
 **Product reference:** [SEO & AI-Search Product Blueprint](seo-ai-search-blogging-assistant-blueprint.md)  
 **Inspiration/reference:** [Surfer SEO YouTube channel](https://youtube.com/@surferseo)
@@ -275,3 +275,27 @@ Implemented in PR #88 using the existing native blog_posts SEO columns and edito
 - Lint, TypeScript, unit tests, RLS tests where applicable, production build, Cloudflare Worker build, CI, and post-deployment route checks pass.
 - No production database migration or external integration is added unless the audit proves it is required and the change is reviewed.
 
+
+
+## 9. Phase 1 architecture audit — 2026-12-28
+
+The read-only architecture audit is recorded in [Phase 1 Architecture Audit](seo-ai-search-phase-1-architecture-audit.md). It confirms that HaGeez already has a native Portable Text-compatible Blog CMS, a custom content editor, an authenticated admin shell, a deployed SEO health dashboard, and an RLS-protected blog schema. The unified assistant must support blog articles, physical merchandise, KDP books, eBooks, digital downloads, and public collections/categories, extending the existing product/blog SEO foundation rather than replacing or duplicating it.
+
+The live authoritative Supabase project `ppyvxclxdyyvtrmeklqq` was read-only inspected and is ACTIVE_HEALTHY on PostgreSQL 17.6. All inspected blog tables have RLS enabled. The current Supabase advisor baseline includes two pre-existing critical SECURITY DEFINER view findings (`affiliate_stats` and `featured_content`) and additional warnings; these are explicitly out of scope for the research feature and require a separate security-hardening review.
+
+**Phase 1A decision:** implement a manual-first, content-type-neutral research workspace for the whole HaGeez catalog. Each project identifies a content type and may reference an existing content/product/category record; briefs and optimization rules are content-type-specific, while research, sources, evidence, and reporting are shared. Store research records separately from existing blog and commerce records; do not fetch arbitrary URLs, call paid APIs, alter existing editors, or publish automatically. Do not create an asynchronous job queue until provider-backed work requires it. Add only additive tables with explicit RLS and isolated tests after the schema and policies are reviewed.
+
+No application code, database schema, production data, secrets, or deployment settings were changed during this audit. Phase 1A implementation remains pending.
+
+
+## 11. Whole-catalog assistant scope — 2026-12-28
+
+The research and optimization assistant is a unified HaGeez capability, **not a blog-only tool**. It must support blog articles, Fourthwall physical merchandise, KDP books, eBooks, digital downloads, and public collections/category pages.
+
+Use one content-type-neutral research workspace with content-specific brief templates, SEO checks, structured-data validation, internal-link suggestions, and AI-search readiness diagnostics. Shared capabilities include topic/keyword context, search-intent analysis, source provenance, evidence notes, recommendations, editorial review, and reporting.
+
+Projects should optionally reference existing HaGeez content/product records without copying or replacing those records. Existing blog, merchandise, book, and download editors and publishing/commerce flows remain the systems of record. A brief-to-editor handoff must be an explicit user action.
+
+The technical SEO foundation and /admin/seo dashboard already cover product and blog page families. The assistant should build on those capabilities, not recreate them. Phase 1A's manual-first project/source/brief foundation must therefore include a content-type field and support the full catalog from its initial schema, even if provider-backed research and AI assistance are deferred.
+
+Do not fabricate metrics or catalog facts. Product schema recommendations must be grounded in actual product data. Do not fetch arbitrary URLs or automatically mutate/publish content in the MVP. Regression tests must cover blog, merchandise, books, downloads, collection pages, storefront, and checkout.

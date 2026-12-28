@@ -759,3 +759,23 @@ Links:
 - Latest production SEO smoke: https://github.com/beteh2121-prog/hageez/actions/runs/52308845806
 - Main CI #622: https://github.com/beteh2121-prog/hageez/actions/runs/52307249581
 - Production SEO smoke: https://github.com/beteh2121-prog/hageez/actions/runs/52307749783
+
+
+## 36. SEO & AI-search research assistant — Phase 1 architecture audit — 2026-12-28
+
+- The read-only Phase 1 architecture audit is documented in [docs/seo-ai-search-phase-1-architecture-audit.md](docs/seo-ai-search-phase-1-architecture-audit.md). The native Blog CMS, custom Portable Text-compatible editor, admin auth boundary, SEO dashboard, and current blog RLS model were inspected.
+- The research assistant must be additive: keep the existing CMS/editor and publishing flow as the only article-authoring and publishing system. Research projects, source references, and content briefs must be stored separately from `blog_posts`.
+- The authoritative Supabase project `ppyvxclxdyyvtrmeklqq` was confirmed ACTIVE_HEALTHY on PostgreSQL 17.6. Live table inspection confirmed the existing blog tables are present and RLS-enabled. Supabase checks report two pre-existing critical SECURITY DEFINER view findings on `public.affiliate_stats` and `public.featured_content`, plus other existing warnings. These are not introduced by the research-assistant work and are not changed in this phase; track them as a separate security-hardening task.
+- Phase 1A is defined as a manual-first research workspace: topic/keyword context, source URL capture with provenance, and editable content briefs. No arbitrary URL fetching, SERP scraping, paid API dependency, auto-writing, auto-publishing, or changes to the current editor in this first release.
+- No application code, database schema, production data, secrets, or deployment configuration was changed during the audit. The implementation PR must add only reviewed schema/UI/API changes, explicit RLS policies and isolated tests, and pass full CI/Cloudflare/production regression checks before any production migration or deployment.
+
+
+## 37. SEO & AI-search assistant — expanded whole-catalog scope — 2026-12-28
+
+- The assistant is **not blog-only**. It must support the complete HaGeez content and product ecosystem: blog articles, physical merchandise, KDP books, eBooks, digital downloads, and public collections/categories; future content types can be added through the same extensible content-type model.
+- Build one unified research and optimization workspace with content-type-specific workflows, templates, validation, metadata recommendations, structured-data checks, internal-link suggestions, and AI-search readiness diagnostics. Do not build disconnected SEO tools for each product family.
+- Reuse the existing technical SEO foundation, product/blog metadata helpers, structured-data implementation, native Blog CMS, and /admin/seo health dashboard. Extend them additively; do not duplicate or replace working systems.
+- Research projects should identify a target content type and, where applicable, a stable reference to an existing HaGeez article/product/category record. Research/source/brief records remain separate from existing commerce and blog records; no duplicate catalog or publishing system.
+- Phase 1A remains manual-first and provider-optional, but its project model and brief templates must be content-type-neutral and support the whole catalog. Initial scope includes project context, source provenance, intent notes, and editable briefs for all supported content types. Do not silently assume every type is a blog article.
+- Keep the current BlogContentEditor and existing publishing flow untouched. Product and book/download editors also remain unchanged in the foundation phase. A future deliberate handoff from an approved brief to an existing editor must preserve existing records and require user action.
+- No arbitrary URL fetching, fabricated metrics, automatic content mutation, auto-publishing, or paid provider dependency in the MVP. Maintain explicit RLS, role checks, source provenance, and regression gates across blog, product, book, download, collection, storefront, and checkout routes.
