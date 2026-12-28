@@ -24,10 +24,12 @@ import ProductExperience from '@/features/merch/components/ProductExperience';
 import RelatedProducts from '@/features/merch/components/RelatedProducts';
 import type { Merch } from '@/types';
 
-export const revalidate = 300;
+// Product detail pages depend on live Fourthwall data and runtime Worker
+// secrets. Do not attempt ISR/static generation for these request-time reads.
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
-// Render on first request (when the Worker's runtime secrets exist) instead
-// of at build time, so a product page can never be frozen without variants.
+// Render on every request so a product page can never be frozen without variants.
 export function generateStaticParams() {
   return [];
 }
