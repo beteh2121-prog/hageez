@@ -7,6 +7,7 @@ import { formatPriceWithCode } from '@/lib/utils/formatPrice';
 
 /** "Related products" grid under a product. Links keep the shopper's currency. */
 export default function RelatedProducts({ products, priceLabels }: { products: RelatedProduct[]; priceLabels: Record<string, string> }) {
+  if (typeof window === 'undefined') console.error('[product-render] RelatedProducts entered', { productCount: products.length });
   if (products.length === 0) return null;
 
   return (
