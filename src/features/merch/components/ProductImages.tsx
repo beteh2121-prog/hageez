@@ -13,6 +13,7 @@ interface ProductImagesProps {
 
 /** Controlled gallery: the parent owns the index so it can live in the URL. */
 export default function ProductImages({ images, index, onSelect, title }: ProductImagesProps) {
+  if (typeof window === 'undefined') console.error('[product-render] ProductImages entered', { imageCount: images.length });
   if (images.length === 0) {
     return (
       <div className="flex aspect-square items-center justify-center rounded-[8px] bg-cream-dark">
