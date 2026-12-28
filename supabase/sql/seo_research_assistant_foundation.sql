@@ -50,6 +50,113 @@ create table public.seo_research_sources (
   normalized_url text not null check (
     char_length(normalized_url) between 9 and 2048
     and normalized_url ~* '^https?://[^[:space:]]+
+  title text check (title is null or char_length(title) <= 500),
+  publisher text check (publisher is null or char_length(publisher) <= 250),
+  published_at date,
+  captured_at timestamptz not null default now(),
+  evidence_excerpt text check (evidence_excerpt is null or char_length(evidence_excerpt) <= 5000),
+  notes text check (notes is null or char_length(notes) <= 5000),
+  verification_status text not null default 'unverified' check (
+    verification_status in ('unverified', 'editor_verified', 'needs_review')
+  ),
+  created_by uuid references public.profiles(id) on delete set null default auth.uid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint seo_research_sources_project_url_unique unique (project_id, normalized_url)
+);
+
+create index seo_research_sources_project_captured_idx
+  on public.seo_research_sources(project_id, captured_at desc);
+
+create table public.seo_content_briefs (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null unique references public.seo_research_projects(id) on delete cascade,
+  search_intent text check (search_intent is null or char_length(search_intent) <= 3000),
+  intent_confidence text not null default 'not_assessed' check (
+    intent_confidence in ('not_assessed', 'low', 'medium', 'high')
+  ),
+  recommended_format text check (recommended_format is null or char_length(recommended_format) <= 200),
+  unique_angle text check (unique_angle is null or char_length(unique_angle) <= 5000),
+  outline jsonb not null default '[]'::jsonb check (jsonb_typeof(outline) = 'array'),
+  metadata_recommendations jsonb not null default '{}'::jsonb
+    check (jsonb_typeof(metadata_recommendations) = 'object'),
+  status text not null default 'draft' check (status in ('draft', 'in_review', 'approved')),
+  created_by uuid references public.profiles(id) on delete set null default auth.uid(),
+  updated_by uuid references public.profiles(id) on delete set null default auth.uid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index seo_content_briefs_status_updated_idx
+  on public.seo_content_briefs(status, updated_at desc);
+
+alter table public.seo_research_projects enable row level security;
+alter table public.seo_research_sources enable row level security;
+alter table public.seo_content_briefs enable row level security;
+
+revoke all on table public.seo_research_projects,
+  public.seo_research_sources,
+  public.seo_content_briefs
+  from public, anon, authenticated;
+
+grant select, insert, update, delete on table public.seo_research_projects,
+  public.seo_research_sources,
+  public.seo_content_briefs
+  to authenticated;
+
+create policy "Editorial users read SEO research projects"
+  on public.seo_research_projects for select to authenticated
+  using (public.is_blog_editor());
+
+create policy "Editorial users create SEO research projects"
+  on public.seo_research_projects for insert to authenticated
+  with check (public.is_blog_editor() and created_by = (select auth.uid()));
+
+create policy "Editorial users update SEO research projects"
+  on public.seo_research_projects for update to authenticated
+  using (public.is_blog_editor())
+  with check (public.is_blog_editor());
+
+create policy "Editorial users delete SEO research projects"
+  on public.seo_research_projects for delete to authenticated
+  using (public.is_blog_editor());
+
+create policy "Editorial users read SEO research sources"
+  on public.seo_research_sources for select to authenticated
+  using (public.is_blog_editor());
+
+create policy "Editorial users create SEO research sources"
+  on public.seo_research_sources for insert to authenticated
+  with check (public.is_blog_editor() and created_by = (select auth.uid()));
+
+create policy "Editorial users update SEO research sources"
+  on public.seo_research_sources for update to authenticated
+  using (public.is_blog_editor())
+  with check (public.is_blog_editor());
+
+create policy "Editorial users delete SEO research sources"
+  on public.seo_research_sources for delete to authenticated
+  using (public.is_blog_editor());
+
+create policy "Editorial users read SEO content briefs"
+  on public.seo_content_briefs for select to authenticated
+  using (public.is_blog_editor());
+
+create policy "Editorial users create SEO content briefs"
+  on public.seo_content_briefs for insert to authenticated
+  with check (public.is_blog_editor() and created_by = (select auth.uid()));
+
+create policy "Editorial users update SEO content briefs"
+  on public.seo_content_briefs for update to authenticated
+  using (public.is_blog_editor())
+  with check (public.is_blog_editor());
+
+create policy "Editorial users delete SEO content briefs"
+  on public.seo_content_briefs for delete to authenticated
+  using (public.is_blog_editor());
+
+commit;
+
   ),
   title text check (title is null or char_length(title) <= 500),
   publisher text check (publisher is null or char_length(publisher) <= 250),
