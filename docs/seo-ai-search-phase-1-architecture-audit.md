@@ -122,3 +122,12 @@ The second PR #118 CI run isolated the remaining failure to the SQL test setup. 
 ## Corrected SQL CI verification — 2026-12-28
 
 The corrected branch passed all five jobs in [CI run #52338879926](https://github.com/beteh2121-prog/hageez/actions/runs/52338879926): lint/TypeScript, unit tests, integrated PostgreSQL RLS tests, application build, and Cloudflare Worker build. This validates the isolated SQL test harness, not a production Supabase migration or deployed admin route. Continue with a full diff review, UX acceptance (including project/source lifecycle controls), and migration preparation before production use.
+
+
+## Lifecycle and RLS review — 2026-12-28
+
+The implementation adds project edit/delete and source edit/delete operations to the authenticated research workspace. Database inspection confirms both seo_research_sources.project_id and seo_content_briefs.project_id reference the project with ON DELETE CASCADE, matching the explicit confirmation shown in the UI. Project updates write updated_at and updated_by; source updates write updated_at. The source editor follows the same URL protocol validation and normalization as source creation.
+
+The isolated RLS tests have been extended beyond basic role visibility and inserts: they now assert editor source update/delete and project deletion cascade behavior. The extension is at commit 6550c6936f868c280d91853e92d1bd2ab0d5551e. CI run #52341650756 passed the RLS job but predates this test extension; the remaining jobs were still running at the last poll. A fresh run against the latest head is required before relying on the added test coverage.
+
+Production remains unchanged: no Supabase migration, application deployment, or data mutation has been performed. Supabase CLI configuration/baseline preparation and authenticated UI acceptance are still outstanding.
