@@ -284,3 +284,8 @@ Fresh CI run [#52343080375](https://github.com/beteh2121-prog/hageez/actions/run
 ### Read-only Supabase migration readiness check — 2026-12-28
 
 The linked Supabase project is healthy and has five recorded migrations, ending at `20261226133118` (`blog_featured_image_metadata`). The existing `public.is_blog_editor()` helper is present; none of the three new research tables exist in the live schema. No SQL writes or migration application were performed. The foundation remains isolated CI SQL, not a production migration. The proper CLI baseline and a non-production authenticated UI acceptance run remain required before production use. Existing Supabase security-linter findings outside this feature's scope were observed and left unchanged for separate review.
+
+
+### Latest CI verification — 2026-12-28
+
+Fresh CI run [#52347631113](https://github.com/beteh2121-prog/hageez/actions/runs/52347631113) completed successfully on the documentation-updated branch commit. All five jobs passed, including PostgreSQL RLS/lifecycle tests, lint/TypeScript, unit tests, isolated Worker build, and application/Cloudflare build verification. This supersedes the earlier pending-CI wording. The corrected source update/delete and project-cascade assertions passed in the isolated RLS suite. Authenticated admin UI acceptance and Supabase CLI baseline/migration preparation remain outstanding; no production migration or deployment has occurred. PR #118 remains open and unmerged.
