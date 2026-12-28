@@ -97,7 +97,8 @@ const loadProduct = cache(async (handle: string, currency: string) => {
   // Rows synced before the slug fix may carry a title-derived slug. Find the
   // product by id instead; the page then redirects to the real handle.
   if (!fw && merch) {
-    fw = await withProductStage('fallback-fourthwall-product-lookup', () => findFourthwallProduct({ id: merch.fourthwall_id, slug: handle }));
+    const merchFourthwallId = merch.fourthwall_id;
+    fw = await withProductStage('fallback-fourthwall-product-lookup', () => findFourthwallProduct({ id: merchFourthwallId, slug: handle }));
   }
 
   if (fw && !merch) {
