@@ -326,7 +326,7 @@ The /admin/seo-research workspace now includes:
 - Individual source deletion with confirmation.
 - HTTP/HTTPS-only source URL validation and the same normalized URL convention used during source creation.
 
-The schema confirms ON DELETE CASCADE for source references and content briefs. The RLS suite has been extended to test editor source update/delete and project deletion cascade behavior. The test extension is committed at 6550c6936f868c280d91853e92d1bd2ab0d5551e; no CI run for that exact commit was visible at the time of this update. Run #52341650756 passed its RLS job but was started before this test extension, and its other jobs remained in progress at the latest poll. Do not treat that run as full validation of the latest head.
+The schema confirms ON DELETE CASCADE for source references and content briefs. The RLS suite has been extended to test editor source update/delete and project deletion cascade behavior. The earlier lifecycle-test discrepancy was corrected in commit `b922e7e`. Fresh CI run [#52345990184](https://github.com/beteh2121-prog/hageez/actions/runs/52345990184) validates the corrected RLS assertions and has passed the RLS, isolated Worker, lint/TypeScript, and unit-test jobs. The final application/Cloudflare build-verification job is still running; full CI is not yet confirmed.
 
 No production migration or deployment has occurred. Remaining gates: CI on the exact latest commit, authenticated UI/runtime acceptance, Supabase CLI baseline/migration preparation, and complete PR review.
 
