@@ -21,11 +21,12 @@
 1. This file: current phase, next task, blockers and exact references.
 2. [AI Product Master Specification](AI_PRODUCT_MASTER_SPEC.md): product vision and requirements.
 3. [AI Product Implementation Roadmap](AI_PRODUCT_IMPLEMENTATION_ROADMAP.md): phases, dependencies and acceptance.
-4. [HaGeez Project Master](../HAGEEZ_PROJECT_MASTER.md): live application architecture, operational safety and integration rules.
-5. [Original AI blueprint working reference](seo-ai-search-blogging-assistant-blueprint.md).
-6. [Existing implementation roadmap](seo-ai-search-implementation-roadmap.md).
-7. [Phase 1 architecture audit](seo-ai-search-phase-1-architecture-audit.md).
-8. Read only the relevant feature, security, migration and PR files needed for the task.
+4. [Detailed Phase Execution Specification](AI_PRODUCT_PHASE_EXECUTION_SPEC.md): engineering work packages, workflows, architecture boundaries, security, tests, dependencies and exit criteria for all 13 phases.
+5. [HaGeez Project Master](../HAGEEZ_PROJECT_MASTER.md): live application architecture, operational safety and integration rules.
+6. [Original AI blueprint working reference](seo-ai-search-blogging-assistant-blueprint.md).
+7. [Existing implementation roadmap](seo-ai-search-implementation-roadmap.md).
+8. [Phase 1 architecture audit](seo-ai-search-phase-1-architecture-audit.md).
+9. Read only the relevant feature, security, migration and PR files needed for the task.
 
 At session start, verify:
 - main SHA and target branch SHA;
@@ -165,3 +166,20 @@ Paste this into a new conversation if needed:
 ## 9. Change log
 
 - 2026-12-29: Initial continuity handover created from the original user instructions, original AI product blueprint, existing GitHub documentation, live main/PR metadata and exact-head CI evidence. Documentation branch: `docs/ai-product-continuity-system`.
+
+
+## 10. Detailed 13-phase execution specification — added 2026-12-29
+
+- Added [AI_PRODUCT_PHASE_EXECUTION_SPEC.md](AI_PRODUCT_PHASE_EXECUTION_SPEC.md) on the documentation branch.
+- This companion document expands every phase (0–12) with outcome, user workflow where relevant, detailed work packages, architecture/data boundaries, security and failure handling, tests/exit criteria, dependencies and phase-specific risks.
+- The original roadmap remains the concise phase index and tracking document; the new specification is the deeper engineering reference.
+- These documents are planning specifications, not evidence that the features have been implemented. Proposed logical contracts are not approved database migrations.
+- The roadmap now links to the detailed execution specification.
+- No application code, production SQL/DDL, database data, permissions, secrets, deployment configuration or production environment was changed.
+
+### Current documentation branch handover
+
+- Branch: `docs/ai-product-continuity-system`.
+- Latest known documentation commits: execution spec `25e07db6338c9c42e7f8659a3cd3e219f2efcd56`; roadmap link `2315dd016beb43575e22f5b80d464ab35b6830c9`; this control-file update follows those commits.
+- PR #120 remains the review vehicle. Its exact current head and exact-head CI must be fetched again before describing the documentation PR as verified.
+- Next action: fetch all four documentation files from the branch, perform a completeness and cross-link review, verify the exact latest PR head and CI, then report any remaining gaps. Do not merge automatically.
