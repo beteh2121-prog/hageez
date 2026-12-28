@@ -389,3 +389,10 @@ A focused review of the Phase 1A workspace found that saving a content brief upd
 - Fixed in commit [`fda111d`](https://github.com/beteh2121-prog/hageez/commit/fda111dae144e4063c444975354190edea567515): clear the detail state immediately when a project selection changes, before loading the selected project's sources and brief. The existing cancellation guard remains in place to prevent stale asynchronous responses from replacing the current selection.
 - This is an isolated UI-state correction. It does not change the database schema, existing blog/product/book/download editors, storefront, checkout, publishing, or production data.
 - Fresh CI against the updated branch head is required. Authenticated UI acceptance against the connected non-production Supabase project and reviewed CLI baseline/migration preparation remain outstanding. PR #118 remains open and unmerged; no migration or deployment occurred.
+
+## Follow-up asynchronous workspace isolation fix — 2026-12-28
+
+- The unified workspace now guards against late source/brief/project operations updating the visible state for a different research project after selection changes. The correction is in commit [`d9bf980`](https://github.com/beteh2121-prog/hageez/commit/d9bf98043b4b5d48d88daff467178fc52351d5e3).
+- The change remains limited to the research workspace and continues to support blog articles, merchandise, KDP books, eBooks, digital downloads, and collections/categories without modifying existing product, book, download, blog editor, storefront, checkout, or publishing flows.
+- CI run [#52374788508](https://github.com/beteh2121-prog/hageez/actions/runs/52374788508) predates this commit and is still running; it does not verify `d9bf980`. Fresh CI is required.
+- PR #118 remains open and unmerged. Authenticated non-production UI acceptance and reviewed Supabase CLI baseline/migration preparation remain outstanding. No production migration or deployment occurred.
