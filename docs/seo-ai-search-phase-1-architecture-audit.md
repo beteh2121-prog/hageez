@@ -99,3 +99,14 @@ No SERP scraping, competitor crawling, search-volume/KD estimates, AI model inte
 ## Current decision
 
 Proceed with Phase 1A as an isolated, additive feature. Do not apply a production migration or deploy a new research UI until the implementation PR has passed review and the isolated RLS/security tests. The existing production website remains untouched by this audit. The architecture and next implementation slice are whole-catalog, not blog-only.
+
+
+## Implementation progress — Phase 1A — 2026-12-28
+
+The first implementation slice is in progress on [`feat/unified-seo-research-workspace-phase-1a`](https://github.com/beteh2121-prog/hageez/tree/feat/unified-seo-research-workspace-phase-1a).
+
+- Added an additive SQL foundation for projects, source references, and one editable brief per project. The project content-type constraint covers blog article, merchandise, book, eBook, digital download, and collection/category.
+- Added RLS policies for all three tables using the already-deployed `public.is_blog_editor()` helper. A read-only catalog inspection confirmed that helper is SECURITY DEFINER with `search_path=pg_catalog, public`, executable by `authenticated`, and not executable by `anon`. Its existing CMS role semantics are reused; no new privileged function is introduced.
+- Added isolated SQL role tests for anonymous, customer, editor, and admin access and included them in the existing Blog CMS RLS test entry point.
+- Added the authenticated admin workspace UI at `/admin/seo-research` for project creation/listing, manual source capture, and brief editing. Source URLs are stored only; no network fetch occurs.
+- The feature is not yet accepted: CI must validate the SQL and application build, and the SQL must be converted into a proper Supabase migration through the CLI workflow before any production schema change. No production migration or deployment has occurred.
