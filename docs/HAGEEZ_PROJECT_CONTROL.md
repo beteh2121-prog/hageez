@@ -1,0 +1,154 @@
+# HaGeez Project Control — AI Product Continuity and Handover
+
+**Purpose:** durable handover for every new ChatGPT/developer session  
+**Last verified:** 2026-12-29  
+**Repository:** https://github.com/beteh2121-prog/hageez  
+**Default branch:** main
+
+> Read this file first in every new AI-product development chat. Then read the master specification and roadmap, verify live GitHub state, and continue from the exact next task. This file is a handover index, not a substitute for live verification.
+
+## 1. Project identity and product boundaries
+
+- **Parent project:** HaGeez Ethiopian Orthodox digital ecosystem and marketplace.
+- **AI product:** unified whole-catalog SEO, research, content intelligence, optimization and AI-search readiness assistant.
+- **Original product foundation:** user-uploaded Product Blueprint: AI-Powered SEO & AI-Search Blogging Assistant.
+- **Whole-catalog extension:** blog articles, Fourthwall merchandise, Amazon KDP affiliate books, eBooks/digital downloads, collections/categories and future content types.
+- Preserve the original blueprint. Do not reduce the product to a manual research workspace or blog-only tool.
+- Reuse current HaGeez CMS, editors, catalog models, metadata/schema helpers and publishing workflows. No parallel CMS/editor/publisher.
+
+## 2. Required reading order for every new chat
+
+1. This file: current phase, next task, blockers and exact references.
+2. [AI Product Master Specification](AI_PRODUCT_MASTER_SPEC.md): product vision and requirements.
+3. [AI Product Implementation Roadmap](AI_PRODUCT_IMPLEMENTATION_ROADMAP.md): phases, dependencies and acceptance.
+4. [HaGeez Project Master](../HAGEEZ_PROJECT_MASTER.md): live application architecture, operational safety and integration rules.
+5. [Original AI blueprint working reference](seo-ai-search-blogging-assistant-blueprint.md).
+6. [Existing implementation roadmap](seo-ai-search-implementation-roadmap.md).
+7. [Phase 1 architecture audit](seo-ai-search-phase-1-architecture-audit.md).
+8. Read only the relevant feature, security, migration and PR files needed for the task.
+
+At session start, verify:
+- main SHA and target branch SHA;
+- current PR state, exact head SHA and base SHA;
+- latest CI for that exact head (not merely a prior commit);
+- relevant deployment run and production smoke when the task touches deployed behavior;
+- current Supabase project identity and live schema/migration state when database work is involved;
+- relevant Cloudflare Worker configuration/runtime when applicable.
+
+Never treat historical values in this document as current without checking.
+
+## 3. Non-negotiable working rules
+
+- Keep work on the current project and current roadmap; do not drift into unrelated tasks.
+- Do not ask the user to repeat facts already recorded in the repository or accessible project context.
+- Do not restart completed audits or duplicate existing features.
+- Explain architecture and tradeoffs before major implementation.
+- Prefer free tools/free tiers; verify limits and terms. Do not assume paid subscriptions.
+- Recommend another AI coding tool only when it is materially better for a concrete task; explain the reason, exact delegation scope and what ChatGPT will continue doing.
+- Preserve working functionality; make the smallest safe additive change.
+- Clearly distinguish verified facts, assumptions, proposals and unverified items.
+- Do not invent provider metrics, citations, test outcomes, deployments or completion claims.
+- Use branches and PRs for repository changes; do not commit directly to main unless explicitly authorized.
+- No production SQL/DDL, migration application, data writes, permission changes, deployment, merge, or destructive operation without explicit authorization.
+- Never expose credentials, tokens or secrets.
+- For Supabase, verify the exact HaGeez project reference in [HAGEEZ_PROJECT_MASTER.md](../HAGEEZ_PROJECT_MASTER.md); never substitute another project.
+- For deployment, follow the current HaGeez Cloudflare architecture; do not reintroduce Vercel.
+
+## 4. Current verified baseline at this handover
+
+### Repository
+- Repository: `beteh2121-prog/hageez`.
+- Default branch: `main`.
+- Main SHA verified from GitHub: `ca257b7721a91335a05c830a0720cd9487bac4ab`.
+- Main commit records the unified whole-catalog research assistant architecture (PR #117).
+- The three documents linked above are being introduced on a separate documentation-only branch; they are not present on main until reviewed and merged.
+
+### Existing documentation and architecture
+- `HAGEEZ_PROJECT_MASTER.md` is the top-level application/operations handover.
+- `docs/seo-ai-search-blogging-assistant-blueprint.md` is the existing product blueprint copy.
+- `docs/seo-ai-search-implementation-roadmap.md` records the technical SEO foundation and earlier implementation status.
+- `docs/seo-ai-search-phase-0-audit.md` records the read-only baseline audit.
+- `docs/seo-ai-search-phase-1-architecture-audit.md` records the additive whole-catalog research architecture.
+- Existing technical SEO work includes metadata/schema infrastructure and an SEO dashboard; do not rebuild it as part of the AI assistant.
+
+### PR #118 — unified whole-catalog research workspace
+- URL: https://github.com/beteh2121-prog/hageez/pull/118
+- State verified: open, not merged, not draft.
+- Branch: `feat/unified-seo-research-workspace-phase-1a`.
+- Exact head verified: `99a3d7de7220d54ca54ecf65c75c7d58cdc521f7`.
+- Base: `main` at `ca257b7721a91335a05c830a0720cd9487bac4ab`.
+- Latest exact-head CI verified: run `52382178527`, all five jobs passed.
+- PR adds a manual-first research workspace, three additive research tables in isolated SQL, RLS policies/tests and protected admin UI. Source URLs are stored but not fetched.
+- No production migration or deployment has occurred for this PR.
+- Outstanding gates: authenticated admin/editor UI acceptance against a prepared non-production schema; reviewed Supabase CLI baseline/history reconciliation and migration preparation; full review before any separately authorized production rollout.
+- Keep PR #118 open until gates and review are complete. Do not merge or deploy based only on CI success.
+
+### PR #119 — separate production security-hardening proposal
+- URL: https://github.com/beteh2121-prog/hageez/pull/119
+- Last verified state: open, draft, unmerged.
+- Branch: `security/production-rls-view-hardening`.
+- Last verified head: `e01c6887c5be948fcd9f5084842ad9bf2d8ebc4e`.
+- Review-only SQL and isolated tests; production not changed.
+- Keep this security work separate from the AI product workspace. Reverify before acting.
+
+### Supabase and migrations
+- Authoritative project reference recorded in the master guide: `ppyvxclxdyyvtrmeklqq`.
+- Prior read-only inventory found five production migration-history records and no complete repository Supabase CLI migration baseline.
+- The three Phase 1A research tables are absent from the live schema as of the last recorded read-only check.
+- Do not run production DDL, migrations, history repair or schema writes without explicit approval and exact target verification.
+- Recheck live project and migration state before any future database decision.
+
+## 5. Current roadmap position
+
+| Phase | Name | Current position |
+|---|---|---|
+| 0 | Project recovery, original vision and engineering baseline | Existing read-only audits documented; continuity documents being formalized |
+| 1 | Product architecture and manual-first foundation | Architecture audited; Phase 1A workspace PR #118 open and awaiting acceptance gates |
+| 2 | Search-intent validator and keyword intelligence | Not started |
+| 3 | Deep analysis and research intelligence | Not started |
+| 4 | Competitor research, outline and content strategy | Not started |
+| 5 | Existing-editor writing assistance | Not started |
+| 6 | SEO entity and AI-search fact intelligence | Not started |
+| 7 | Diff-based Auto-Optimize agent | Not started |
+| 8 | Bidirectional internal linking | Not started |
+| 9 | Pre-publish QA | Not started |
+| 10 | Publishing, export and distribution | Not started |
+| 11 | Post-publish monitoring and refresh | Not started |
+| 12 | Advanced differentiation and commercial readiness | Not started |
+
+**Important:** This is the AI-product roadmap. It is separate from the earlier technical SEO foundation phases recorded in the existing implementation roadmap. Do not confuse completion of product SEO metadata/dashboard work with completion of this AI assistant.
+
+## 6. Exact next actions
+
+1. Complete the review of the three continuity documents on branch `docs/ai-product-continuity-system`; verify links, source fidelity, phase boundaries and consistency with existing docs.
+2. Open a documentation-only PR against `main`; do not alter application code, SQL, migrations, production data or deployment.
+3. Run CI against the exact documentation branch/PR head and record its actual result.
+4. Review and merge only through the user's normal authorization/review process; do not self-merge.
+5. Once the documentation PR is safely integrated, continue the already active Phase 1A work by closing PR #118's outstanding non-production UI and migration-baseline review gates. Keep its production migration/deployment separately gated.
+6. Before any Phase 1A production rollout, produce a migration-history reconciliation and rollback/forward plan for explicit user review.
+
+## 7. Session handover template
+
+At the end of every substantial work session, update this file with:
+
+- Date/time and exact current branch/head.
+- Phase and work package.
+- What was inspected (paths, APIs, PRs, services).
+- What changed (paths, commit, PR).
+- Verification with exact CI/run IDs and conclusions.
+- Database/migration/deployment status, including explicit “not changed” statements.
+- Decisions and rationale.
+- Open risks, blockers and unverified items.
+- One exact next action, with no unrelated suggestions.
+
+When a session ends mid-task, record the last completed step and the next precise operation. Do not mark partially completed work as done.
+
+## 8. New-chat kickoff instruction
+
+Paste this into a new conversation if needed:
+
+> Continue the HaGeez AI SEO & AI-Search Assistant project. First read `docs/HAGEEZ_PROJECT_CONTROL.md`, `docs/AI_PRODUCT_MASTER_SPEC.md`, and `docs/AI_PRODUCT_IMPLEMENTATION_ROADMAP.md` from the GitHub repository `beteh2121-prog/hageez`. Then read `HAGEEZ_PROJECT_MASTER.md` and the relevant existing SEO/AI architecture documents. Verify the live main SHA, current phase branch/PR heads, exact-head CI, and any relevant Supabase/Cloudflare state. Continue from the exact next action recorded in the project-control file. Preserve the original uploaded product blueprint and whole-catalog scope. Do not restart, drift into unrelated work, duplicate existing systems, or make production changes without explicit authorization. Report evidence, not assumptions.
+
+## 9. Change log
+
+- 2026-12-29: Initial continuity handover created from the original user instructions, original AI product blueprint, existing GitHub documentation, live main/PR metadata and exact-head CI evidence. Documentation branch: `docs/ai-product-continuity-system`.
