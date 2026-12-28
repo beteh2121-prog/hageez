@@ -83,17 +83,35 @@ jobs:
           }
           trap cleanup EXIT
 
-          timeout 60s npx wrangler tail ethio-orthodox-store --format json >"$tail_log" 2>&1 &
+          timeout 90s npx wrangler tail ethio-orthodox-store --format json >"$tail_log" 2>&1 &
           tail_pid=$!
-          sleep 6
 
           origin='https://ethio-orthodox-store.beteh2121.workers.dev'
           url="$origin/blog/ghjjjlh-fhfj"
           product_url="$origin/USD/product/2017-2nd-quarter-construction-works-only-direct-cost"
 
+          # Confirm that Wrangler has subscribed to live events before sending
+          # the merchandise request. The first request can otherwise race tail startup.
+          tail_ready=0
+          for attempt in 1 2 3 4 5; do
+            curl --silent --show-error --output /dev/null --max-time 10 \
+              --header 'x-worker-health-check: hageez' "$origin/__worker-health" || true
+            sleep 2
+            if grep -q '__worker-health' "$tail_log"; then
+              tail_ready=1
+              break
+            fi
+          done
+          if [[ "$tail_ready" -eq 1 ]]; then
+            echo "Cloudflare Worker tail subscription confirmed by health request."
+          else
+            echo "::warning::Cloudflare Worker tail subscription could not be confirmed before merchandise request."
+          fi
+
           # Capture the known failing merchandise request while Wrangler tail is active.
           product_status="$(curl --silent --show-error --location --output /dev/null --write-out '%{http_code}' --connect-timeout 10 --max-time 25 "$product_url")" || product_status="000"
           echo "Merchandise product diagnostic request: HTTP $product_status"
+          sleep 2
 
           # Separate App Router route handlers from React Server Component rendering.
           api_status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --connect-timeout 10 --max-time 20 --header 'x-middleware-render-diagnostic: bypass' "$origin/api/render-health")" || api_status="000"
@@ -146,6 +164,9 @@ jobs:
           if [[ -s "$tail_log" ]]; then
             echo "Cloudflare Worker tail output:"
             cat "$tail_log"
+          fi
+          if ! grep -q '2017-2nd-quarter-construction-works-only-direct-cost' "$tail_log"; then
+            echo "::warning::Worker tail did not capture the merchandise request event; inspect tail startup and routing before interpreting component checkpoints."
           fi
           if [[ "$status" != "200" ]]; then
             echo "::error::The published article route did not return HTTP 200."
