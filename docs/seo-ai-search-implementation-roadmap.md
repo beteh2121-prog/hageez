@@ -357,3 +357,8 @@ Fresh CI run [#52347631113](https://github.com/beteh2121-prog/hageez/actions/run
 - This run supersedes earlier CI references in this document. Any earlier statement that corrected lifecycle assertions are awaiting CI is historical and no longer current; those assertions passed in this run.
 - The automated CI gate is green. Authenticated admin UI/runtime acceptance against a non-production schema, Supabase CLI baseline/reconciliation, and reviewed tracked migration preparation remain open. The live Supabase database has not been changed; no production migration, merge, or deployment has occurred.
 - PR #118 remains open and unmerged. Existing blog, merchandise, book, download, publishing, storefront, and checkout workflows remain outside the feature's change scope.
+
+
+## Follow-up code review — brief status consistency — 2026-12-28
+
+A focused review of the Phase 1A workspace found that saving a content brief updated the project status to `brief_ready` but ignored a possible database error from that second update, while still showing the new status locally. The brief-save path now reports that partial outcome accurately and only updates the displayed project status when the status write succeeds. This is a narrow additive fix in `SeoResearchWorkspace.tsx`; it does not change existing editors or publishing flows. Commit: `6b15de27466296890cbed642a00777269936cf48`. Fresh CI for this commit is still required; the in-progress run #52349886346 was started on the preceding documentation-only commit and does not validate this fix. Do not treat it as evidence for the new head.
