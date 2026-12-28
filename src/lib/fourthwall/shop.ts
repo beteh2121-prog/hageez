@@ -47,7 +47,7 @@ export async function resolveCheckoutOrigin(): Promise<CheckoutOriginResult> {
     try {
       const response = await fetch(
         `${STOREFRONT_API_BASE}/shop?storefront_token=${encodeURIComponent(token)}`,
-        { next: { revalidate: 3600, tags: ['fw-shop'] } }
+        { next: { revalidate: 3600, tags: ['fw-shop'] }, signal: AbortSignal.timeout(5_000) }
       );
       if (response.ok) {
         const origin = originFromShop((await response.json()) as FourthwallShopResponse);

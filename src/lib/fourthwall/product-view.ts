@@ -57,12 +57,20 @@ function toImages(
   images: { url: string; transformedUrl?: string }[] | undefined,
   alt: string
 ): ImageView[] {
-  return (images ?? []).map((image) => ({ url: image.transformedUrl || image.url, alt }));
+  if (!Array.isArray(images)) return [];
+  return images
+    .filter((image) => image && typeof image.url === 'string' && image.url.trim().length > 0)
+    .map((image) => ({ url: image.transformedUrl || image.url, alt }));
 }
 
 export function buildProductView(product: FourthwallStorefrontProduct): ProductView {
   const soldOut = product.state?.type === 'SOLD_OUT';
-  const rawVariants = product.variants ?? [];
+  const productName = typeof product.name === 'string' && product.name.trim() ? product.name : 'Product';
+  const rawVariants = Array.isArray(product.variants)
+    ? product.variants.filter((variant) =>
+        Boolean(variant && typeof variant.id === 'string' && typeof variant.unitPrice?.value === 'number' && Number.isFinite(variant.unitPrice.value))
+      )
+    : [];
 
   const colorValues = new Map<string, OptionValueView>();
   const sizeValues = new Map<string, OptionValueView>();
@@ -80,8 +88,11 @@ export function buildProductView(product: FourthwallStorefrontProduct): ProductV
   if (colorValues.size > 0) options.push({ key: 'color', name: 'Color', values: [...colorValues.values()] });
   if (sizeValues.size > 0) options.push({ key: 'size', name: 'Size', values: [...sizeValues.values()] });
 
-  const labelOf = (variant: (typeof rawVariants)[number]): string =>
-    variant.attributes?.description || variant.name;
+  const labelOf = (variant: (typeof rawVariants)[number]): string => {
+    const description = variant.attributes?.description;
+    if (typeof description === 'string' && description.trim()) return description;
+    return typeof variant.name === 'string' && variant.name.trim() ? variant.name : 'Standard';
+  };
 
   // Unexpected attribute shape: fall back to one plain "Option" group so the
   // product can still be bought.
@@ -99,7 +110,7 @@ export function buildProductView(product: FourthwallStorefrontProduct): ProductV
     options.push({ key: 'option', name: 'Option', values });
   }
 
-  const productImages = toImages(product.images, product.name);
+  const productImages = toImages(product.images, productName);
 
   const variants: VariantView[] = rawVariants.map((variant) => {
     const optionValues: Record<string, string> = {};
@@ -120,7 +131,7 @@ export function buildProductView(product: FourthwallStorefrontProduct): ProductV
         variant.compareAtPrice && variant.compareAtPrice.value > variant.unitPrice.value
           ? variant.compareAtPrice.value
           : null,
-      images: toImages(variant.images, product.name),
+      images: toImages(variant.images, productName),
       available,
       maxQuantity: Math.max(1, Math.min(CART_MAX_LINE_QUANTITY, inStock ?? CART_MAX_LINE_QUANTITY)),
       lowStock: inStock !== null && inStock > 0 && inStock <= LOW_STOCK_THRESHOLD ? inStock : null,
@@ -130,7 +141,7 @@ export function buildProductView(product: FourthwallStorefrontProduct): ProductV
   return {
     id: product.id,
     slug: product.slug,
-    name: product.name,
+    name: productName,
     currency: rawVariants[0]?.unitPrice.currency ?? product.price?.currency ?? 'USD',
     images: productImages,
     options,
@@ -141,7 +152,7 @@ export function buildProductView(product: FourthwallStorefrontProduct): ProductV
 
 /** schema.org Product with an AggregateOffer across all variants. */
 export function buildProductJsonLd(view: ProductView, url: string, description: string): Record<string, unknown> {
-  const prices = view.variants.map((variant) => variant.price);
+  const prices = view.variants.map((variant) => variant.price).filter((price) => Number.isFinite(price) && price >= 0);
   const anyAvailable = view.variants.some((variant) => variant.available);
   const schema: Record<string, unknown> = {
     '@context': 'https://schema.org',

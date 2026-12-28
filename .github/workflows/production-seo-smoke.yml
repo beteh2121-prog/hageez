@@ -58,9 +58,18 @@ jobs:
             local schema_type="$2"
             local label="$3"
             local body
-            body="$(curl --fail --silent --show-error --location --max-time 30 "$WORKER_URL$path")"
+            local safe_label
+            local status
+            safe_label="${label// /-}"
+            status="$(curl --silent --show-error --location --max-time 30 -o "/tmp/seo-${safe_label}.html" -w '%{http_code}' "$WORKER_URL$path")"
+            echo "$label route $path returned HTTP $status"
+            if [ "$status" != "200" ]; then
+              head -c 500 "/tmp/seo-${safe_label}.html" || true
+              exit 1
+            fi
+            body="$(cat "/tmp/seo-${safe_label}.html")"
 
-            printf '%s' "$body" | grep -Eiq '<link[^>]+rel="canonical"[^>]+href="https?://'
+            printf '%s' "$body" | grep -Eiq '<link[^>]*(rel="canonical"[^>]*href="https?://|href="https?://[^>]*rel="canonical")'
             printf '%s' "$body" | grep -Eiq '<meta[^>]+property="og:title"'
             printf '%s' "$body" | grep -Eiq '<meta[^>]+name="twitter:card"'
             printf '%s' "$body" | grep -Eiq 'type="application/ld\+json"'

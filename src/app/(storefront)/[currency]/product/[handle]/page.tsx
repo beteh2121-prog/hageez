@@ -46,13 +46,17 @@ function isHtml(value: string): boolean {
 
 /** Digital products sold on Fourthwall live in `downloads`; this finds them by Fourthwall product id. */
 const loadDigitalIds = cache(async (): Promise<Map<string, string>> => {
-  const { data } = await createStaticClient()
-    .from('downloads')
-    .select('slug, fourthwall_product_id')
-    .not('fourthwall_product_id', 'is', null);
   const map = new Map<string, string>();
-  for (const row of (data ?? []) as { slug: string; fourthwall_product_id: string | null }[]) {
-    if (row.fourthwall_product_id) map.set(row.fourthwall_product_id, row.slug);
+  try {
+    const { data } = await createStaticClient()
+      .from('downloads')
+      .select('slug, fourthwall_product_id')
+      .not('fourthwall_product_id', 'is', null);
+    for (const row of (data ?? []) as { slug: string; fourthwall_product_id: string | null }[]) {
+      if (row.fourthwall_product_id) map.set(row.fourthwall_product_id, row.slug);
+    }
+  } catch {
+    // Digital-product classification is optional; keep the merch fallback renderable.
   }
   return map;
 });
@@ -61,13 +65,22 @@ const loadDigitalIds = cache(async (): Promise<Map<string, string>> => {
 const loadProduct = cache(async (handle: string, currency: string) => {
   const supabase = createStaticClient();
 
+  const loadMerchBySlug = async (): Promise<Merch | null> => {
+    try {
+      const { data } = await supabase.from('merch').select('*').eq('slug', handle).eq('status', 'active').maybeSingle();
+      return (data as Merch | null) ?? null;
+    } catch {
+      return null;
+    }
+  };
+
   const [fwBySlug, merchBySlug] = await Promise.all([
     fetchFourthwallProductBySlug(handle, currency),
-    supabase.from('merch').select('*').eq('slug', handle).eq('status', 'active').maybeSingle(),
+    loadMerchBySlug(),
   ]);
 
   let fw: FourthwallStorefrontProduct | null = fwBySlug;
-  let merch = (merchBySlug.data as Merch | null) ?? null;
+  let merch = merchBySlug;
 
   // Rows synced before the slug fix may carry a title-derived slug. Find the
   // product by id instead; the page then redirects to the real handle.
@@ -76,8 +89,12 @@ const loadProduct = cache(async (handle: string, currency: string) => {
   }
 
   if (fw && !merch) {
-    const byId = await supabase.from('merch').select('*').eq('fourthwall_id', fw.id).eq('status', 'active').maybeSingle();
-    merch = (byId.data as Merch | null) ?? null;
+    try {
+      const byId = await supabase.from('merch').select('*').eq('fourthwall_id', fw.id).eq('status', 'active').maybeSingle();
+      merch = (byId.data as Merch | null) ?? null;
+    } catch {
+      merch = null;
+    }
   }
 
   return { fw, merch };
@@ -161,9 +178,23 @@ export default async function ProductPage({ params }: { params: PageParams }) {
 
   if (fw && fw.slug !== handle) permanentRedirect(productPath(fw.slug));
 
-  const view = fw ? buildProductView(fw) : null;
-  const title = fw?.name ?? merch?.title ?? 'Product';
-  const description = fw?.description || merch?.description || '';
+  let view: ReturnType<typeof buildProductView> | null = null;
+  if (fw) {
+    try {
+      view = buildProductView(fw);
+    } catch {
+      // If Fourthwall sends an incomplete variant payload, render the synced Supabase product instead.
+      view = null;
+    }
+  }
+  const title = typeof fw?.name === 'string' && fw.name.trim()
+    ? fw.name
+    : merch?.title ?? 'Product';
+  const description = typeof fw?.description === 'string' && fw.description.trim()
+    ? fw.description
+    : typeof merch?.description === 'string'
+      ? merch.description
+      : '';
   const canBuyHere = Boolean(view && view.variants.length > 0 && !view.soldOut);
 
   const checkoutOrigin = await getCheckoutOrigin();
@@ -171,15 +202,20 @@ export default async function ProductPage({ params }: { params: PageParams }) {
 
   // Same-tag products first (from your catalog), then the rest of the shop.
   let taggedRelated: Merch[] = [];
-  if (merch && merch.tags.length > 0) {
-    const { data } = await createStaticClient()
-      .from('merch')
-      .select('*')
-      .eq('status', 'active')
-      .overlaps('tags', merch.tags)
-      .neq('id', merch.id)
-      .limit(8);
-    taggedRelated = (data as Merch[] | null) ?? [];
+  const merchTags = Array.isArray(merch?.tags) ? merch.tags : [];
+  if (merch && merchTags.length > 0) {
+    try {
+      const { data } = await createStaticClient()
+        .from('merch')
+        .select('*')
+        .eq('status', 'active')
+        .overlaps('tags', merchTags)
+        .neq('id', merch.id)
+        .limit(8);
+      taggedRelated = (data as Merch[] | null) ?? [];
+    } catch {
+      taggedRelated = [];
+    }
   }
 
   // Fetch extra, then drop digital items so "Related products" shows merch only.
@@ -234,7 +270,9 @@ export default async function ProductPage({ params }: { params: PageParams }) {
             images={
               view && view.images.length > 0
                 ? view.images
-                : (merch?.images ?? []).map((image) => ({ url: image.url, alt: image.alt }))
+                : (Array.isArray(merch?.images) ? merch.images : [])
+                    .filter((image) => image && typeof image.url === 'string')
+                    .map((image) => ({ url: image.url, alt: image.alt }))
             }
             title={title}
           />

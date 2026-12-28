@@ -97,12 +97,12 @@ export async function fetchAllFourthwallProducts(
   while (hasNextPage) {
     const currencyParam = options.currency ? `&currency=${encodeURIComponent(options.currency)}` : '';
     const url = `${STOREFRONT_API_BASE}/collections/all/products?storefront_token=${token}&page=${page}&size=50${currencyParam}`;
-    const response = await fetch(
-      url,
-      options.revalidate
+    const response = await fetch(url, {
+      ...(options.revalidate
         ? { next: { revalidate: options.revalidate, tags: ['fw-products'] } }
-        : { cache: 'no-store' }
-    );
+        : { cache: 'no-store' as const }),
+      signal: AbortSignal.timeout(8_000),
+    });
 
     if (!response.ok) {
       throw new FourthwallApiError(
@@ -128,10 +128,14 @@ export async function fetchFourthwallProductBySlug(
   try {
     const response = await fetch(
       `${STOREFRONT_API_BASE}/products/${encodeURIComponent(slug)}?storefront_token=${token}&currency=${encodeURIComponent(currency)}`,
-      { next: { revalidate: 300, tags: [`product-${slug}`, 'fw-products'] } }
+      { next: { revalidate: 300, tags: [`product-${slug}`, 'fw-products'] }, signal: AbortSignal.timeout(5_000) }
     );
     if (!response.ok) return null;
-    return (await response.json()) as FourthwallStorefrontProduct;
+    const payload: unknown = await response.json();
+    if (!payload || typeof payload !== 'object') return null;
+    const candidate = payload as Partial<FourthwallStorefrontProduct>;
+    if (typeof candidate.id !== 'string' || typeof candidate.slug !== 'string') return null;
+    return candidate as FourthwallStorefrontProduct;
   } catch {
     return null;
   }
@@ -151,7 +155,7 @@ export async function findFourthwallProduct(params: {
   if (bySlug && bySlug.id === params.id) return bySlug;
 
   try {
-    const all = await fetchAllFourthwallProducts();
+    const all = await fetchAllFourthwallProducts({ revalidate: 300 });
     return all.find((product) => product.id === params.id) ?? null;
   } catch {
     return null;
@@ -160,11 +164,14 @@ export async function findFourthwallProduct(params: {
 
 /** Lowest variant price in cents; bundles (no variants) use their own price. */
 export function lowestPriceCents(product: FourthwallStorefrontProduct): number {
-  const variantPrices = (product.variants ?? []).map((variant) => variant.unitPrice.value);
+  const variantPrices = (Array.isArray(product.variants) ? product.variants : [])
+    .filter((variant) => Boolean(variant && typeof variant.unitPrice?.value === 'number' && Number.isFinite(variant.unitPrice.value)))
+    .map((variant) => variant.unitPrice.value);
   if (variantPrices.length > 0) {
     return Math.round(Math.min(...variantPrices) * 100);
   }
-  return Math.round((product.price?.value ?? 0) * 100);
+  const bundlePrice = product.price?.value;
+  return Math.round((typeof bundlePrice === 'number' && Number.isFinite(bundlePrice) ? bundlePrice : 0) * 100);
 }
 
 export function isSoldOut(product: FourthwallStorefrontProduct): boolean {
