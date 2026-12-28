@@ -76,6 +76,7 @@ const loadDigitalIds = cache(async (): Promise<Map<string, string>> => {
 /** One load per request, shared by generateMetadata and the page. */
 const loadProduct = cache(async (handle: string, currency: string) => {
   const supabase = await withProductStage('supabase-client-initialization', () => createStaticClient());
+  console.error('[product-route] load-product-supabase-ready');
 
   const loadMerchBySlug = async (): Promise<Merch | null> => {
     try {
@@ -90,6 +91,7 @@ const loadProduct = cache(async (handle: string, currency: string) => {
     fetchFourthwallProductBySlug(handle, currency),
     loadMerchBySlug(),
   ]));
+  console.error('[product-route] load-product-primary-data-ready', { hasFourthwallProduct: Boolean(fwBySlug), hasMerchRecord: Boolean(merchBySlug) });
 
   let fw: FourthwallStorefrontProduct | null = fwBySlug;
   let merch = merchBySlug;
@@ -99,17 +101,20 @@ const loadProduct = cache(async (handle: string, currency: string) => {
   if (!fw && merch) {
     const merchFourthwallId = merch.fourthwall_id;
     fw = await withProductStage('fallback-fourthwall-product-lookup', () => findFourthwallProduct({ id: merchFourthwallId, slug: handle }));
+    console.error('[product-route] load-product-fallback-ready', { found: Boolean(fw) });
   }
 
   if (fw && !merch) {
     try {
       const byId = await supabase.from('merch').select('*').eq('fourthwall_id', fw.id).eq('status', 'active').maybeSingle();
       merch = (byId.data as Merch | null) ?? null;
+      console.error('[product-route] load-product-by-id-ready', { found: Boolean(merch) });
     } catch {
       merch = null;
     }
   }
 
+  console.error('[product-route] load-product-complete', { hasFourthwallProduct: Boolean(fw), hasMerchRecord: Boolean(merch) });
   return { fw, merch };
 });
 
