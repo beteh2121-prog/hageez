@@ -18,6 +18,10 @@ The uploaded original blueprint is titled **Product Blueprint: AI-Powered SEO & 
 
 The HaGeez business instruction defines the wider marketplace and brand mission. The AI product is an integrated product within that ecosystem, not a replacement for it.
 
+## 1A. Video and product-reference material
+
+The original blueprint's reference section preserves the supplied [Surfer SEO YouTube channel](https://youtube.com/@surferseo). Use relevant official tutorials as workflow research when useful, but treat them as reference material rather than a specification or permission to copy proprietary UI/design. The supplied URL identifies the channel, not one exact video; do not claim an individual video is the user's original reference unless confirmed.
+
 ## 2. Product vision
 
 Build one professional, modular, whole-catalog content intelligence system that helps HaGeez editors plan, research, create, optimize, review, publish, distribute, and improve content for traditional search and AI answer systems.
