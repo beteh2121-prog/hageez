@@ -163,8 +163,14 @@ export default function SeoResearchWorkspace() {
     }
 
     let cancelled = false;
+    // Clear the previous project's details immediately so they cannot appear
+    // under the newly selected project while its records are loading.
+    setSources([]);
+    setBriefId(null);
+    setBrief(EMPTY_BRIEF);
+    setLoadingDetails(true);
+
     async function loadDetails() {
-      setLoadingDetails(true);
       const [sourceResult, briefResult] = await Promise.all([
         supabase
           .from('seo_research_sources')
