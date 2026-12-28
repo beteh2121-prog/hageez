@@ -167,3 +167,18 @@ References:
 - [Cloudflare deployment](https://github.com/beteh2121-prog/hageez/actions/runs/52307249714)
 - [Main CI #622](https://github.com/beteh2121-prog/hageez/actions/runs/52307249581)
 - [Production SEO smoke](https://github.com/beteh2121-prog/hageez/actions/runs/52307749783)
+
+
+## 13. Latest production confirmation — 2026-12-28
+
+After the merchandise route was corrected to request-time rendering (PR #112), a documentation-only follow-up merge triggered Cloudflare deployment #178. The deployment succeeded, and the dedicated authenticated provider diagnostics returned HTTP 200 for both Fourthwall and Supabase with outcome `found`. The subsequent production SEO smoke on the same latest-main commit passed:
+- Merchandise exact URL HTTP 200; canonical/social metadata and Product structured data verified.
+- Blog, KDP book, and digital download detail pages HTTP 200 with expected structured data.
+- robots.txt and sitemap.xml returned HTTP 200 and passed expected content checks.
+
+The Worker trace also recorded successful product-data completion, checkout origin availability, `canBuyHere=true`, and entry into the product purchase component with its image and variant. The initial deployment had one anomalous warm-up HTTP 500 among three requests, but all later full smoke executions passed. Keep monitoring for recurrence; do not describe the anomaly as impossible.
+
+References:
+- [Cloudflare deployment #178](https://github.com/beteh2121-prog/hageez/actions/runs/52308478278)
+- [Main CI](https://github.com/beteh2121-prog/hageez/actions/runs/52308478334)
+- [Latest production SEO smoke](https://github.com/beteh2121-prog/hageez/actions/runs/52308845806)
