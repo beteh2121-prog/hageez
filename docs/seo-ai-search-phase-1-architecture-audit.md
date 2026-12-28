@@ -110,3 +110,5 @@ The first implementation slice is in progress on [`feat/unified-seo-research-wor
 - Added isolated SQL role tests for anonymous, customer, editor, and admin access and included them in the existing Blog CMS RLS test entry point.
 - Added the authenticated admin workspace UI at `/admin/seo-research` for project creation/listing, manual source capture, and brief editing. Source URLs are stored only; no network fetch occurs.
 - The feature is not yet accepted: CI must validate the SQL and application build, and the SQL must be converted into a proper Supabase migration through the CLI workflow before any production schema change. No production migration or deployment has occurred.
+
+- Verification finding: the first CI run caught a malformed `normalized_url` CHECK expression in the new schema SQL. This was corrected on the implementation branch. Other jobs in that run (lint/TypeScript, unit tests, app build, and Worker build) passed; RLS must be rerun against the corrected head before merge.
