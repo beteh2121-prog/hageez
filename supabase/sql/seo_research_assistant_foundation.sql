@@ -49,8 +49,7 @@ create table public.seo_research_sources (
   ),
   normalized_url text not null check (
     char_length(normalized_url) between 9 and 2048
-    and normalized_url ~* '^https?://[^[:space:]]+
-  title text check (title is null or char_length(title) <= 500),
+    and normalized_url ~* '^https?://[^[:space:]]+ check (title is null or char_length(title) <= 500),
   publisher text check (publisher is null or char_length(publisher) <= 250),
   published_at date,
   captured_at timestamptz not null default now(),
