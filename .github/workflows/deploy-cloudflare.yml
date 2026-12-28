@@ -64,11 +64,27 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
 
+      - name: Sync diagnostic authorization secret to Cloudflare Worker
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${CRON_SECRET}" ]]; then
+            echo "::error::CRON_SECRET is unavailable; refusing to run authenticated merchandise diagnostics."
+            exit 1
+          fi
+          printf '%s' "${CRON_SECRET}" | npx wrangler secret put MERCH_DIAGNOSTIC_SECRET --name ethio-orthodox-store
+          echo "Dedicated Cloudflare Worker diagnostic secret synchronized without printing its value."
+
       - name: Diagnose published article render and verify production
         shell: bash
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           set -euo pipefail
           tail_log="$(mktemp)"

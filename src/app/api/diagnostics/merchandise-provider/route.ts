@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 const INCIDENT_SLUG = '2017-2nd-quarter-construction-works-only-direct-cost';
 
 export async function GET(request: Request): Promise<NextResponse> {
-  const secret = process.env.CRON_SECRET;
+  const secret = process.env.MERCH_DIAGNOSTIC_SECRET;
   if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) {
     return new NextResponse(null, { status: 404 });
   }
