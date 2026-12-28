@@ -793,8 +793,8 @@ Links:
 - First CI attempt for PR #118: lint/TypeScript, unit tests, build verification, and the isolated Cloudflare Worker build passed. The Blog CMS RLS job found a malformed source-URL validation constraint in the new SQL foundation. The malformed expression was corrected in commit `714e0ba8710a9a640a65f55b5883c619dae4fb58`; a fresh CI result for that corrected head is still pending. PR #118 remains open and must not be merged until the RLS suite passes.
 
 
-## 39. PR #118 — second CI finding and correction — 2026-12-28
+## 39. PR #118 — second CI finding, correction, and successful rerun — 2026-12-28
 
 - CI run [#52337545944](https://github.com/beteh2121-prog/hageez/actions/runs/52337545944) passed lint/TypeScript, unit tests, application build, and Cloudflare Worker build. The Blog CMS RLS test failed while parsing `supabase/sql/seo_research_assistant_foundation.sql`.
 - PostgreSQL reported a syntax error at `unverified`. Inspection found that the `normalized_url` CHECK expression was truncated and stale SQL fragments remained after the transaction terminator. The SQL file has been repaired and deduplicated; branch verification confirms one source-table definition, one transaction terminator, and a complete URL regex constraint.
-- A fresh CI run is required to verify the repair. PR #118 remains open and unmerged. No production Supabase migration or deployment has occurred. See the [Phase 1 architecture audit](docs/seo-ai-search-phase-1-architecture-audit.md) for the detailed finding.
+- Fresh CI run [#52338879926](https://github.com/beteh2121-prog/hageez/actions/runs/52338879926) passed all five jobs: lint/TypeScript, unit tests, integrated PostgreSQL RLS tests, application build, and Cloudflare Worker build. PR #118 remains open and unmerged pending review and UI/runtime acceptance. No production Supabase migration or deployment has occurred. See the [Phase 1 architecture audit](docs/seo-ai-search-phase-1-architecture-audit.md) and [implementation roadmap](docs/seo-ai-search-implementation-roadmap.md) for the detailed verification and remaining gates.
