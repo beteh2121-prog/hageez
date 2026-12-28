@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Plus, Search, Link2, Save, FileText, Layers3, Pencil, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import Breadcrumb from '@/components/admin/Breadcrumb';
@@ -94,6 +94,8 @@ export default function SeoResearchWorkspace() {
   const [pageError, setPageError] = useState('');
   const [search, setSearch] = useState('');
   const [selectedProjectId, setSelectedProjectId] = useState('');
+  const selectedProjectIdRef = useRef(selectedProjectId);
+  useEffect(() => { selectedProjectIdRef.current = selectedProjectId; }, [selectedProjectId]);
 
   const [title, setTitle] = useState('');
   const [topic, setTopic] = useState('');
@@ -279,7 +281,7 @@ export default function SeoResearchWorkspace() {
       toast.error(error.message || 'Could not update project.');
     } else {
       setProjects((current) => current.map((item) => item.id === selectedProject.id ? data as ResearchProject : item));
-      setEditingProject(false);
+      if (selectedProjectIdRef.current === selectedProject.id) setEditingProject(false);
       toast.success('Research project updated.');
     }
     setSavingProjectEdit(false);
@@ -297,7 +299,7 @@ export default function SeoResearchWorkspace() {
     }
     setProjects((current) => current.filter((item) => item.id !== id));
     setSelectedProjectId((current) => current === id ? '' : current);
-    setEditingProject(false);
+    if (selectedProjectIdRef.current === id) setEditingProject(false);
     toast.success('Research project and its associated research records deleted.');
   }
 
@@ -339,8 +341,10 @@ export default function SeoResearchWorkspace() {
     if (error) {
       toast.error(error.message || 'Could not update source.');
     } else {
-      setSources((current) => current.map((item) => item.id === sourceId ? data as ResearchSource : item));
-      setEditingSourceId(null);
+      if (selectedProjectIdRef.current === data.project_id) {
+        setSources((current) => current.map((item) => item.id === sourceId ? data as ResearchSource : item));
+        setEditingSourceId(null);
+      }
       toast.success('Source reference updated.');
     }
     setSavingSourceEdit(false);
@@ -355,8 +359,10 @@ ${source.title || source.url}`)) return;
       toast.error(error.message || 'Could not delete source.');
       return;
     }
-    setSources((current) => current.filter((item) => item.id !== source.id));
-    if (editingSourceId === source.id) setEditingSourceId(null);
+    if (selectedProjectIdRef.current === source.project_id) {
+      setSources((current) => current.filter((item) => item.id !== source.id));
+      if (editingSourceId === source.id) setEditingSourceId(null);
+    }
     toast.success('Source reference deleted.');
   }
 
@@ -378,11 +384,12 @@ ${source.title || source.url}`)) return;
     const safeUrl = parsed.toString();
     const normalizedUrl = parsed.protocol + '//' + parsed.host.toLowerCase() + parsed.pathname + parsed.search;
 
+    const projectId = selectedProject.id;
     setSavingSource(true);
     const { data, error } = await supabase
       .from('seo_research_sources')
       .insert({
-        project_id: selectedProject.id,
+        project_id: projectId,
         url: safeUrl,
         normalized_url: normalizedUrl,
         title: sourceTitle.trim() || null,
@@ -395,11 +402,13 @@ ${source.title || source.url}`)) return;
     if (error) {
       toast.error(error.code === '23505' ? 'This source is already saved in the project.' : error.message);
     } else if (data) {
-      setSources((current) => [data as ResearchSource, ...current]);
-      setSourceUrl('');
-      setSourceTitle('');
-      setSourcePublisher('');
-      setSourceEvidence('');
+      if (selectedProjectIdRef.current === projectId) {
+        setSources((current) => [data as ResearchSource, ...current]);
+        setSourceUrl('');
+        setSourceTitle('');
+        setSourcePublisher('');
+        setSourceEvidence('');
+      }
       toast.success('Source reference saved. HaGeez did not fetch the URL.');
     }
     setSavingSource(false);
@@ -414,11 +423,12 @@ ${source.title || source.url}`)) return;
       .filter(Boolean)
       .map((heading) => ({ heading, level: 2 }));
 
+    const projectId = selectedProject.id;
     setSavingBrief(true);
     const { data, error } = await supabase
       .from('seo_content_briefs')
       .upsert({
-        project_id: selectedProject.id,
+        project_id: projectId,
         search_intent: brief.searchIntent.trim() || null,
         intent_confidence: brief.confidence,
         recommended_format: brief.format.trim() || null,
@@ -433,17 +443,17 @@ ${source.title || source.url}`)) return;
     if (error) {
       toast.error(error.message || 'Could not save the brief.');
     } else if (data) {
-      setBriefId(data.id as string);
+      if (selectedProjectIdRef.current === projectId) setBriefId(data.id as string);
       toast.success('Content brief saved.');
       const { error: statusError } = await supabase
         .from('seo_research_projects')
         .update({ status: 'brief_ready', updated_at: new Date().toISOString() })
-        .eq('id', selectedProject.id);
+        .eq('id', projectId);
       if (statusError) {
         toast.error('Brief saved, but the project status could not be updated.');
       } else {
         setProjects((current) => current.map((project) =>
-          project.id === selectedProject.id ? { ...project, status: 'brief_ready' } : project
+          project.id === projectId ? { ...project, status: 'brief_ready' } : project
         ));
       }
     }
