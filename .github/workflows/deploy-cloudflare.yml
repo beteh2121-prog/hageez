@@ -76,8 +76,8 @@ jobs:
             echo "::error::CRON_SECRET is unavailable; refusing to run authenticated merchandise diagnostics."
             exit 1
           fi
-          printf '%s' "${CRON_SECRET}" | npx wrangler secret put CRON_SECRET --name ethio-orthodox-store
-          echo "Cloudflare Worker CRON_SECRET synchronized without printing its value."
+          printf '%s' "${CRON_SECRET}" | npx wrangler secret put MERCH_DIAGNOSTIC_SECRET --name ethio-orthodox-store
+          echo "Dedicated Cloudflare Worker diagnostic secret synchronized without printing its value."
 
       - name: Diagnose published article render and verify production
         shell: bash
