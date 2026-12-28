@@ -3,6 +3,7 @@
 **Status:** Planning/control document. Phase status must be updated only from verified repository, test, PR, database and deployment evidence.  
 **Last reconciled:** 2026-12-29  
 **Master specification:** [AI_PRODUCT_MASTER_SPEC.md](AI_PRODUCT_MASTER_SPEC.md)  
+**Detailed phase execution specification:** [AI_PRODUCT_PHASE_EXECUTION_SPEC.md](AI_PRODUCT_PHASE_EXECUTION_SPEC.md)  
 **Existing historical roadmap:** [SEO & AI-Search Implementation Roadmap](seo-ai-search-implementation-roadmap.md)
 
 ## 1. Delivery strategy
