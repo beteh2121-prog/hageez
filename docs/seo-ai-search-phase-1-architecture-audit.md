@@ -269,3 +269,11 @@ A focused review of the Phase 1A workspace found that saving a content brief upd
 - Fixed in commit [`fda111d`](https://github.com/beteh2121-prog/hageez/commit/fda111dae144e4063c444975354190edea567515): clear the detail state immediately when a project selection changes, before loading the selected project's sources and brief. The existing cancellation guard remains in place to prevent stale asynchronous responses from replacing the current selection.
 - This is an isolated UI-state correction. It does not change the database schema, existing blog/product/book/download editors, storefront, checkout, publishing, or production data.
 - Fresh CI against the updated branch head is required. Authenticated UI acceptance against the connected non-production Supabase project and reviewed CLI baseline/migration preparation remain outstanding. PR #118 remains open and unmerged; no migration or deployment occurred.
+
+## Follow-up asynchronous workspace isolation fix — 2026-12-28
+
+- Review identified a stale-response risk when source or brief operations complete after a user switches to another research project.
+- Commit [`d9bf980`](https://github.com/beteh2121-prog/hageez/commit/d9bf98043b4b5d48d88daff467178fc52351d5e3) captures the request's project ID and prevents source/brief/project action completions from mutating the visible state of a different selected project. Existing cancellation protection for detail loading remains in place.
+- Scope is limited to the new SEO research workspace. No schema, SQL, commerce, catalog, existing editor, or publishing flow changed.
+- CI run [#52374788508](https://github.com/beteh2121-prog/hageez/actions/runs/52374788508) is still in progress and predates this commit. The new correction requires its own fresh CI verification.
+- Authenticated UI acceptance on the non-production Supabase project and reviewed CLI baseline/migration preparation remain outstanding. PR #118 remains open and unmerged; production remains untouched.
