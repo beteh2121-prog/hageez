@@ -1,0 +1,52 @@
+# Production security hardening — review plan
+
+Status: **proposal only; not applied to any database**.
+
+## Confirmed production findings
+
+1. `public.profiles` grants table-wide UPDATE to `anon` and `authenticated`. The self-update policy checks only that the row belongs to `auth.uid()`; the `role` column is therefore writable through the database API despite the normal profile form allowing only `full_name` and `avatar_url`.
+2. `public.affiliate_stats` is a view using owner privileges. Its source tables include user-scoped click RLS and public-published-book RLS. Without an explicit admin filter, the view can expose aggregates outside the admin dashboard.
+3. `public.featured_content` is also an owner-rights view over catalog tables with public-read RLS. It should evaluate source policies as the invoking role.
+
+## Proposed SQL
+
+See [production_security_hardening_proposal.sql](../supabase/sql/production_security_hardening_proposal.sql).
+
+This file is deliberately under `supabase/sql`, not `supabase/migrations`. The repository currently has no Supabase CLI project configuration or migration history directory, while production already records five migrations. Do not run this proposal until that baseline is reconciled and the proposal has been converted into a reviewed migration.
+
+## Required isolated regression tests before production use
+
+### Profiles
+
+- anon cannot UPDATE any profile column.
+- authenticated customer can update their own `full_name` and `avatar_url`.
+- customer cannot update their own `role` or `email`.
+- customer cannot update another user's profile.
+- editor cannot change their own role.
+- authenticated admin cannot change roles through the ordinary client role.
+- trusted `service_role` role administration remains possible.
+- Existing `useUpdateProfile()` behavior (`update(...).eq('id', user.id).select().single()`) still succeeds for the two allowed fields.
+
+### affiliate_stats
+
+- anon has no SELECT privilege.
+- authenticated customer sees zero rows.
+- authenticated editor sees zero rows.
+- authenticated admin sees the expected aggregates with the exact existing output columns.
+- service_role retains access.
+- RLS on `affiliate_clicks` and `kdp_books` is still enforced for invoker roles.
+
+### featured_content
+
+- anon and authenticated users see only rows permitted by the source-table public-read policies.
+- unpublished books, inactive merchandise, and non-public downloads do not leak.
+- admin/editor behavior remains compatible with existing catalog policies.
+- service_role behavior remains compatible.
+
+## Rollout safeguards
+
+- Do not apply to production as an ad-hoc SQL editor query.
+- Do not use `supabase db pull --remote` until the five recorded migration entries and their source files are reconciled.
+- Run all tests against disposable PostgreSQL and a non-production Supabase project/schema first.
+- Verify the exact deployed schema, grants, policies, view definitions, and app behavior immediately before any separately authorized production rollout.
+- Keep PR #118 independent; this security work is a separate review track.
