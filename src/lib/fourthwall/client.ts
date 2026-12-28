@@ -124,19 +124,35 @@ export async function fetchFourthwallProductBySlug(
   currency: string = 'USD'
 ): Promise<FourthwallStorefrontProduct | null> {
   const token = process.env.FOURTHWALL_STOREFRONT_TOKEN;
-  if (!token || !slug) return null;
+  if (!token || !slug) {
+    console.error('[fourthwall] product-by-slug lookup skipped', { hasToken: Boolean(token), hasSlug: Boolean(slug) });
+    return null;
+  }
   try {
     const response = await fetch(
       `${STOREFRONT_API_BASE}/products/${encodeURIComponent(slug)}?storefront_token=${token}&currency=${encodeURIComponent(currency)}`,
       { next: { revalidate: 300, tags: [`product-${slug}`, 'fw-products'] }, signal: AbortSignal.timeout(5_000) }
     );
-    if (!response.ok) return null;
+    if (!response.ok) {
+      console.error('[fourthwall] product-by-slug lookup returned non-success', { status: response.status });
+      return null;
+    }
     const payload: unknown = await response.json();
-    if (!payload || typeof payload !== 'object') return null;
+    if (!payload || typeof payload !== 'object') {
+      console.error('[fourthwall] product-by-slug lookup returned invalid payload');
+      return null;
+    }
     const candidate = payload as Partial<FourthwallStorefrontProduct>;
-    if (typeof candidate.id !== 'string' || typeof candidate.slug !== 'string') return null;
+    if (typeof candidate.id !== 'string' || typeof candidate.slug !== 'string') {
+      console.error('[fourthwall] product-by-slug lookup returned incomplete product');
+      return null;
+    }
+    console.error('[fourthwall] product-by-slug lookup complete', { found: true });
     return candidate as FourthwallStorefrontProduct;
-  } catch {
+  } catch (error) {
+    console.error('[fourthwall] product-by-slug lookup threw', {
+      name: error instanceof Error ? error.name : 'UnknownError',
+    });
     return null;
   }
 }
