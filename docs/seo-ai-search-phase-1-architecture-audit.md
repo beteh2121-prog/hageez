@@ -244,3 +244,12 @@ A focused review of the Phase 1A workspace found that saving a content brief upd
 - Repository inspection still finds legacy SQL under `supabase/sql/` and isolated tests under `supabase/tests/`, but no Supabase CLI config (`config.toml` or `config.jsonc`) and no `supabase/migrations/` directory. The five remote migration records must not be mistaken for a complete schema baseline; the existing live schema needs full reconciliation.
 - Cost policy: do not create a paid Supabase branch, paid compute, or other cost-incurring resource. If authenticated acceptance or migration rehearsal requires another database, wait for the owner to provide a separate project and connection details; assess free-tier limits before using it. Do not use production as staging.
 - No production SQL/DDL, data writes, migration, branch/project creation, merge, or deployment occurred. Keep PR #118 open until a non-production schema is available, authenticated UI acceptance is complete, the CLI baseline is reconciled and a tracked migration is reviewed, and the PR receives full review.
+
+
+## PR #118 latest automated verification — 2026-12-28
+
+- The focused no-selection loading-state correction is in commit [87e7b3b](https://github.com/beteh2121-prog/hageez/commit/87e7b3b165c7e401fd1b3fe8344f11a004249728). When no research project is selected, detail loading is explicitly reset to false.
+- Exact-head CI run [#52362444602](https://github.com/beteh2121-prog/hageez/actions/runs/52362444602) passed all five jobs: PostgreSQL Blog CMS/SEO RLS tests, isolated B2 diagnostic Worker build, lint/TypeScript, unit tests, and application/Cloudflare build verification.
+- This confirms automated checks only. Authenticated browser/UI acceptance on a non-production Supabase schema remains outstanding.
+- PR #118 remains open and unmerged. No production database write/DDL, migration, merge, or deployment occurred. A free non-production database, CLI baseline/reconciliation, and reviewed migration preparation remain required before release consideration.
+- The feature continues to use one research workspace across blog articles, merchandise, KDP books, eBooks, digital downloads, and collections/categories; existing editors and commerce/publishing workflows are not replaced.

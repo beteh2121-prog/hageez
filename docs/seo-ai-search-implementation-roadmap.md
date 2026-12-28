@@ -425,3 +425,11 @@ A focused review of the Phase 1A workspace found that saving a content brief upd
 - Repository inspection still finds legacy SQL under `supabase/sql/` and isolated tests under `supabase/tests/`, but no Supabase CLI config (`config.toml` or `config.jsonc`) and no `supabase/migrations/` directory. The five remote migration records must not be mistaken for a complete schema baseline; the existing live schema needs full reconciliation.
 - Cost policy: do not create a paid Supabase branch, paid compute, or other cost-incurring resource. If authenticated acceptance or migration rehearsal requires another database, wait for the owner to provide a separate project and connection details; assess free-tier limits before using it. Do not use production as staging.
 - No production SQL/DDL, data writes, migration, branch/project creation, merge, or deployment occurred. Keep PR #118 open until a non-production schema is available, authenticated UI acceptance is complete, the CLI baseline is reconciled and a tracked migration is reviewed, and the PR receives full review.
+
+
+## Latest exact-head verification — 2026-12-28
+
+- Commit [87e7b3b](https://github.com/beteh2121-prog/hageez/commit/87e7b3b165c7e401fd1b3fe8344f11a004249728) contains the narrow fix that clears stale detail-loading state when the selected research project becomes empty.
+- CI run [#52362444602](https://github.com/beteh2121-prog/hageez/actions/runs/52362444602) passed all five jobs against that exact SHA: RLS tests, isolated B2 diagnostic Worker build, lint/TypeScript, unit tests, and application/Cloudflare build verification.
+- Automated CI is green; authenticated admin UI acceptance remains blocked pending a separately created non-production Supabase Free project. No paid branch/compute resource is authorized.
+- PR #118 remains open and unmerged. No production SQL/DDL, migration, merge, or deployment occurred. Next gates: non-production authenticated UI acceptance; Supabase CLI setup and full remote baseline/history reconciliation; review and preparation of a tracked migration; final PR review and separately authorized release.

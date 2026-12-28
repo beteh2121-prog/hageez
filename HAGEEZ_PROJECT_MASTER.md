@@ -922,3 +922,13 @@ A focused review of the Phase 1A workspace found that saving a content brief upd
 - Repository inspection still finds legacy SQL under `supabase/sql/` and isolated tests under `supabase/tests/`, but no Supabase CLI config (`config.toml` or `config.jsonc`) and no `supabase/migrations/` directory. The five remote migration records must not be mistaken for a complete schema baseline; the existing live schema needs full reconciliation.
 - Cost policy: do not create a paid Supabase branch, paid compute, or other cost-incurring resource. If authenticated acceptance or migration rehearsal requires another database, wait for the owner to provide a separate project and connection details; assess free-tier limits before using it. Do not use production as staging.
 - No production SQL/DDL, data writes, migration, branch/project creation, merge, or deployment occurred. Keep PR #118 open until a non-production schema is available, authenticated UI acceptance is complete, the CLI baseline is reconciled and a tracked migration is reviewed, and the PR receives full review.
+
+
+## PR #118 status update — 2026-12-28
+
+- Latest code commit: [87e7b3b](https://github.com/beteh2121-prog/hageez/commit/87e7b3b165c7e401fd1b3fe8344f11a004249728), which resets the detail-loading state when no research project is selected. This is a narrow workspace UI correction.
+- GitHub Actions run [#52362444602](https://github.com/beteh2121-prog/hageez/actions/runs/52362444602) completed successfully against that exact commit. All five jobs passed: Blog CMS RLS tests, isolated B2 diagnostic Worker build, lint/TypeScript, unit tests, and application/Cloudflare build verification.
+- PR [#118](https://github.com/beteh2121-prog/hageez/pull/118) remains open and unmerged. CI success is not authenticated UI acceptance or release approval.
+- Authenticated admin UI acceptance still requires a separate non-production Supabase project. The owner has rejected cost-incurring resources and will create a separate Free project if needed. Do not create paid branches/compute or use production as staging.
+- The production Supabase project remains unchanged: no SQL writes, DDL, migration, merge, or deployment was performed. Supabase CLI configuration, full remote schema/migration-history reconciliation, and reviewed tracked migration preparation remain open gates.
+- Existing blog/editorial, merchandise, books, downloads, catalog, storefront, checkout, and publishing flows remain outside this Phase 1A change scope.
