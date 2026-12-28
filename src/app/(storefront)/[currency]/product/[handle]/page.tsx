@@ -119,10 +119,18 @@ const loadProduct = cache(async (handle: string, currency: string) => {
   };
 
   console.error('[product-route] primary-product-data-load-start', { handle, currency });
-  const [fwBySlug, merchBySlug] = await withProductStage('primary-product-data-load', () => Promise.all([
-    withProductStage('fourthwall-product-by-slug', () => fetchFourthwallProductBySlug(handle, currency)),
-    loadMerchBySlug(),
-  ]));
+  // Keep the two upstream reads sequential on the Cloudflare Worker. Both
+  // providers succeed when probed independently, but the production route
+  // fails while both requests are in flight together. Serializing these
+  // optional reads avoids overlapping outbound fetches in the RSC render.
+  const fwBySlug = await withProductStage(
+    'fourthwall-product-by-slug',
+    () => fetchFourthwallProductBySlug(handle, currency),
+  );
+  const merchBySlug = await withProductStage(
+    'supabase-merch-lookup',
+    () => loadMerchBySlug(),
+  );
   console.error('[product-route] load-product-primary-data-ready', { hasFourthwallProduct: Boolean(fwBySlug), hasMerchRecord: Boolean(merchBySlug) });
 
   let fw: FourthwallStorefrontProduct | null = fwBySlug;
