@@ -49,7 +49,13 @@ async function withProductStage<T>(stage: string, operation: () => Promise<T> | 
     return await operation();
   } catch (error) {
     const detail = error instanceof Error
-      ? { name: error.name, message: error.message }
+      ? {
+          name: error.name,
+          message: error.message,
+          digest: typeof (error as Error & { digest?: unknown }).digest === 'string'
+            ? (error as Error & { digest: string }).digest
+            : undefined,
+        }
       : { name: 'UnknownError', message: String(error) };
     console.error('[product-route] stage failed', { stage, ...detail });
     throw error;
@@ -91,19 +97,22 @@ const loadProduct = cache(async (handle: string, currency: string) => {
       console.error('[product-route] supabase-merch-lookup-skipped', { reason: 'client-unavailable' });
       return null;
     }
+    const lookupStartedAt = Date.now();
     console.error('[product-route] supabase-merch-lookup-start', { handle });
     try {
       const { data, error } = await supabase.from('merch').select('*').eq('slug', handle).eq('status', 'active').maybeSingle();
+      const elapsedMs = Date.now() - lookupStartedAt;
       if (error) {
-        console.error('[product-route] supabase-merch-lookup-error', { code: error.code, message: error.message });
+        console.error('[product-route] supabase-merch-lookup-error', { code: error.code, message: error.message, elapsedMs });
         return null;
       }
       const merch = (data as Merch | null) ?? null;
-      console.error('[product-route] supabase-merch-lookup-complete', { found: Boolean(merch) });
+      console.error('[product-route] supabase-merch-lookup-complete', { found: Boolean(merch), elapsedMs });
       return merch;
     } catch (error) {
       console.error('[product-route] supabase-merch-lookup-threw', {
         name: error instanceof Error ? error.name : 'UnknownError',
+        elapsedMs: Date.now() - lookupStartedAt,
       });
       return null;
     }
