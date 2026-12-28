@@ -813,3 +813,10 @@ Links:
 - Corrected the test file in commit [`b922e7e`](https://github.com/beteh2121-prog/hageez/commit/b922e7e94a957520d09f46b1639d80c901dc3d8a). It now explicitly exercises editor source update, source deletion, project deletion, and cascading deletion of the project's source and content brief.
 - CI run #52342049953 passed its then-current RLS suite, but it ran before this correction and does **not** validate the new assertions. A fresh CI run against the corrected head is required.
 - PR #118 remains open. No production migration or deployment has occurred.
+
+
+## 42. Corrected lifecycle-test CI verification — 2026-12-28
+
+- Fresh CI run [#52343080375](https://github.com/beteh2121-prog/hageez/actions/runs/52343080375), against the corrected lifecycle assertions, completed successfully across all five jobs: PostgreSQL RLS/lifecycle tests, isolated B2 diagnostic Worker build, lint and TypeScript, unit tests, and application plus Cloudflare Worker build.
+- The application build (`npm run build`) and Cloudflare Worker build both passed. The corrected RLS suite passed, including editor source update/delete and project-deletion cascade assertions.
+- This validates the current automated CI scope only. Authenticated admin UI/runtime acceptance and proper Supabase CLI baseline/migration preparation remain outstanding. No production migration, merge, or deployment has occurred. PR #118 remains open.
