@@ -97,7 +97,7 @@ const loadProduct = cache(async (handle: string, currency: string) => {
   // Rows synced before the slug fix may carry a title-derived slug. Find the
   // product by id instead; the page then redirects to the real handle.
   if (!fw && merch) {
-    fw = await findFourthwallProduct({ id: merch.fourthwall_id, slug: handle });
+    fw = await withProductStage('fallback-fourthwall-product-lookup', () => findFourthwallProduct({ id: merch.fourthwall_id, slug: handle }));
   }
 
   if (fw && !merch) {
@@ -114,7 +114,9 @@ const loadProduct = cache(async (handle: string, currency: string) => {
 
 export async function generateMetadata({ params }: { params: PageParams }): Promise<Metadata> {
   return withProductStage('metadata-generation', async () => {
+  console.error('[product-route] metadata-start', { currency: params.currency, handle: params.handle });
   const { fw, merch } = await loadProduct(params.handle, normalizeStoreCurrency(params.currency));
+  console.error('[product-route] metadata-data-loaded', { hasFourthwallProduct: Boolean(fw), hasMerchRecord: Boolean(merch) });
   if (!fw && !merch) return { title: 'Product not found', robots: { index: false, follow: false } };
 
   const handle = fw?.slug ?? params.handle;
@@ -183,10 +185,12 @@ export default async function ProductPage({ params }: { params: PageParams }) {
 
   console.error('[product-route] request-start', { currency: upper, handle });
   const { fw, merch } = await loadProduct(handle, upper);
+  console.error('[product-route] page-data-loaded', { hasFourthwallProduct: Boolean(fw), hasMerchRecord: Boolean(merch) });
   if (!fw && !merch) notFound();
 
   // Ebooks / downloads sold on Fourthwall belong on their Downloads page, not under Merch.
   const digitalIds = await withProductStage('digital-product-classification', () => loadDigitalIds());
+  console.error('[product-route] digital-ids-loaded', { count: digitalIds.size });
   const digitalId = fw?.id ?? merch?.fourthwall_id;
   const digitalSlug = digitalId ? digitalIds.get(digitalId) : undefined;
   if (digitalSlug) permanentRedirect(`/downloads/${digitalSlug}`);
@@ -213,6 +217,7 @@ export default async function ProductPage({ params }: { params: PageParams }) {
   const canBuyHere = Boolean(view && view.variants.length > 0 && !view.soldOut);
 
   const checkoutOrigin = await withProductStage('checkout-origin-load', () => getCheckoutOrigin());
+  console.error('[product-route] checkout-origin-loaded', { hasOrigin: Boolean(checkoutOrigin) });
   const fallbackUrl = buildFourthwallProductUrl(checkoutOrigin, fw?.slug ?? handle);
 
   // Same-tag products first (from your catalog), then the rest of the shop.
@@ -241,6 +246,7 @@ export default async function ProductPage({ params }: { params: PageParams }) {
     limit: 16,
   }));
   const relatedProducts = relatedAll.filter((product) => !digitalIds.has(product.id)).slice(0, 4);
+  console.error('[product-route] related-products-loaded', { fetchedCount: relatedAll.length, displayedCount: relatedProducts.length });
 
   const merchPriceLabel = merch
     ? await withProductStage('merch-price-formatting', () => formatPrice(merch.price_cents, merch.currency))
