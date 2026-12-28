@@ -117,7 +117,7 @@ export default function SeoResearchWorkspace() {
   const [sourcePublisher, setSourcePublisher] = useState('');
   const [sourceEvidence, setSourceEvidence] = useState('');
   const [editingSourceId, setEditingSourceId] = useState<string | null>(null);
-  const [sourceEdit, setSourceEdit] = useState({ title: '', publisher: '', evidence: '' });
+  const [sourceEdit, setSourceEdit] = useState({ url: '', title: '', publisher: '', evidence: '' });
   const [savingSourceEdit, setSavingSourceEdit] = useState(false);
 
   const loadProjects = useCallback(async () => {
@@ -296,15 +296,31 @@ export default function SeoResearchWorkspace() {
 
   function beginSourceEdit(source: ResearchSource) {
     setEditingSourceId(source.id);
-    setSourceEdit({ title: source.title ?? '', publisher: source.publisher ?? '', evidence: source.evidence_excerpt ?? '' });
+    setSourceEdit({ url: source.url, title: source.title ?? '', publisher: source.publisher ?? '', evidence: source.evidence_excerpt ?? '' });
   }
 
   async function saveSourceEdit(event: FormEvent<HTMLFormElement>, sourceId: string) {
     event.preventDefault();
+    let parsed: URL;
+    try {
+      parsed = new URL(sourceEdit.url.trim());
+    } catch {
+      toast.error('Enter a valid source URL.');
+      return;
+    }
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      toast.error('Source URLs must use HTTP or HTTPS.');
+      return;
+    }
+    parsed.hash = '';
+    const safeUrl = parsed.toString();
+    const normalizedUrl = parsed.protocol + '//' + parsed.host.toLowerCase() + parsed.pathname + parsed.search;
     setSavingSourceEdit(true);
     const { data, error } = await supabase
       .from('seo_research_sources')
       .update({
+        url: safeUrl,
+        normalized_url: normalizedUrl,
         title: sourceEdit.title.trim() || null,
         publisher: sourceEdit.publisher.trim() || null,
         evidence_excerpt: sourceEdit.evidence.trim() || null,
@@ -588,7 +604,7 @@ ${source.title || source.url}`)) return;
                       <li key={source.id} className="min-w-0">
                         {editingSourceId === source.id ? (
                           <form onSubmit={(event) => void saveSourceEdit(event, source.id)} className="space-y-2 rounded-brand border border-gold/20 bg-cream/40 p-3">
-                            <p className="break-all text-xs text-charcoal/50">{source.url}</p>
+                            <input type="url" required value={sourceEdit.url} onChange={(event) => setSourceEdit((v) => ({ ...v, url: event.target.value }))} maxLength={2048} placeholder="Source URL" className="w-full rounded-brand border border-gold/20 px-2 py-1.5 text-sm" />
                             <input value={sourceEdit.title} onChange={(event) => setSourceEdit((v) => ({ ...v, title: event.target.value }))} maxLength={500} placeholder="Source title" className="w-full rounded-brand border border-gold/20 px-2 py-1.5 text-sm" />
                             <input value={sourceEdit.publisher} onChange={(event) => setSourceEdit((v) => ({ ...v, publisher: event.target.value }))} maxLength={250} placeholder="Publisher" className="w-full rounded-brand border border-gold/20 px-2 py-1.5 text-sm" />
                             <textarea value={sourceEdit.evidence} onChange={(event) => setSourceEdit((v) => ({ ...v, evidence: event.target.value }))} maxLength={5000} rows={3} placeholder="Evidence excerpt or notes" className="w-full rounded-brand border border-gold/20 px-2 py-1.5 text-sm" />
