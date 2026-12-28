@@ -75,7 +75,7 @@ begin
   if (select count(*) from public.seo_research_sources where project_id = v_project_id) <> 1 then
     raise exception 'editor could not read the created source';
   end if;
-  if (select count(*) from public.seo_content_briefs where project_id = project_id) <> 1 then
+  if (select count(*) from public.seo_content_briefs where project_id = v_project_id) <> 1 then
     raise exception 'editor could not read the created brief';
   end if;
 end;
