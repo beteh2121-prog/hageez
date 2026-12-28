@@ -820,3 +820,11 @@ Links:
 - Fresh CI run [#52343080375](https://github.com/beteh2121-prog/hageez/actions/runs/52343080375), against the corrected lifecycle assertions, completed successfully across all five jobs: PostgreSQL RLS/lifecycle tests, isolated B2 diagnostic Worker build, lint and TypeScript, unit tests, and application plus Cloudflare Worker build.
 - The application build (`npm run build`) and Cloudflare Worker build both passed. The corrected RLS suite passed, including editor source update/delete and project-deletion cascade assertions.
 - This validates the current automated CI scope only. Authenticated admin UI/runtime acceptance and proper Supabase CLI baseline/migration preparation remain outstanding. No production migration, merge, or deployment has occurred. PR #118 remains open.
+
+
+## 43. Read-only Supabase migration readiness check — 2026-12-28
+
+- Read-only inspection of the linked Supabase project (`ppyvxclxdyyvtrmeklqq`) confirmed the database is healthy and currently has five recorded migrations, ending with `20261226133118` (`blog_featured_image_metadata`).
+- The existing `public.is_blog_editor()` helper is present. The three Phase 1A tables (`seo_research_projects`, `seo_research_sources`, and `seo_content_briefs`) are **not present** in the live schema. This confirms the PR's new SQL has not been applied to production.
+- No database writes, DDL, migration application, or deployment were performed. The repository still needs a reviewed Supabase CLI configuration/baseline and a tracked migration before production use. Authenticated UI acceptance against a non-production schema remains outstanding.
+- A read-only Supabase security scan also surfaced pre-existing findings on unrelated views/functions and Auth settings. They were not changed in this feature PR; track and review them separately to avoid expanding this PR's scope.
