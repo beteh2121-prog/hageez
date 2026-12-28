@@ -948,3 +948,11 @@ A focused review of the Phase 1A workspace found that saving a content brief upd
 - Fixed in commit [`fda111d`](https://github.com/beteh2121-prog/hageez/commit/fda111dae144e4063c444975354190edea567515): clear the detail state immediately when a project selection changes, before loading the selected project's sources and brief. The existing cancellation guard remains in place to prevent stale asynchronous responses from replacing the current selection.
 - This is an isolated UI-state correction. It does not change the database schema, existing blog/product/book/download editors, storefront, checkout, publishing, or production data.
 - Fresh CI against the updated branch head is required. Authenticated UI acceptance against the connected non-production Supabase project and reviewed CLI baseline/migration preparation remain outstanding. PR #118 remains open and unmerged; no migration or deployment occurred.
+
+## Follow-up asynchronous workspace isolation fix — 2026-12-28
+
+- A second focused review found that an in-flight source/brief/project action could finish after the editor switched to another research project and then update the newly selected project's local UI state.
+- Fixed in commit [`d9bf980`](https://github.com/beteh2121-prog/hageez/commit/d9bf98043b4b5d48d88daff467178fc52351d5e3): capture the target project ID for source and brief writes, and apply project/source/brief UI updates only when the active selection still matches the request's project. Project edit/delete completion also avoids closing the edit UI for a different selection.
+- This is confined to `SeoResearchWorkspace`; no database schema, SQL, existing editor, catalog, storefront, checkout, book/download, or publishing code was changed.
+- CI run [#52374788508](https://github.com/beteh2121-prog/hageez/actions/runs/52374788508) is still running and predates commit `d9bf980`; it does not verify this follow-up fix. Fresh CI against the latest branch head is required before considering the correction verified.
+- PR #118 remains open and unmerged. No production database writes/DDL, migration, merge, or deployment occurred.
