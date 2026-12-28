@@ -339,3 +339,8 @@ A deeper review found that the prior lifecycle-test commit did not actually add 
 ## 15. Corrected lifecycle-test verification — 2026-12-28
 
 Fresh CI run [#52343080375](https://github.com/beteh2121-prog/hageez/actions/runs/52343080375) completed successfully across all five jobs against the corrected test file. The PostgreSQL RLS/lifecycle suite, isolated B2 Worker build, lint/TypeScript, unit tests, and application plus Cloudflare Worker build all passed. The application build and Cloudflare Worker build both completed successfully. This closes the automated CI gate for the current branch head, including source update/delete and project cascade assertions. Authenticated UI/runtime acceptance and Supabase CLI baseline/migration preparation remain outstanding. No production migration, merge, or deployment has occurred.
+
+
+## 16. Live Supabase migration readiness — read-only verification — 2026-12-28
+
+Read-only inspection of the linked Supabase project confirmed its database is healthy and has five recorded migrations, with the latest `20261226133118` (`blog_featured_image_metadata`). The current `public.is_blog_editor()` helper exists. The new `seo_research_projects`, `seo_research_sources`, and `seo_content_briefs` tables are absent from the live schema, confirming no production migration has been applied. No DDL or data writes were performed. The next safe step is to establish the repository's Supabase CLI config and baseline against the existing migration history, then create/review a tracked migration and validate it in a non-production environment. Authenticated UI acceptance remains outstanding. Existing unrelated Supabase security-linter findings were not changed in this PR.
