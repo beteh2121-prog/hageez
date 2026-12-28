@@ -44,6 +44,18 @@ function isHtml(value: string): boolean {
   return /<[a-z][\s\S]*>/i.test(value);
 }
 
+async function withProductStage<T>(stage: string, operation: () => Promise<T> | T): Promise<T> {
+  try {
+    return await operation();
+  } catch (error) {
+    const detail = error instanceof Error
+      ? { name: error.name, message: error.message }
+      : { name: 'UnknownError', message: String(error) };
+    console.error('[product-route] stage failed', { stage, ...detail });
+    throw error;
+  }
+}
+
 /** Digital products sold on Fourthwall live in `downloads`; this finds them by Fourthwall product id. */
 const loadDigitalIds = cache(async (): Promise<Map<string, string>> => {
   const map = new Map<string, string>();
@@ -63,7 +75,7 @@ const loadDigitalIds = cache(async (): Promise<Map<string, string>> => {
 
 /** One load per request, shared by generateMetadata and the page. */
 const loadProduct = cache(async (handle: string, currency: string) => {
-  const supabase = createStaticClient();
+  const supabase = await withProductStage('supabase-client-initialization', () => createStaticClient());
 
   const loadMerchBySlug = async (): Promise<Merch | null> => {
     try {
@@ -74,10 +86,10 @@ const loadProduct = cache(async (handle: string, currency: string) => {
     }
   };
 
-  const [fwBySlug, merchBySlug] = await Promise.all([
+  const [fwBySlug, merchBySlug] = await withProductStage('primary-product-data-load', () => Promise.all([
     fetchFourthwallProductBySlug(handle, currency),
     loadMerchBySlug(),
-  ]);
+  ]));
 
   let fw: FourthwallStorefrontProduct | null = fwBySlug;
   let merch = merchBySlug;
@@ -197,7 +209,7 @@ export default async function ProductPage({ params }: { params: PageParams }) {
       : '';
   const canBuyHere = Boolean(view && view.variants.length > 0 && !view.soldOut);
 
-  const checkoutOrigin = await getCheckoutOrigin();
+  const checkoutOrigin = await withProductStage('checkout-origin-load', () => getCheckoutOrigin());
   const fallbackUrl = buildFourthwallProductUrl(checkoutOrigin, fw?.slug ?? handle);
 
   // Same-tag products first (from your catalog), then the rest of the shop.
@@ -219,12 +231,12 @@ export default async function ProductPage({ params }: { params: PageParams }) {
   }
 
   // Fetch extra, then drop digital items so "Related products" shows merch only.
-  const relatedAll = await getRelatedProducts({
+  const relatedAll = await withProductStage('related-products-load', () => getRelatedProducts({
     currentId: fw?.id ?? merch?.fourthwall_id ?? '',
     currency: upper,
     preferIds: taggedRelated.map((item) => item.fourthwall_id),
     limit: 16,
-  });
+  }));
   const relatedProducts = relatedAll.filter((product) => !digitalIds.has(product.id)).slice(0, 4);
 
   const descriptionBlock = description ? (
