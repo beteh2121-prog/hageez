@@ -10,7 +10,9 @@ alter table public.profiles
 
 alter table public.profiles enable row level security;
 grant update on public.profiles to anon, authenticated;
-grant update on public.profiles to service_role;
+-- UPDATE ... WHERE id also requires SELECT on the predicate column.
+-- Production service_role already has table-wide SELECT; mirror that fixture grant.
+grant select, update on public.profiles to service_role;
 
 create policy "Fixture users read own profile"
   on public.profiles for select to authenticated
