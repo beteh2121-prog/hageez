@@ -145,3 +145,25 @@ The deployed technical layer supplies safe metadata fallbacks, but it does not a
 - No database migration, RLS policy change, production content write, secret change, or paid provider integration was required.
 - Authenticated visual acceptance of the admin page is not independently verified because no authenticated browser session was available. The route compiled and was included in the successful Cloudflare deployment.
 - The product SEO editorial gap remains: all 13 merch, 2 downloads, and 2 KDP book records still need unique, editor-approved custom SEO titles/descriptions and any missing images. The dashboard now makes this work visible and reviewable.
+
+
+## 12. Merchandise HTTP 500 incident follow-up — 2026-12-28
+
+The production merchandise detail route was restored by explicitly disabling ISR for the product detail segment. The page now uses `dynamic = 'force-dynamic'` and `revalidate = 0` because its product data and Fourthwall credentials are read at request time in the Cloudflare Worker. A route-specific `noStore` option is also used for the Fourthwall single-product fetch in the Server Component; other callers keep the existing Next data-cache behavior.
+
+Verification after PR #112:
+- Cloudflare deployment run `52307249714` succeeded.
+- Main CI run `52307249581` passed all five jobs.
+- Production SEO smoke run `52307749783` passed four executions. The exact merchandise URL returned HTTP 200 and its canonical/social metadata and Product structured data were verified in each execution.
+- Blog, book, digital download, robots.txt, and sitemap.xml passed in those smoke executions.
+- A successful Worker tail recorded Fourthwall and Supabase both found, one product image, one purchasable variant, a checkout origin, and entry into the product purchase component.
+
+One of three immediate deployment warm-up requests returned HTTP 500 while the other two returned HTTP 200. Four subsequent full smoke executions passed. The route is restored and repeatedly verified, but the isolated warm-up anomaly remains a monitoring item. The exact Next.js production error digest was not exposed, so the effective ISR/runtime correction is documented without claiming an unobserved internal exception.
+
+References:
+- [PR #110](https://github.com/beteh2121-prog/hageez/pull/110)
+- [PR #111](https://github.com/beteh2121-prog/hageez/pull/111)
+- [PR #112](https://github.com/beteh2121-prog/hageez/pull/112)
+- [Cloudflare deployment](https://github.com/beteh2121-prog/hageez/actions/runs/52307249714)
+- [Main CI #622](https://github.com/beteh2121-prog/hageez/actions/runs/52307249581)
+- [Production SEO smoke](https://github.com/beteh2121-prog/hageez/actions/runs/52307749783)
