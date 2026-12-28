@@ -119,6 +119,19 @@ jobs:
             sleep 2
           done
 
+          # Run each primary provider in isolation through a CRON_SECRET-protected
+          # endpoint. The endpoint returns only outcome/timing metadata, never data.
+          for provider in fourthwall supabase; do
+            provider_status="$(curl --silent --show-error --output "$response_file" --write-out '%{http_code}' --connect-timeout 10 --max-time 20 \
+              --header "Authorization: Bearer ${CRON_SECRET}" \
+              "$origin/api/diagnostics/merchandise-provider?provider=${provider}")" || provider_status="000"
+            echo "Merchandise provider diagnostic (${provider}): HTTP $provider_status"
+            if [[ -s "$response_file" ]]; then
+              cat "$response_file"
+              echo
+            fi
+          done
+
           # Separate App Router route handlers from React Server Component rendering.
           api_status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --connect-timeout 10 --max-time 20 --header 'x-middleware-render-diagnostic: bypass' "$origin/api/render-health")" || api_status="000"
           echo "Minimal App Router route handler: HTTP $api_status"
