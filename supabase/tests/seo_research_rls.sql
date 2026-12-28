@@ -46,33 +46,33 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', false);
 do $$
 declare
-  project_id uuid;
+  v_project_id uuid;
 begin
   insert into public.seo_research_projects (
     title, content_type, topic, primary_keyword, target_content_ref
   ) values (
     'Merchandise research', 'merchandise', 'Orthodox cross pendant',
     'Orthodox cross pendant', 'sample-merch-slug'
-  ) returning id into project_id;
+  ) returning id into v_project_id;
 
   insert into public.seo_research_sources (
     project_id, url, normalized_url, title, publisher, evidence_excerpt
   ) values (
-    project_id, 'https://example.org/reference', 'https://example.org/reference',
+    v_project_id, 'https://example.org/reference', 'https://example.org/reference',
     'Reference source', 'Example publisher', 'Editor-entered evidence excerpt.'
   );
 
   insert into public.seo_content_briefs (
     project_id, search_intent, intent_confidence, recommended_format, outline
   ) values (
-    project_id, 'Informational and product comparison intent.',
+    v_project_id, 'Informational and product comparison intent.',
     'medium', 'Product page', '[{"heading":"Overview","level":2}]'::jsonb
   );
 
   if (select count(*) from public.seo_research_projects) <> 1 then
     raise exception 'editor could not read the created project';
   end if;
-  if (select count(*) from public.seo_research_sources where project_id = project_id) <> 1 then
+  if (select count(*) from public.seo_research_sources where project_id = v_project_id) <> 1 then
     raise exception 'editor could not read the created source';
   end if;
   if (select count(*) from public.seo_content_briefs where project_id = project_id) <> 1 then
