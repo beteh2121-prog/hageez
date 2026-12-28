@@ -121,7 +121,8 @@ export async function fetchAllFourthwallProducts(
 
 export async function fetchFourthwallProductBySlug(
   slug: string,
-  currency: string = 'USD'
+  currency: string = 'USD',
+  options: { noStore?: boolean } = {},
 ): Promise<FourthwallStorefrontProduct | null> {
   const token = process.env.FOURTHWALL_STOREFRONT_TOKEN;
   if (!token || !slug) {
@@ -133,7 +134,12 @@ export async function fetchFourthwallProductBySlug(
   try {
     const response = await fetch(
       `${STOREFRONT_API_BASE}/products/${encodeURIComponent(slug)}?storefront_token=${token}&currency=${encodeURIComponent(currency)}`,
-      { next: { revalidate: 300, tags: [`product-${slug}`, 'fw-products'] }, signal: AbortSignal.timeout(5_000) }
+      {
+        ...(options.noStore
+          ? { cache: 'no-store' as const }
+          : { next: { revalidate: 300, tags: [`product-${slug}`, 'fw-products'] } }),
+        signal: AbortSignal.timeout(5_000),
+      }
     );
     if (!response.ok) {
       console.error('[fourthwall] product-by-slug lookup returned non-success', { status: response.status, elapsedMs: Date.now() - lookupStartedAt });
@@ -166,11 +172,11 @@ export async function fetchFourthwallProductBySlug(
  * synced before this fix stored a title-derived slug that may not match
  * Fourthwall's real one.
  */
-export async function findFourthwallProduct(params: {
-  id: string;
-  slug: string;
-}): Promise<FourthwallStorefrontProduct | null> {
-  const bySlug = await fetchFourthwallProductBySlug(params.slug);
+export async function findFourthwallProduct(
+  params: { id: string; slug: string },
+  options: { noStore?: boolean } = {},
+): Promise<FourthwallStorefrontProduct | null> {
+  const bySlug = await fetchFourthwallProductBySlug(params.slug, 'USD', options);
   if (bySlug && bySlug.id === params.id) return bySlug;
 
   try {

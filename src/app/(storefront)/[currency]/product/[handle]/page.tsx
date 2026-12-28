@@ -119,18 +119,13 @@ const loadProduct = cache(async (handle: string, currency: string) => {
   };
 
   console.error('[product-route] primary-product-data-load-start', { handle, currency });
-  // Keep the two upstream reads sequential on the Cloudflare Worker. Both
-  // providers succeed when probed independently, but the production route
-  // fails while both requests are in flight together. Serializing these
-  // optional reads avoids overlapping outbound fetches in the RSC render.
-  const fwBySlug = await withProductStage(
-    'fourthwall-product-by-slug',
-    () => fetchFourthwallProductBySlug(handle, currency),
-  );
-  const merchBySlug = await withProductStage(
-    'supabase-merch-lookup',
-    () => loadMerchBySlug(),
-  );
+  const [fwBySlug, merchBySlug] = await withProductStage('primary-product-data-load', () => Promise.all([
+    withProductStage(
+      'fourthwall-product-by-slug',
+      () => fetchFourthwallProductBySlug(handle, currency, { noStore: true }),
+    ),
+    loadMerchBySlug(),
+  ]));
   console.error('[product-route] load-product-primary-data-ready', { hasFourthwallProduct: Boolean(fwBySlug), hasMerchRecord: Boolean(merchBySlug) });
 
   let fw: FourthwallStorefrontProduct | null = fwBySlug;
@@ -140,7 +135,10 @@ const loadProduct = cache(async (handle: string, currency: string) => {
   // product by id instead; the page then redirects to the real handle.
   if (!fw && merch) {
     const merchFourthwallId = merch.fourthwall_id;
-    fw = await withProductStage('fallback-fourthwall-product-lookup', () => findFourthwallProduct({ id: merchFourthwallId, slug: handle }));
+    fw = await withProductStage(
+      'fallback-fourthwall-product-lookup',
+      () => findFourthwallProduct({ id: merchFourthwallId, slug: handle }, { noStore: true }),
+    );
     console.error('[product-route] load-product-fallback-ready', { found: Boolean(fw) });
   }
 
