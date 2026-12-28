@@ -158,3 +158,8 @@ The previous review documentation overstated the lifecycle coverage present in `
 ## Corrected lifecycle-test CI verification — 2026-12-28
 
 CI run [#52343080375](https://github.com/beteh2121-prog/hageez/actions/runs/52343080375) completed successfully on the corrected branch head. All five jobs passed: PostgreSQL RLS/lifecycle tests, isolated B2 diagnostic Worker build, lint/TypeScript, unit tests, and combined application/Cloudflare build. This confirms the corrected source update/delete and project deletion cascade assertions in isolated CI. It does not verify the authenticated UI against a live Supabase schema. The remaining gates are authenticated UI/runtime acceptance and preparation/review of the Supabase CLI baseline and migration. No production migration or deployment has occurred; PR #118 remains open.
+
+
+## Read-only Supabase readiness findings — 2026-12-28
+
+The linked Supabase database was checked without making changes. It is healthy and reports five recorded migrations, latest `20261226133118` (`blog_featured_image_metadata`). The existing `public.is_blog_editor()` helper is present, while all three Phase 1A research tables are absent. Therefore, the research SQL remains unapplied to production. No DDL or data writes were performed. A proper CLI configuration/baseline, reviewed migration, and authenticated acceptance against a non-production schema remain required. Unrelated pre-existing Supabase security-linter findings were noted but not modified within this feature scope.
