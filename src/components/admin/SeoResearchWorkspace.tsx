@@ -95,7 +95,12 @@ export default function SeoResearchWorkspace() {
   const [search, setSearch] = useState('');
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const selectedProjectIdRef = useRef(selectedProjectId);
-  useEffect(() => { selectedProjectIdRef.current = selectedProjectId; }, [selectedProjectId]);
+
+  // Keep the async-response guard in sync in the same event as selection.
+  function selectProject(projectId: string) {
+    selectedProjectIdRef.current = projectId;
+    setSelectedProjectId(projectId);
+  }
 
   const [title, setTitle] = useState('');
   const [topic, setTopic] = useState('');
@@ -136,7 +141,7 @@ export default function SeoResearchWorkspace() {
     } else {
       const rows = (data ?? []) as ResearchProject[];
       setProjects(rows);
-      if (!selectedProjectId && rows[0]) setSelectedProjectId(rows[0].id);
+      if (!selectedProjectId && rows[0]) selectProject(rows[0].id);
     }
     setLoading(false);
   }, [selectedProjectId, supabase]);
@@ -244,7 +249,7 @@ export default function SeoResearchWorkspace() {
     } else if (data) {
       const created = data as ResearchProject;
       setProjects((current) => [created, ...current]);
-      setSelectedProjectId(created.id);
+      selectProject(created.id);
       setTitle('');
       setTopic('');
       setKeyword('');
@@ -298,7 +303,7 @@ export default function SeoResearchWorkspace() {
       return;
     }
     setProjects((current) => current.filter((item) => item.id !== id));
-    setSelectedProjectId((current) => current === id ? '' : current);
+    if (selectedProjectIdRef.current === id) selectProject('');
     if (selectedProjectIdRef.current === id) setEditingProject(false);
     toast.success('Research project and its associated research records deleted.');
   }
@@ -553,7 +558,7 @@ ${source.title || source.url}`)) return;
             <ul className="space-y-2">
               {filteredProjects.map((project) => (
                 <li key={project.id}>
-                  <button type="button" onClick={() => setSelectedProjectId(project.id)} className={`w-full rounded-brand border p-3 text-left transition-colors ${selectedProjectId === project.id ? 'border-gold bg-cream' : 'border-transparent bg-cream/40 hover:border-gold/30'}`}>
+                  <button type="button" onClick={() => selectProject(project.id)} className={`w-full rounded-brand border p-3 text-left transition-colors ${selectedProjectId === project.id ? 'border-gold bg-cream' : 'border-transparent bg-cream/40 hover:border-gold/30'}`}>
                     <span className="block text-xs font-semibold uppercase tracking-wide text-charcoal/45">{contentTypeLabel(project.content_type)}</span>
                     <span className="mt-1 block font-medium text-brown">{project.title}</span>
                     <span className="mt-1 block line-clamp-2 text-xs text-charcoal/55">{project.topic}</span>
