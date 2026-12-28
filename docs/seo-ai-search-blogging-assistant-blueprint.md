@@ -262,3 +262,10 @@ This blueprint is the detailed product reference for a **unified** HaGeez assist
 Use one shared project/research/source/brief model with a content-type field and type-specific guidance. Do not create separate disconnected research systems, duplicate existing catalog records, or replace current editors and publishing/commerce flows. Any later handoff from a brief to an existing editor must be an explicit user action.
 
 The first release is manual-first and provider-optional. Do not fabricate keyword volume, difficulty, ranking, competitor, or AI-citation metrics. Do not fetch arbitrary URLs, automatically mutate content, or auto-publish. The current implementation plan and verified status are maintained in the [Implementation Roadmap](seo-ai-search-implementation-roadmap.md) and [Phase 1 Architecture Audit](seo-ai-search-phase-1-architecture-audit.md).
+
+
+## Lifecycle management — Phase 1A
+
+The admin workspace now provides project edit/delete and source edit/delete controls. Project deletion is explicitly confirmed and cascades to the project's source references and brief. Source editing uses the same HTTP/HTTPS validation and normalized-URL convention as source creation. These operations remain confined to the separate research tables and do not mutate catalog or publishing records.
+
+The RLS test suite now includes editor source update/delete coverage and a project-deletion cascade assertion. The lifecycle-test extension is committed on the PR branch and requires CI verification against the latest commit. See the [implementation roadmap](seo-ai-search-implementation-roadmap.md) and [architecture audit](seo-ai-search-phase-1-architecture-audit.md) for acceptance status.
