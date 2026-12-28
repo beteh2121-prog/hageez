@@ -700,3 +700,21 @@ Links:
 - Cloudflare deployment run #170: https://github.com/beteh2121-prog/hageez/actions/runs/52295533220
 - Main CI run #603: https://github.com/beteh2121-prog/hageez/actions/runs/52295533300
 - Production SEO smoke run #13: https://github.com/beteh2121-prog/hageez/actions/runs/52295930475
+
+
+## 33. Merchandise HTTP 500 — provider isolation follow-up — 2026-12-28
+
+- PR #107 diagnostics are deployed in Cloudflare deployment run #172 (ID `52297601346`), but production SEO smoke run #15 (ID `52298021680`) still returns HTTP 500 for the exact merchandise URL `/USD/product/2017-2nd-quarter-construction-works-only-direct-cost`.
+- The same production smoke confirms blog HTTP 200 with BlogPosting schema, KDP book HTTP 200 with Book schema, digital download HTTP 200 with DigitalDocument schema, and robots/sitemap pass.
+- Retrieved the actual Cloudflare Worker tail from deployment #172. For repeated merchandise requests, both `[fourthwall] product-by-slug lookup start` and `[product-route] supabase-merch-lookup-start` are emitted, followed by the generic Next.js Server Components render error. Neither lookup emits a completion/error/thrown checkpoint, and no primary-data-ready checkpoint appears. The captured Worker event has no uncaught exception detail or usable digest. This confirms the earlier trace gap; it does not identify either provider as the cause.
+- The deployment's isolation probes all returned HTTP 200 for the minimal App Router handler, minimal root-layout-bypassed Server Component, static and dynamic pages inside the storefront route group, Worker/middleware health, and a middleware-bypassed page. The blog diagnostic modes also returned HTTP 200. This makes a general Worker, middleware, or shared storefront-layout failure less likely; it does not prove the merchandise page's dependencies are healthy.
+- Main CI #610 (ID `52297601321`) has four jobs passed; Build verification was still running at the latest check. Deployment #172 itself completed successfully.
+- A focused follow-up branch `diagnostics/isolate-merchandise-provider-lookups` adds an authenticated, CRON_SECRET-protected diagnostic endpoint that independently exercises the exact Fourthwall slug lookup or a minimal Supabase merch-row lookup. It returns only provider outcome/timing metadata, never product data, tokens, or request URLs. The deployment workflow is updated to invoke both modes and capture their safe responses.
+- This is diagnostic-only. It does not change normal product-page behavior, provider priority, checkout, product data, Supabase schema/RLS, or production secrets.
+- **Incident remains unresolved.** Do not declare fixed until the exact production merchandise URL returns HTTP 200 with valid Product structured data and usable product/checkout content, while the other public page families remain healthy.
+
+Links:
+- PR #107: https://github.com/beteh2121-prog/hageez/pull/107
+- Cloudflare deployment #172: https://github.com/beteh2121-prog/hageez/actions/runs/52297601346
+- Main CI #610: https://github.com/beteh2121-prog/hageez/actions/runs/52297601321
+- Production SEO smoke #15: https://github.com/beteh2121-prog/hageez/actions/runs/52298021680
