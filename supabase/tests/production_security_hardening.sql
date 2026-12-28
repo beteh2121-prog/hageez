@@ -181,6 +181,28 @@ begin
 end;
 $$;
 
+-- Anonymous clients retain no profile update path even if an old broad grant existed.
+set role anon;
+do $profile_anon$
+begin
+  update public.profiles set role = 'admin'
+    where id = '00000000-0000-0000-0000-000000000001';
+  if found then
+    raise exception 'anon unexpectedly updated a profile';
+  end if;
+end;
+$profile_anon$;
+reset role;
+
+do $profile_anon_postcondition$
+begin
+  if (select role from public.profiles
+      where id = '00000000-0000-0000-0000-000000000001') <> 'customer' then
+    raise exception 'anon changed the customer's profile role';
+  end if;
+end;
+$profile_anon_postcondition$;
+
 -- Customer can edit their own ordinary profile fields, but cannot change role/email.
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', false);
@@ -192,6 +214,14 @@ begin
     where id = auth.uid() and full_name = 'Customer updated'
   ) then
     raise exception 'customer could not update allowed profile field';
+  end if;
+  update public.profiles set avatar_url = 'https://example.test/avatar.png'
+    where id = auth.uid();
+  if not exists (
+    select 1 from public.profiles
+    where id = auth.uid() and avatar_url = 'https://example.test/avatar.png'
+  ) then
+    raise exception 'customer could not update allowed avatar_url field';
   end if;
   begin
     update public.profiles set role = 'admin' where id = auth.uid();
@@ -251,6 +281,12 @@ begin
     or stats.clicks_30d <> 1 or stats.unique_sessions <> 1 then
     raise exception 'admin aggregate values or output contract are incorrect';
   end if;
+  begin
+    update public.profiles set role = 'customer' where id = auth.uid();
+    raise exception 'authenticated admin unexpectedly changed their role';
+  exception when insufficient_privilege then
+    null;
+  end;
 end;
 $profile_admin$;
 reset role;
@@ -277,6 +313,15 @@ do $featured_public$
 begin
   if (select count(*) from public.featured_content) <> 3 then
     raise exception 'anon featured content does not match public source policies';
+  end if;
+  if exists (
+    select 1 from public.featured_content
+    where id in (
+      '50000000-0000-0000-0000-000000000002',
+      '20000000-0000-0000-0000-000000000002'
+    )
+  ) then
+    raise exception 'inactive merchandise or an unpublished book leaked';
   end if;
 end;
 $featured_public$;
