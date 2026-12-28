@@ -181,6 +181,7 @@ export default async function ProductPage({ params }: { params: PageParams }) {
   if (!isStoreCurrency(upper)) permanentRedirect(productPath(handle, DEFAULT_CURRENCY));
   if (upper !== currency) permanentRedirect(productPath(handle, upper));
 
+  console.error('[product-route] request-start', { currency: upper, handle });
   const { fw, merch } = await loadProduct(handle, upper);
   if (!fw && !merch) notFound();
 
