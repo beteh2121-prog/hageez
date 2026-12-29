@@ -149,6 +149,19 @@ begin
     'Reference source', 'Example publisher', 'Editor-entered evidence excerpt.'
   );
 
+  -- Enforce credential-free URLs at the database boundary as well as in the UI.
+  begin
+    insert into public.seo_research_sources (
+      project_id, url, normalized_url
+    ) values (
+      v_project_id, 'https://user:secret@example.org/private',
+      'https://user:secret@example.org/private'
+    );
+    raise exception 'database accepted a source URL containing embedded credentials';
+  exception when check_violation then
+    null;
+  end;
+
   insert into public.seo_content_briefs (
     project_id, search_intent, intent_confidence, recommended_format, outline
   ) values (
