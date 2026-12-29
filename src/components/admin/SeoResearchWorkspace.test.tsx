@@ -355,7 +355,7 @@ describe('SEO research workspace UI', () => {
       target: { value: 'https://example.org/original' },
     });
     fireEvent.click(within(sourceSection).getByRole('button', { name: 'Save source' }));
-    expect(await within(sourceSection).findByRole('link', { name: 'Reference source' })).toBeTruthy();
+    expect(await within(sourceSection).findByRole('link', { name: 'https://example.org/original' })).toBeTruthy();
 
     fireEvent.click(within(sourceSection).getByRole('button', { name: 'Edit' }));
     fireEvent.change(within(sourceSection).getByPlaceholderText('Source URL'), {
