@@ -250,3 +250,14 @@ Paste this into a new conversation if needed:
 - Important limitation: mocked client tests validate the component's UI state and interactions; they do not prove a real hosted Supabase Auth browser session. No GitHub Actions secret-management capability is currently available in the connected tooling, so do not pretend hosted Auth has been automated.
 - A temporary stacked test PR #121 was closed after its test file was copied onto PR #118's actual feature branch so the existing main-targeted CI workflow would execute. PR #121 is not merged and is not an active workstream.
 - PR #118 remains open/unmerged. PR #120 remains open/unmerged. No production database changes, migrations, credentials, environment variables, Cloudflare deployments or production settings were changed.
+
+
+### 2026-12-29 — CI completion and admin authorization test expansion
+
+- Confirmed PR #118 exact-head CI run [#52492909613](https://github.com/beteh2121-prog/hageez/actions/runs/52492909613) passed all five jobs against head `8d8f265bba3351988cbabb1ae5c637ae4b65808c`. This includes the initial SEO workspace UI tests.
+- Confirmed PR #120 exact-head CI run [#52493036712](https://github.com/beteh2121-prog/hageez/actions/runs/52493036712) passed all five jobs against documentation head `6721ec0459ff0daa383d7b00fa1089ff560edcc1`.
+- Extended PR #118 with `src/app/admin/layout.test.tsx` in commit [`9c501a9`](https://github.com/beteh2121-prog/hageez/commit/9c501a9701801a6b66dd93a00f1196469ae001f9). It exercises the existing server-side admin layout boundary for unauthenticated visitors, authentication errors, customer role, unavailable profile, and permitted editor/admin roles.
+- The new admin authorization test commit is **not yet CI-verified**. A workflow-run lookup for this exact SHA did not yet return a run. Do not treat the previous successful run as validation of this added test.
+- The test uses mocked server Supabase/Auth responses. It validates the layout's application authorization decisions but is not a real hosted Supabase Auth browser test.
+- PR #118 remains open/unmerged. PR #120 remains open/unmerged. No production SQL/DDL, data, grants/policies, secrets, environment variables, deployment settings or production Worker deployments were changed. The dedicated test database was not modified in this step.
+- Next action: obtain exact-head CI for `9c501a9701801a6b66dd93a00f1196469ae001f9`; inspect and fix any failure before expanding the UI test surface.
