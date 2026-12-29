@@ -303,8 +303,10 @@ export default function SeoResearchWorkspace() {
       return;
     }
     setProjects((current) => current.filter((item) => item.id !== id));
-    if (selectedProjectIdRef.current === id) selectProject('');
-    if (selectedProjectIdRef.current === id) setEditingProject(false);
+    if (selectedProjectIdRef.current === id) {
+      selectProject('');
+      setEditingProject(false);
+    }
     toast.success('Research project and its associated research records deleted.');
   }
 
