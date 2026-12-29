@@ -26,6 +26,7 @@ function createQueryClient(options?: {
   const insertedProjects: Array<Record<string, unknown>> = [];
   let savedBrief: Record<string, unknown> | null = null;
   let sourceInsertCalls = 0;
+  let sourceUpdateCalls = 0;
   const project = {
     id: 'project-test-1',
     title: 'Orthodox book SEO',
@@ -47,6 +48,7 @@ function createQueryClient(options?: {
     for (const method of ['select', 'order', 'eq', 'insert', 'update', 'delete', 'upsert']) {
       builder[method] = vi.fn((value?: unknown) => {
         if (table === 'seo_research_sources' && method === 'insert') sourceInsertCalls += 1;
+        if (table === 'seo_research_sources' && method === 'update') sourceUpdateCalls += 1;
         if ((method === 'insert' || method === 'upsert') && value && typeof value === 'object') {
           operation = method;
           inserted = value as Record<string, unknown>;
@@ -129,6 +131,7 @@ function createQueryClient(options?: {
     },
     from,
     getSourceInsertCalls: () => sourceInsertCalls,
+    getSourceUpdateCalls: () => sourceUpdateCalls,
   };
 }
 
@@ -303,6 +306,41 @@ describe('SEO research workspace UI', () => {
     expect(screen.getByLabelText('Project name')).toHaveProperty('value', 'Unsaved revised title');
     expect(screen.getByRole('heading', { name: 'Project edit failure test' })).toBeTruthy();
     expect(mockToast.success).not.toHaveBeenCalledWith('Research project updated.');
+  });
+
+
+  it('rejects source URLs containing embedded credentials before insert or update', async () => {
+    const mock = createQueryClient();
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Credential URL test' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Safe source URL handling' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'Credential URL test' })).toBeTruthy();
+
+    const sourceSection = screen.getByRole('heading', { name: 'Source references' }).closest('section');
+    if (!sourceSection) throw new Error('Source references section was not rendered.');
+
+    const sourceInput = within(sourceSection).getByPlaceholderText('https://example.com/source');
+    fireEvent.change(sourceInput, { target: { value: 'https://user:secret@example.org/reference' } });
+    fireEvent.click(within(sourceSection).getByRole('button', { name: 'Save source' }));
+    expect(mockToast.error).toHaveBeenCalledWith('Source URLs cannot contain embedded credentials.');
+    expect(mock.getSourceInsertCalls()).toBe(0);
+
+    fireEvent.change(sourceInput, { target: { value: 'https://example.org/reference' } });
+    fireEvent.click(within(sourceSection).getByRole('button', { name: 'Save source' }));
+    expect(await within(sourceSection).findByRole('link', { name: 'https://example.org/reference' })).toBeTruthy();
+
+    fireEvent.click(within(sourceSection).getByRole('button', { name: 'Edit' }));
+    fireEvent.change(within(sourceSection).getByPlaceholderText('Source URL'), {
+      target: { value: 'https://user:secret@example.org/updated' },
+    });
+    fireEvent.click(within(sourceSection).getByRole('button', { name: 'Save' }));
+    expect(mockToast.error).toHaveBeenCalledTimes(2);
+    expect(mockToast.error).toHaveBeenLastCalledWith('Source URLs cannot contain embedded credentials.');
+    expect(mock.getSourceUpdateCalls()).toBe(0);
   });
 
   it('rejects non-HTTP source URLs before insert and reports duplicate source references', async () => {
