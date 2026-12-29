@@ -346,7 +346,7 @@ export default function SeoResearchWorkspace() {
       .select('id,project_id,url,title,publisher,evidence_excerpt,verification_status,captured_at')
       .single();
     if (error) {
-      toast.error(error.message || 'Could not update source.');
+      toast.error(error.code === '23505' ? 'This source is already saved in the project.' : error.message || 'Could not update source.');
     } else {
       if (selectedProjectIdRef.current === data.project_id) {
         setSources((current) => current.map((item) => item.id === sourceId ? data as ResearchSource : item));
