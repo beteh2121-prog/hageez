@@ -390,3 +390,14 @@ Paste this into a new conversation if needed:
 - PR #118 and #120 remain open and unmerged. PR #119 remains a separate draft security proposal. No production SQL/DDL, data, RLS/grants, migration, secrets, deployment configuration, merge or deployment was changed.
 
 **Next exact action:** recheck the final Build verification job on runs #52622894049 and #52622674824. If either fails, inspect the failed step and make only a confirmed correction; if both pass, update this handover with the exact completed results and continue Phase 1A acceptance gaps without claiming hosted browser E2E.
+
+
+## 2026-12-30 — isolated test database recheck and advisor review
+
+- Read-only inspection was performed only against the dedicated test project `bqqyypubmndfvonortbr`; the production project `ppyvxclxdyyvtrmeklqq` was not accessed.
+- The three Phase 1A workspace tables remain present with RLS enabled and four policies each. Index counts remain 4 (projects), 3 (sources), and 3 (briefs). Actual row counts are zero for all three tables; the acceptance run left no test data behind.
+- The test-project security advisor reports one warning: `public.is_blog_editor()` is a SECURITY DEFINER function executable by authenticated users. Inspection confirms it accepts no arguments, checks only `auth.uid()` against the caller's own profile role, has a restricted `search_path`, and is not executable by `anon`. It is an existing helper used by the RLS policies, not a newly added Phase 1A function. Keep this as a documented API-boundary review item; do not revoke authenticated execution or change the production helper without a separately reviewed authorization design, because that could break the RLS policies.
+- The latest PR #120 CI run [#52623548239](https://github.com/beteh2121-prog/hageez/actions/runs/52623548239) currently has lint/TypeScript, isolated B2 Worker build, and Blog CMS RLS tests passed; unit tests are still in progress and final build verification has not yet appeared. The earlier PR #118 run [#52622894049](https://github.com/beteh2121-prog/hageez/actions/runs/52622894049) has now passed all five jobs. The prior PR #120 run [#52622674824](https://github.com/beteh2121-prog/hageez/actions/runs/52622674824) also passed all five jobs, but it predates the current documentation update.
+- No SQL writes, schema changes, test-user creation, production access, merge, deployment, or secret changes were performed in this check.
+
+**Next exact action:** recheck unit tests and final build verification for the current PR #120 head; retain the existing `is_blog_editor()` warning as an explicit design review item, not an unreviewed production change.
