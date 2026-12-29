@@ -155,7 +155,7 @@ describe('SEO research workspace UI', () => {
     fireEvent.change(screen.getByLabelText(/Confidence/), { target: { value: 'medium' } });
     fireEvent.change(screen.getByLabelText(/Recommended format/), { target: { value: 'Detailed guide' } });
     fireEvent.change(screen.getByLabelText(/Unique angle/), { target: { value: 'Grounded source notes and clear context.' } });
-    fireEvent.change(screen.getByLabelText(/Outline/), { target: { value: 'Overview\\nKey details' } });
+    fireEvent.change(screen.getByLabelText(/Outline/), { target: { value: 'Overview\nKey details' } });
     fireEvent.click(screen.getByRole('button', { name: /Save brief/ }));
 
     await waitFor(() => {
