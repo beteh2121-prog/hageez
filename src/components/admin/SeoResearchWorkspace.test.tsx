@@ -476,7 +476,10 @@ describe('SEO research workspace UI', () => {
     fireEvent.change(screen.getByLabelText('Topic'), {
       target: { value: 'Updated project topic' },
     });
-    fireEvent.change(screen.getAllByLabelText('Primary keyword')[1], {
+    const primaryKeywordInputs = screen.getAllByLabelText('Primary keyword');
+    const editPrimaryKeyword = primaryKeywordInputs[1];
+    if (!editPrimaryKeyword) throw new Error('Project edit primary keyword field was not rendered.');
+    fireEvent.change(editPrimaryKeyword, {
       target: { value: 'updated orthodox keyword' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save project changes' }));
