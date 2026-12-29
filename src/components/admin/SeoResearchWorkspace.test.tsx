@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 const { mockCreateClient, mockToast } = vi.hoisted(() => ({
   mockCreateClient: vi.fn(),
@@ -61,6 +61,22 @@ function createQueryClient(options?: { projectError?: string }) {
       if (table === 'seo_content_briefs' && operation === 'upsert') {
         return { data: { id: 'brief-test-1', ...(inserted ?? {}) }, error: null };
       }
+      if (table === 'seo_research_sources' && (operation === 'insert' || operation === 'update')) {
+        return {
+          data: {
+            id: 'source-test-1',
+            project_id: 'project-test-1',
+            url: 'https://example.org/reference',
+            title: 'Reference source',
+            publisher: 'Example publisher',
+            evidence_excerpt: 'Verified evidence excerpt.',
+            verification_status: 'unverified',
+            captured_at: '2026-12-29T00:00:00.000Z',
+            ...(inserted ?? {}),
+          },
+          error: null,
+        };
+      }
       return { data: null, error: null };
     });
     builder.maybeSingle = vi.fn(async () => ({ data: null, error: null }));
@@ -92,7 +108,10 @@ describe('SEO research workspace UI', () => {
     vi.clearAllMocks();
   });
 
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
 
   it('renders the whole-catalog project form and all supported content types', async () => {
     const mock = createQueryClient();
