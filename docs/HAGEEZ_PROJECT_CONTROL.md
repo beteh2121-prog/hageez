@@ -368,3 +368,12 @@ Paste this into a new conversation if needed:
 - Corrected the test with an explicit missing-element guard in commit [`533ff5b`](https://github.com/beteh2121-prog/hageez/commit/533ff5b8ef12ad26e6093a3cf2d6facd2ec5fb73). This is a test-only TypeScript correction; no application behavior, SQL, schema, or production data changed. A fresh exact-head CI run for `533ff5b8ef12ad26e6093a3cf2d6facd2ec5fb73` has not yet appeared in the workflow-run query and remains required.
 - Both PRs #118 and #120 remain open and unmerged. PR #119 remains a separate draft security proposal. No production Supabase changes, migrations, merges, or deployments were performed.
 - Phase 1A remains an early manual-first workspace within the full 13-phase product roadmap. Hosted authenticated admin/browser acceptance and reviewed production migration preparation remain separate outstanding gates.
+
+## Superseding exact-head CI checkpoint — 2026-12-30 (latest)
+
+- PR #118 Phase 1A implementation head `533ff5b8ef12ad26e6093a3cf2d6facd2ec5fb73` passed exact-head CI run [#52621458437](https://github.com/beteh2121-prog/hageez/actions/runs/52621458437). All five jobs passed: isolated B2 diagnostic Worker build, lint and TypeScript, Blog CMS PostgreSQL RLS tests, unit tests, and final build verification.
+- PR #120 documentation branch head `80aba23c9343eb7a87f1c1cc463f472d9edf3d10` passed exact-head CI run [#52621491335](https://github.com/beteh2121-prog/hageez/actions/runs/52621491335). All five jobs passed: isolated B2 diagnostic Worker build, Blog CMS PostgreSQL RLS tests, lint and TypeScript, unit tests, and final build verification.
+- Review submissions and inline review threads were checked for PRs #118 and #120; none were returned at this check.
+- Both PRs remain open and unmerged. PR #119 remains a separate draft security proposal. No production Supabase changes, migrations, merge, or deployment were performed.
+- Phase 1A is still an early manual-first workspace within the 13-phase roadmap. The next work is to close the remaining non-production acceptance gaps and prepare a reviewed migration artifact only after verifying the full production baseline. Hosted authenticated browser E2E remains unverified; passing mocked component tests and isolated database tests must not be represented as live hosted Auth acceptance.
+- The checkpoint update itself creates a new PR #120 head and must pass its own exact-head CI before the documentation PR can be considered fully verified.
