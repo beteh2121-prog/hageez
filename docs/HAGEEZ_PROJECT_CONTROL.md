@@ -314,3 +314,13 @@ Paste this into a new conversation if needed:
 - PR [#120](https://github.com/beteh2121-prog/hageez/pull/120) is the documentation branch; this entry is being added there. Its resulting new head also requires its own exact-head CI check.
 - No production Supabase SQL/DDL, data, policies, grants, migrations, credentials, Cloudflare configuration, merge, or deployment was changed. No paid service or resource was used.
 - **Next action:** inspect all five jobs of run #52608753097. If any fail, inspect the failing job logs, correct the issue on the Phase 1A branch, and rerun exact-head CI. Once green, reconcile this handover with the final implementation SHA and continue the remaining Phase 1A CRUD/error-path acceptance matrix.
+
+
+## 2026-12-29 — Phase 1A duplicate-source edit test correction
+
+- Exact-head CI run [#52608753097](https://github.com/beteh2121-prog/hageez/actions/runs/52608753097) for implementation head `63d38da524d81065c5a74c73a9d8ec0a53f08f71` completed with 3 jobs passing and the unit-test job failing; build verification was skipped.
+- The sole failing assertion in `SeoResearchWorkspace.test.tsx` expected the source link text `Reference source`, although that test leaves the optional source-title field empty. The component correctly falls back to displaying the URL. This was a test expectation defect, not a confirmed application defect.
+- Corrected the assertion to expect `https://example.org/original` in commit `ca8530eea68242d5d118b558e708de8aff42cd6d` on `feat/unified-seo-research-workspace-phase-1a`.
+- A fresh exact-head CI run for the corrected implementation commit is required; do not mark PR #118 green until all jobs pass.
+- Documentation PR #120 head `43fdb3de940a5d426afab3e04af49ccdd29cba74` passed all five CI jobs in run [#52608826668](https://github.com/beteh2121-prog/hageez/actions/runs/52608826668).
+- PR #118 and PR #120 remain open and unmerged. No production Supabase changes, migrations, merges, or deployments were performed.
