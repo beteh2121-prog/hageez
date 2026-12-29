@@ -476,7 +476,7 @@ describe('SEO research workspace UI', () => {
     fireEvent.change(screen.getByLabelText('Topic'), {
       target: { value: 'Updated project topic' },
     });
-    fireEvent.change(screen.getByLabelText('Primary keyword'), {
+    fireEvent.change(screen.getAllByLabelText('Primary keyword')[1], {
       target: { value: 'updated orthodox keyword' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Save project changes' }));
