@@ -22,6 +22,31 @@ begin
 end;
 $$;
 
+-- Seed records as an editor so customer UPDATE/DELETE denial is tested
+-- against real rows rather than relying only on empty-table behavior.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', false);
+insert into public.seo_research_projects (
+  id, title, content_type, topic
+) values (
+  '20000000-0000-0000-0000-000000000001',
+  'Customer isolation target', 'blog_article', 'RLS test fixture'
+);
+insert into public.seo_research_sources (
+  id, project_id, url, normalized_url
+) values (
+  '20000000-0000-0000-0000-000000000002',
+  '20000000-0000-0000-0000-000000000001',
+  'https://example.org/rls-customer', 'https://example.org/rls-customer'
+);
+insert into public.seo_content_briefs (
+  id, project_id
+) values (
+  '20000000-0000-0000-0000-000000000003',
+  '20000000-0000-0000-0000-000000000001'
+);
+reset role;
+
 -- A customer has authenticated table grants but no matching RLS policy.
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', false);
@@ -57,6 +82,46 @@ begin
   exception when insufficient_privilege then
     null;
   end;
+
+  -- UPDATE/DELETE may return zero rows under RLS without raising an error.
+  update public.seo_research_projects
+  set title = 'Customer changed', created_by = auth.uid()
+  where id = '20000000-0000-0000-0000-000000000001';
+  if found then
+    raise exception 'customer unexpectedly updated an SEO research project';
+  end if;
+
+  delete from public.seo_research_projects
+  where id = '20000000-0000-0000-0000-000000000001';
+  if found then
+    raise exception 'customer unexpectedly deleted an SEO research project';
+  end if;
+
+  update public.seo_research_sources
+  set title = 'Customer changed'
+  where id = '20000000-0000-0000-0000-000000000002';
+  if found then
+    raise exception 'customer unexpectedly updated an SEO research source';
+  end if;
+
+  delete from public.seo_research_sources
+  where id = '20000000-0000-0000-0000-000000000002';
+  if found then
+    raise exception 'customer unexpectedly deleted an SEO research source';
+  end if;
+
+  update public.seo_content_briefs
+  set search_intent = 'Customer changed'
+  where id = '20000000-0000-0000-0000-000000000003';
+  if found then
+    raise exception 'customer unexpectedly updated an SEO content brief';
+  end if;
+
+  delete from public.seo_content_briefs
+  where id = '20000000-0000-0000-0000-000000000003';
+  if found then
+    raise exception 'customer unexpectedly deleted an SEO content brief';
+  end if;
 end;
 $customer_rls$;
 reset role;
@@ -88,6 +153,48 @@ begin
     v_project_id, 'Informational and product comparison intent.',
     'medium', 'Product page', '[{"heading":"Overview","level":2}]'::jsonb
   );
+
+  -- Creation provenance is immutable; update provenance is assigned by the DB.
+  declare
+    v_created_by uuid;
+    v_created_at timestamptz;
+  begin
+    select created_by, created_at into v_created_by, v_created_at
+    from public.seo_research_projects where id = v_project_id;
+
+    update public.seo_research_projects
+    set created_by = '00000000-0000-0000-0000-000000000003',
+        created_at = '2000-01-01T00:00:00Z',
+        updated_by = '00000000-0000-0000-0000-000000000003',
+        updated_at = '2000-01-01T00:00:00Z'
+    where id = v_project_id;
+
+    if not exists (
+      select 1 from public.seo_research_projects
+      where id = v_project_id
+        and created_by = v_created_by
+        and created_at = v_created_at
+        and updated_by = auth.uid()
+        and updated_at = now()
+    ) then
+      raise exception 'project audit fields were not protected by database trigger';
+    end if;
+  end;
+
+  if not exists (
+    select 1 from public.seo_research_sources
+    where project_id = v_project_id and created_by = auth.uid()
+  ) then
+    raise exception 'source creator should be assigned by database trigger';
+  end if;
+
+  if not exists (
+    select 1 from public.seo_content_briefs
+    where project_id = v_project_id and created_by = auth.uid()
+      and updated_by = auth.uid()
+  ) then
+    raise exception 'brief creator/updater should be assigned by database trigger';
+  end if;
 
   if (select count(*) from public.seo_research_projects) <> 1 then
     raise exception 'editor could not read the created project';
