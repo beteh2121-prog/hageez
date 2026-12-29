@@ -101,7 +101,7 @@ create or replace function public.seo_research_set_audit_fields()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $seo_research_audit$
 begin
   if tg_op = 'INSERT' then
     new.created_by := (select auth.uid());
@@ -119,7 +119,7 @@ begin
 
   return new;
 end;
-$;
+$seo_research_audit$;
 
 revoke all on function public.seo_research_set_audit_fields()
   from public, anon, authenticated;
