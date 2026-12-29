@@ -93,11 +93,17 @@ Never treat historical values in this document as current without checking.
 - Keep this security work separate from the AI product workspace. Reverify before acting.
 
 ### Supabase and migrations
-- Authoritative project reference recorded in the master guide: `ppyvxclxdyyvtrmeklqq`.
-- Prior read-only inventory found five production migration-history records and no complete repository Supabase CLI migration baseline.
-- The three Phase 1A research tables are absent from the live schema as of the last recorded read-only check.
-- Do not run production DDL, migrations, history repair or schema writes without explicit approval and exact target verification.
-- Recheck live project and migration state before any future database decision.
+- Production project: `ppyvxclxdyyvtrmeklqq` (unchanged; no writes performed).
+- Dedicated test project: `bqqyypubmndfvonortbr`, project name `Hageez test`, region `us-east-1`, PostgreSQL `17.12`, verified ACTIVE_HEALTHY on 2026-12-29.
+- The test project was initially empty: no public tables and no migration records. It is separate from production and was not populated from production data.
+- Test-only baseline migrations applied:
+  - `20261229092445_test_editor_identity_baseline`: minimal `public.profiles(id, role)` fixture with customer/editor/admin records and a restricted `public.is_blog_editor()` helper matching the existing HaGeez role contract. This is a test fixture, not a reconstruction of the full production profiles table.
+  - `20261229092456_seo_research_workspace_foundation`: the three Phase 1A research tables, indexes, RLS policies, grants and audit triggers from PR #118.
+- Verified all three research tables exist and have RLS enabled. Test rows were not retained.
+- A live SQL acceptance transaction passed customer SELECT/INSERT/UPDATE/DELETE denial; editor project/source/brief creation, reading, update and deletion; admin read/update; audit-field protection; and project-delete cascades to sources and briefs. The transaction was rolled back, leaving the three research tables empty.
+- The test run uses SQL role switching and simulated JWT subject claims. It does not yet prove browser-based Supabase Auth sessions or the /admin/seo-research UI workflow.
+- Supabase security checks reported one warning for the authenticated-executable SECURITY DEFINER helper `public.is_blog_editor()`. This helper is required by the current RLS policy design and mirrors the existing HaGeez helper; review its API exposure deliberately rather than changing production or silently changing the PR architecture.
+- Production still has the previously recorded five migration-history entries and repository baseline gap. No production schema, data, grants, policies, migrations or settings were changed. Do not use production for staging.
 
 ## 5. Current roadmap position
 
@@ -125,14 +131,14 @@ Never treat historical values in this document as current without checking.
 - Title: `docs: establish AI product continuity and detailed roadmap`.
 - Branch: `docs/ai-product-continuity-system`.
 - Current verified state at the last live check (2026-12-29): open, unmerged, not draft; GitHub reported mergeable after the latest check update.
-- Exact head verified on 2026-12-29: `49aede62673baf2352c9e0c1260c7714ed7570fa`; exact-head CI run `52413448850` completed successfully across all five jobs. This audit does not authorize merge.
+- Exact head verified on 2026-12-29: `fca575d42f107d880f5b1055c7caf37b3d49e1d2`; exact-head CI run `52487542913` completed successfully across all five jobs. This audit does not authorize merge.
 - Base: `main` at `ca257b7721a91335a05c830a0720cd9487bac4ab`.
 - Changed files: exactly four Markdown documents:
   1. `docs/AI_PRODUCT_MASTER_SPEC.md`
   2. `docs/AI_PRODUCT_IMPLEMENTATION_ROADMAP.md`
   3. `docs/AI_PRODUCT_PHASE_EXECUTION_SPEC.md`
   4. `docs/HAGEEZ_PROJECT_CONTROL.md`
-- Exact-head CI run [#52413448850](https://github.com/beteh2121-prog/hageez/actions/runs/52413448850) completed successfully against head `49aede62673baf2352c9e0c1260c7714ed7570fa`. All five jobs passed: lint/TypeScript, Blog CMS RLS tests, unit tests, isolated B2 diagnostic Worker build, and application/Cloudflare Worker build.
+- Exact-head CI run [#52487542913](https://github.com/beteh2121-prog/hageez/actions/runs/52487542913) completed successfully against head `fca575d42f107d880f5b1055c7caf37b3d49e1d2`. All five jobs passed: lint/TypeScript, Blog CMS RLS tests, unit tests, isolated B2 diagnostic Worker build, and application/Cloudflare Worker build.
 - The previous statements that this PR contained three files, used head `d04b1ba63bbe4fee7556288f4a45f5e88d034e7d`, or was waiting for run `52408096328` are obsolete and must not be used as current status.
 - PR #120 remains a documentation-only proposal. The successful CI validates this exact documentation head; it does not authorize merge. Do not merge automatically.
 
@@ -149,12 +155,12 @@ The uploaded original AI blueprint (236 lines) was compared directly with the Gi
 
 ## 7. Exact next actions
 
-1. **Unblock Phase 1A non-production acceptance:** the latest linked Supabase project listing exposes only the authoritative production project `ppyvxclxdyyvtrmeklqq`; read-only lookup of the previously designated test project `gbtvtdiyxbhidjhegeih` returns a permission error. Restore read access to that isolated project or provide an already-existing no-cost test project. Do not use production as staging and do not create a paid branch/project.
-2. Once a safe test target is accessible, verify its identity and schema, prepare only a reviewed test-only baseline from the recovered profile/role contract, and run authenticated editor/admin/customer acceptance for project, source and brief lifecycle. Do not copy production data or the broad production profile UPDATE policy.
-3. In parallel with that acceptance, reconcile the complete production schema and five recorded migration-history entries against repository state through a reviewed Supabase CLI baseline. Do not invent historical migrations or apply DDL.
-4. Keep PR #118 open until non-production acceptance, migration-baseline review, full diff/security review and the required human review are complete. PR #120 is documentation-only and has exact-head CI success; it remains open/unmerged pending the owner's review decision. PR #119 remains a separate draft security proposal.
+1. **Complete authenticated UI acceptance for Phase 1A:** the dedicated test project is now available and its database-level RLS/CRUD/audit/cascade transaction passed. Next, connect a safe non-production application/preview environment to this test project without changing production environment variables, then verify actual editor/admin/customer sessions and the `/admin/seo-research` workflow (create/edit/delete projects, add/edit/delete sources, save/reload briefs, loading/errors/accessibility and no auto-publishing).
+2. Review the test helper warning for `public.is_blog_editor()` and confirm the chosen RPC exposure boundary. Do not broaden grants or change production helper permissions as a shortcut.
+3. Separately reconcile the complete production schema and five recorded migration-history entries against repository state through a reviewed Supabase CLI baseline. Do not invent historical migrations or apply DDL.
+4. Keep PR #118 open until authenticated UI acceptance, migration-baseline review, full diff/security review and the required human review are complete. PR #120 remains open/unmerged; its latest exact-head CI passed. PR #119 remains a separate draft security proposal.
 
-**Production status:** no production SQL/DDL, data writes, grants/policies, migrations, merges or deployments were performed in this session. No new Supabase project or paid resource was created.
+**Environment status:** the dedicated test database received two test-only migrations and a rolled-back acceptance transaction. Production project `ppyvxclxdyyvtrmeklqq` had no SQL/DDL, data writes, grants/policies, migrations or settings changed. No PR was merged and no deployment was performed.
 
 ## 8. Session handover template
 
@@ -197,6 +203,13 @@ Paste this into a new conversation if needed:
 >
 > **Your first response must summarize the verified current project position and the single next action, not repeat the entire roadmap.**
 
+### 2026-12-29 — Phase 1A non-production database acceptance
+- Connected to the user-provided Supabase test project `bqqyypubmndfvonortbr` (`Hageez test`), verified it was active and initially empty, and kept production `ppyvxclxdyyvtrmeklqq` untouched.
+- Applied test-only baseline and Phase 1A foundation migrations `20261229092445` and `20261229092456`.
+- Verified three research tables with RLS enabled; executed and passed customer/editor/admin SQL role acceptance, audit-field protection, source lifecycle and project cascade checks inside a transaction that was rolled back.
+- Remaining Phase 1A acceptance is real authenticated UI/browser testing; SQL role simulation is not a substitute for real Supabase Auth sessions.
+- PR #118 exact-head CI run `52483512674` passed all five jobs; PR #120 exact-head CI run `52487542913` passed all five jobs on head `fca575d42f107d880f5b1055c7caf37b3d49e1d2`.
+- No production changes, merges or deployments.
 ## 10. Change log
 
 - 2026-12-29: Initial continuity handover created from the original user instructions, original AI product blueprint, existing GitHub documentation, live main/PR metadata and exact-head CI evidence. Documentation branch: `docs/ai-product-continuity-system`.
@@ -213,7 +226,7 @@ Paste this into a new conversation if needed:
 
 ### Current documentation branch handover
 
-- At the start of this live verification, PR #120 branch `docs/ai-product-continuity-system` was at `49aede62673baf2352c9e0c1260c7714ed7570fa`.
-- Exact-head CI run [#52413448850](https://github.com/beteh2121-prog/hageez/actions/runs/52413448850) passed all five jobs on that SHA.
-- This handover update changes only this Markdown file on the PR #120 branch. The resulting new commit must receive its own exact-head CI; the earlier successful run does not validate the new documentation commit.
+- PR #120 branch `docs/ai-product-continuity-system` was verified at `fca575d42f107d880f5b1055c7caf37b3d49e1d2`.
+- Exact-head CI run [#52487542913](https://github.com/beteh2121-prog/hageez/actions/runs/52487542913) passed all five jobs on that SHA.
+- This handover update records the newly available test project and completed database-level acceptance. The resulting documentation commit must receive its own exact-head CI; the earlier successful run does not validate a new commit.
 - PR #120 remains open and unmerged. Do not merge automatically.
