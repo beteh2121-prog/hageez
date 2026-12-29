@@ -43,6 +43,7 @@ function createQueryClient(options?: { projectError?: string }) {
           inserted = value as Record<string, unknown>;
         } else if (method === 'update') {
           operation = 'update';
+          inserted = value as Record<string, unknown>;
         } else if (method === 'delete') {
           operation = 'delete';
         } else if (method === 'upsert') {
@@ -183,6 +184,47 @@ describe('SEO research workspace UI', () => {
       expect(screen.getByText('Saved')).toBeTruthy();
     });
     expect(mock.from).toHaveBeenCalledWith('seo_research_projects');
+  });
+
+
+  it('creates, edits, and deletes a manual source reference without fetching its URL', async () => {
+    const mock = createQueryClient();
+    mockCreateClient.mockReturnValue(mock.client);
+    vi.stubGlobal('confirm', vi.fn(() => true));
+
+    render(<SeoResearchWorkspace />);
+
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Source lifecycle test' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Source evidence handling' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'Source lifecycle test' })).toBeTruthy();
+
+    const sourceSection = screen.getByRole('heading', { name: 'Source references' }).closest('section');
+    if (!sourceSection) throw new Error('Source references section was not rendered.');
+
+    fireEvent.change(within(sourceSection).getByPlaceholderText('https://example.com/source'), {
+      target: { value: 'https://example.org/reference' },
+    });
+    fireEvent.change(within(sourceSection).getByPlaceholderText('Source title (optional)'), {
+      target: { value: 'Reference source' },
+    });
+    fireEvent.click(within(sourceSection).getByRole('button', { name: 'Save source' }));
+
+    expect(await within(sourceSection).findByRole('link', { name: 'Reference source' })).toBeTruthy();
+    expect(mock.from).toHaveBeenCalledWith('seo_research_sources');
+    expect(mockToast.success).toHaveBeenCalledWith('Source reference saved. HaGeez did not fetch the URL.');
+
+    fireEvent.click(within(sourceSection).getByRole('button', { name: 'Edit' }));
+    fireEvent.change(within(sourceSection).getByPlaceholderText('Source title'), {
+      target: { value: 'Updated reference' },
+    });
+    fireEvent.click(within(sourceSection).getByRole('button', { name: 'Save' }));
+    expect(await within(sourceSection).findByRole('link', { name: 'Updated reference' })).toBeTruthy();
+    expect(mockToast.success).toHaveBeenCalledWith('Source reference updated.');
+
+    fireEvent.click(within(sourceSection).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(within(sourceSection).getByText('No source references saved.')).toBeTruthy());
+    expect(mockToast.success).toHaveBeenCalledWith('Source reference deleted.');
   });
 
 });
