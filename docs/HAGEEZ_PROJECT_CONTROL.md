@@ -96,14 +96,16 @@ Never treat historical values in this document as current without checking.
 - Production project: `ppyvxclxdyyvtrmeklqq` (unchanged; no writes performed).
 - Dedicated test project: `bqqyypubmndfvonortbr`, project name `Hageez test`, region `us-east-1`, PostgreSQL `17.12`, verified ACTIVE_HEALTHY on 2026-12-29.
 - The test project was initially empty: no public tables and no migration records. It is separate from production and was not populated from production data.
-- Test-only baseline migrations applied:
+- Test-only migrations applied:
   - `20261229092445_test_editor_identity_baseline`: minimal `public.profiles(id, role)` fixture with customer/editor/admin records and a restricted `public.is_blog_editor()` helper matching the existing HaGeez role contract. This is a test fixture, not a reconstruction of the full production profiles table.
   - `20261229092456_seo_research_workspace_foundation`: the three Phase 1A research tables, indexes, RLS policies, grants and audit triggers from PR #118.
-- Verified all three research tables exist and have RLS enabled. Test rows were not retained.
-- A live SQL acceptance transaction passed customer SELECT/INSERT/UPDATE/DELETE denial; editor project/source/brief creation, reading, update and deletion; admin read/update; audit-field protection; and project-delete cascades to sources and briefs. The transaction was rolled back, leaving the three research tables empty.
-- The test run uses SQL role switching and simulated JWT subject claims. It does not yet prove browser-based Supabase Auth sessions or the /admin/seo-research UI workflow.
-- Supabase security checks reported one warning for the authenticated-executable SECURITY DEFINER helper `public.is_blog_editor()`. This helper is required by the current RLS policy design and mirrors the existing HaGeez helper; review its API exposure deliberately rather than changing production or silently changing the PR architecture.
-- Production still has the previously recorded five migration-history entries and repository baseline gap. No production schema, data, grants, policies, migrations or settings were changed. Do not use production for staging.
+  - `20261229092850_test_auth_profile_bootstrap`: adds the profile fields required by the real admin layout (`email`, `full_name`), an own-profile SELECT policy and a hardened test-only `auth.users` insert trigger that creates a default-customer profile. No production trigger or profile schema was changed. A foreign key from the fixture profiles to `auth.users` was intentionally not added because the three SQL RLS fixture identities are simulated and have no corresponding Auth users.
+- Verified all three research tables exist and have RLS enabled. The three fixture profiles remain; the three research tables contain zero rows after the acceptance transactions.
+- SQL acceptance passed customer SELECT/INSERT/UPDATE/DELETE denial; editor project/source/brief creation, reading, update and deletion; admin read/update; audit-field protection; and project-delete cascades to sources and briefs. Transactions were rolled back.
+- Additional Auth bootstrap acceptance passed: inserting a temporary `auth.users` row invoked the profile trigger with the expected email/name/customer role; the signed-in identity could read its own profile but not another profile. The transaction was rolled back.
+- `public.is_blog_editor()` was checked explicitly: anon execution is denied; authenticated customer returns false; authenticated editor returns true. Supabase's linter still reports the expected warning because authenticated users can call this SECURITY DEFINER helper through `/rest/v1/rpc/is_blog_editor`. It accepts no user ID and evaluates only `auth.uid()`; the warning is documented for deliberate API-boundary review, not silently suppressed.
+- These checks still do not prove a real browser session or the `/admin/seo-research` UI workflow. A local app run against this test project is the next acceptance step; use only the test project's URL and anon/publishable key in local `.env.local`, never production credentials. Create temporary users in the test project's Supabase Auth dashboard; the test trigger creates customer profiles, then set only the test editor account's `profiles.role` to `editor` in the test SQL editor. Do not send passwords or service-role keys in chat.
+- Production still has the five recorded migration-history entries and repository baseline gap. No production schema, data, grants, policies, migrations or settings were changed. Do not use production for staging.
 
 ## 5. Current roadmap position
 
@@ -155,10 +157,11 @@ The uploaded original AI blueprint (236 lines) was compared directly with the Gi
 
 ## 7. Exact next actions
 
-1. **Complete authenticated UI acceptance for Phase 1A:** the dedicated test project is now available and its database-level RLS/CRUD/audit/cascade transaction passed. Next, connect a safe non-production application/preview environment to this test project without changing production environment variables, then verify actual editor/admin/customer sessions and the `/admin/seo-research` workflow (create/edit/delete projects, add/edit/delete sources, save/reload briefs, loading/errors/accessibility and no auto-publishing).
-2. Review the test helper warning for `public.is_blog_editor()` and confirm the chosen RPC exposure boundary. Do not broaden grants or change production helper permissions as a shortcut.
-3. Separately reconcile the complete production schema and five recorded migration-history entries against repository state through a reviewed Supabase CLI baseline. Do not invent historical migrations or apply DDL.
-4. Keep PR #118 open until authenticated UI acceptance, migration-baseline review, full diff/security review and the required human review are complete. PR #120 remains open/unmerged; its latest exact-head CI passed. PR #119 remains a separate draft security proposal.
+1. **Complete browser-level Phase 1A acceptance against the test project:** the test database now has the profile fields, own-profile read policy and Auth profile bootstrap needed by the admin layout. Use a local checkout of PR #118 (not production): `git fetch origin pull/118/head:feat/unified-seo-research-workspace-phase-1a`, `git switch feat/unified-seo-research-workspace-phase-1a`, `npm ci`, then configure `.env.local` with `NEXT_PUBLIC_SUPABASE_URL=https://bqqyypubmndfvonortbr.supabase.co` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` set to the test project's anon/publishable key; run `npm run dev` and test `/admin/seo-research` at `http://localhost:3000`. Create temporary customer/editor users in the test project's Auth dashboard; promote only the editor test profile to role `editor` through that test project's SQL editor. Never use production keys or send credentials in chat.
+2. Verify customer redirection, editor/admin access, project/source/brief CRUD, save/reload, validation, error/loading states, responsive/accessibility behavior and no auto-publishing. Record observed outcomes; SQL role simulation is not a substitute for these browser tests.
+3. Review the `public.is_blog_editor()` RPC warning deliberately. Current test checks prove anon is denied and the authenticated function returns only the current user's editor-role boolean. Do not broaden grants or change production helper permissions as a shortcut.
+4. Separately reconcile the complete production schema and five recorded migration-history entries against repository state through a reviewed Supabase CLI baseline. Do not invent historical migrations or apply DDL.
+5. Keep PR #118 open until browser acceptance, migration-baseline review, full diff/security review and required human review are complete. PR #120 remains open/unmerged; its latest documentation commit's exact-head CI is pending. PR #119 remains a separate draft security proposal.
 
 **Environment status:** the dedicated test database received two test-only migrations and a rolled-back acceptance transaction. Production project `ppyvxclxdyyvtrmeklqq` had no SQL/DDL, data writes, grants/policies, migrations or settings changed. No PR was merged and no deployment was performed.
 
@@ -210,6 +213,12 @@ Paste this into a new conversation if needed:
 - Remaining Phase 1A acceptance is real authenticated UI/browser testing; SQL role simulation is not a substitute for real Supabase Auth sessions.
 - PR #118 exact-head CI run `52483512674` passed all five jobs; PR #120 exact-head CI run `52487542913` passed all five jobs on head `fca575d42f107d880f5b1055c7caf37b3d49e1d2`.
 - No production changes, merges or deployments.
+### 2026-12-29 — Auth-compatible Phase 1A test fixture
+- Added test-only migration `20261229092850_test_auth_profile_bootstrap` to support the actual admin layout's profile lookup and the existing Auth user-created profile trigger contract.
+- Verified the Auth trigger and own-profile SELECT policy in a rolled-back SQL transaction. Verified `is_blog_editor()` rejects anon and returns false for a customer / true for an editor.
+- The authenticated UI is still not browser-verified. The project-control runbook now specifies a local PR #118 checkout using only the dedicated test project's Supabase URL and public anon/publishable key.
+- No production changes. No Cloudflare preview or production deployment was created.
+
 ## 10. Change log
 
 - 2026-12-29: Initial continuity handover created from the original user instructions, original AI product blueprint, existing GitHub documentation, live main/PR metadata and exact-head CI evidence. Documentation branch: `docs/ai-product-continuity-system`.
