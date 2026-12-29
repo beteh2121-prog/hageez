@@ -154,7 +154,7 @@ The uploaded original AI blueprint (236 lines) was compared directly with the Gi
 3. Close PR #118's remaining gates: authenticated admin/editor UI acceptance against a prepared non-production schema; proper Supabase CLI initialization and migration-history baseline/reconciliation; reviewed migration preparation; full security/regression review.
 4. Keep production DB changes, migration application, merge and deployment separately gated by explicit user authorization. PR #119 remains a separate draft security proposal and is not part of Phase 1A.
 
-## 7. Session handover template
+## 8. Session handover template
 
 At the end of every substantial work session, update this file with:
 
@@ -170,7 +170,7 @@ At the end of every substantial work session, update this file with:
 
 When a session ends mid-task, record the last completed step and the next precise operation. Do not mark partially completed work as done.
 
-## 8. New-chat kickoff instruction
+## 9. New-chat kickoff instruction
 
 Paste this into a new conversation if needed:
 
@@ -195,12 +195,12 @@ Paste this into a new conversation if needed:
 >
 > **Your first response must summarize the verified current project position and the single next action, not repeat the entire roadmap.**
 
-## 9. Change log
+## 10. Change log
 
 - 2026-12-29: Initial continuity handover created from the original user instructions, original AI product blueprint, existing GitHub documentation, live main/PR metadata and exact-head CI evidence. Documentation branch: `docs/ai-product-continuity-system`.
 
 
-## 10. Detailed 13-phase execution specification — added 2026-12-29
+## 11. Detailed 13-phase execution specification — added 2026-12-29
 
 - Added [AI_PRODUCT_PHASE_EXECUTION_SPEC.md](AI_PRODUCT_PHASE_EXECUTION_SPEC.md) on the documentation branch.
 - This companion document expands every phase (0–12) with outcome, user workflow where relevant, detailed work packages, architecture/data boundaries, security and failure handling, tests/exit criteria, dependencies and phase-specific risks.
@@ -212,6 +212,9 @@ Paste this into a new conversation if needed:
 ### Current documentation branch handover
 
 - Branch: `docs/ai-product-continuity-system`.
-- Latest known documentation commits: execution spec `25e07db6338c9c42e7f8659a3cd3e219f2efcd56`; roadmap link `2315dd016beb43575e22f5b80d464ab35b6830c9`; this control-file update follows those commits.
-- PR #120 remains the review vehicle. Its exact current head and exact-head CI must be fetched again before describing the documentation PR as verified.
-- Next action: fetch all four documentation files from the branch, perform a completeness and cross-link review, verify the exact latest PR head and CI, then report any remaining gaps. Do not merge automatically.
+- PR #120 current head after reconciling this control file: `51216ecd74f6b6939d8f514e64c6e8fc6a0836db`.
+- Control-file blob SHA: `d8509cab34e0bfc18178bb4597f4e90e4b595a0a`.
+- The earlier successful run `52411178815` validated the previous head `d60e0ca3c5726303122c9b1e883d0008e7b8e6e9`, not this new head.
+- Fresh exact-head CI run `52413280628` was queued when checked; three of five checks were visible and queued at that moment. Do not report the new head as CI-passed until all five checks complete successfully.
+- The PR remains open and unmerged. GitHub temporarily reported `mergeable: false` while the new checks were pending; recheck after CI completes.
+- Next action: verify all five checks for exact head `51216ecd74f6b6939d8f514e64c6e8fc6a0836db`, then complete the human review/authorization decision for PR #120. Do not merge automatically.
