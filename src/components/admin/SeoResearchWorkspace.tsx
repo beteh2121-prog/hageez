@@ -191,7 +191,9 @@ export default function SeoResearchWorkspace() {
           .maybeSingle(),
       ]);
 
-      if (cancelled) return;
+      // The ref is updated synchronously by selectProject, before React runs this effect's cleanup.
+      // Check both guards so a response resolving in that narrow transition cannot overwrite the new selection.
+      if (cancelled || selectedProjectIdRef.current !== selectedProjectId) return;
       if (sourceResult.error) {
         toast.error('Could not load source references.');
         setSources([]);
