@@ -4,6 +4,8 @@
 
 begin;
 
+-- Audit actor IDs intentionally remain UUID snapshots without profile FKs so
+-- historical provenance survives deletion of an editor/customer profile.
 create table public.seo_research_projects (
   id uuid primary key default gen_random_uuid(),
   title text not null check (char_length(btrim(title)) between 1 and 180),
@@ -28,8 +30,8 @@ create table public.seo_research_projects (
   status text not null default 'draft' check (status in (
     'draft', 'researching', 'brief_ready', 'archived'
   )),
-  created_by uuid references public.profiles(id) on delete set null default auth.uid(),
-  updated_by uuid references public.profiles(id) on delete set null default auth.uid(),
+  created_by uuid default auth.uid(),
+  updated_by uuid default auth.uid(),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -63,7 +65,7 @@ create table public.seo_research_sources (
   verification_status text not null default 'unverified' check (
     verification_status in ('unverified', 'editor_verified', 'needs_review')
   ),
-  created_by uuid references public.profiles(id) on delete set null default auth.uid(),
+  created_by uuid default auth.uid(),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint seo_research_sources_project_url_unique unique (project_id, normalized_url)
@@ -85,8 +87,8 @@ create table public.seo_content_briefs (
   metadata_recommendations jsonb not null default '{}'::jsonb
     check (jsonb_typeof(metadata_recommendations) = 'object'),
   status text not null default 'draft' check (status in ('draft', 'in_review', 'approved')),
-  created_by uuid references public.profiles(id) on delete set null default auth.uid(),
-  updated_by uuid references public.profiles(id) on delete set null default auth.uid(),
+  created_by uuid default auth.uid(),
+  updated_by uuid default auth.uid(),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
