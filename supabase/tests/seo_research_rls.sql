@@ -318,3 +318,64 @@ $$;
 reset role;
 
 \echo 'SEO research workspace RLS and lifecycle tests passed.'
+
+
+-- Deleting a profile must not be blocked by audit-field immutability, and
+-- historical actor UUIDs must remain available after the profile is removed.
+insert into public.profiles (id, role) values
+  ('00000000-0000-0000-0000-000000000004', 'editor');
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000004', false);
+do $profile_delete_audit$
+declare
+  v_project_id uuid;
+begin
+  insert into public.seo_research_projects (title, content_type, topic)
+  values ('Profile deletion audit check', 'blog_article', 'Audit provenance')
+  returning id into v_project_id;
+
+  insert into public.seo_research_sources (project_id, url, normalized_url)
+  values (v_project_id, 'https://example.org/profile-audit',
+    'https://example.org/profile-audit');
+
+  insert into public.seo_content_briefs (project_id, search_intent)
+  values (v_project_id, 'Preserve historical editor attribution.');
+end;
+$profile_delete_audit$;
+reset role;
+
+delete from public.profiles
+where id = '00000000-0000-0000-0000-000000000004';
+
+do $profile_delete_audit_check$
+begin
+  if not exists (
+    select 1 from public.seo_research_projects
+    where title = 'Profile deletion audit check'
+      and created_by = '00000000-0000-0000-0000-000000000004'
+      and updated_by = '00000000-0000-0000-0000-000000000004'
+  ) then
+    raise exception 'project audit provenance was not preserved after profile deletion';
+  end if;
+
+  if not exists (
+    select 1 from public.seo_research_sources
+    where url = 'https://example.org/profile-audit'
+      and created_by = '00000000-0000-0000-0000-000000000004'
+  ) then
+    raise exception 'source audit provenance was not preserved after profile deletion';
+  end if;
+
+  if not exists (
+    select 1 from public.seo_content_briefs b
+    join public.seo_research_projects p on p.id = b.project_id
+    where p.title = 'Profile deletion audit check'
+      and b.created_by = '00000000-0000-0000-0000-000000000004'
+      and b.updated_by = '00000000-0000-0000-0000-000000000004'
+  ) then
+    raise exception 'brief audit provenance was not preserved after profile deletion';
+  end if;
+end;
+$profile_delete_audit_check$;
+
