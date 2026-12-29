@@ -132,6 +132,8 @@ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002
 do $$
 declare
   v_project_id uuid;
+  v_created_by uuid;
+  v_created_at timestamptz;
 begin
   insert into public.seo_research_projects (
     title, content_type, topic, primary_keyword, target_content_ref
@@ -155,31 +157,26 @@ begin
   );
 
   -- Creation provenance is immutable; update provenance is assigned by the DB.
-  declare
-    v_created_by uuid;
-    v_created_at timestamptz;
-  begin
-    select created_by, created_at into v_created_by, v_created_at
-    from public.seo_research_projects where id = v_project_id;
+  select created_by, created_at into v_created_by, v_created_at
+  from public.seo_research_projects where id = v_project_id;
 
-    update public.seo_research_projects
-    set created_by = '00000000-0000-0000-0000-000000000003',
-        created_at = '2000-01-01T00:00:00Z',
-        updated_by = '00000000-0000-0000-0000-000000000003',
-        updated_at = '2000-01-01T00:00:00Z'
-    where id = v_project_id;
+  update public.seo_research_projects
+  set created_by = '00000000-0000-0000-0000-000000000003',
+      created_at = '2000-01-01T00:00:00Z',
+      updated_by = '00000000-0000-0000-0000-000000000003',
+      updated_at = '2000-01-01T00:00:00Z'
+  where id = v_project_id;
 
-    if not exists (
-      select 1 from public.seo_research_projects
-      where id = v_project_id
-        and created_by = v_created_by
-        and created_at = v_created_at
-        and updated_by = auth.uid()
-        and updated_at = now()
-    ) then
-      raise exception 'project audit fields were not protected by database trigger';
-    end if;
-  end;
+  if not exists (
+    select 1 from public.seo_research_projects
+    where id = v_project_id
+      and created_by = v_created_by
+      and created_at = v_created_at
+      and updated_by = auth.uid()
+      and updated_at = now()
+  ) then
+    raise exception 'project audit fields were not protected by database trigger';
+  end if;
 
   if not exists (
     select 1 from public.seo_research_sources
