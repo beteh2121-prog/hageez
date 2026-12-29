@@ -298,7 +298,7 @@ describe('SEO research workspace UI', () => {
     fireEvent.change(editName, { target: { value: 'Unsaved revised title' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save project changes' }));
 
-    expect(await screen.findByText('Project update was rejected.')).toBeTruthy();
+    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith('Project update was rejected.'));
     expect(screen.getByRole('button', { name: 'Save project changes' })).toBeTruthy();
     expect(screen.getByLabelText('Project name')).toHaveProperty('value', 'Unsaved revised title');
     expect(screen.getByRole('heading', { name: 'Project edit failure test' })).toBeTruthy();
@@ -332,8 +332,7 @@ describe('SEO research workspace UI', () => {
       target: { value: 'https://example.org/reference' },
     });
     fireEvent.click(within(sourceSection).getByRole('button', { name: 'Save source' }));
-    expect(await screen.findByText('duplicate key value violates unique constraint')).toBeTruthy();
-    expect(mockToast.error).toHaveBeenCalledWith('This source is already saved in the project.');
+    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith('This source is already saved in the project.'));
     expect(mockToast.success).not.toHaveBeenCalledWith('Source reference saved. HaGeez did not fetch the URL.');
   });
 
