@@ -39,7 +39,7 @@ function createQueryClient(options?: { projectError?: string }) {
     for (const method of ['select', 'order', 'eq', 'insert', 'update', 'delete', 'upsert']) {
       builder[method] = vi.fn((value?: unknown) => {
         if ((method === 'insert' || method === 'upsert') && value && typeof value === 'object') {
-          operation = 'insert';
+          operation = method;
           inserted = value as Record<string, unknown>;
         } else if (method === 'update') {
           operation = 'update';
@@ -137,4 +137,33 @@ describe('SEO research workspace UI', () => {
     expect(mock.from).toHaveBeenCalledWith('seo_research_projects');
     expect(mockToast.success).toHaveBeenCalledWith('Research project created.');
   });
+
+  it('saves the editable content brief and marks the project brief-ready', async () => {
+    const mock = createQueryClient();
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Brief persistence test' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Search intent research' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'Brief persistence test' })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText(/Search intent notes/), {
+      target: { value: 'Readers are comparing reliable study resources.' },
+    });
+    fireEvent.change(screen.getByLabelText(/Confidence/), { target: { value: 'medium' } });
+    fireEvent.change(screen.getByLabelText(/Recommended format/), { target: { value: 'Detailed guide' } });
+    fireEvent.change(screen.getByLabelText(/Unique angle/), { target: { value: 'Grounded source notes and clear context.' } });
+    fireEvent.change(screen.getByLabelText(/Outline/), { target: { value: 'Overview\\nKey details' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save brief/ }));
+
+    await waitFor(() => {
+      expect(mock.from).toHaveBeenCalledWith('seo_content_briefs');
+      expect(mockToast.success).toHaveBeenCalledWith('Content brief saved.');
+      expect(screen.getByText('Saved')).toBeTruthy();
+    });
+    expect(mock.from).toHaveBeenCalledWith('seo_research_projects');
+  });
+
 });
