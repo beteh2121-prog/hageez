@@ -457,4 +457,35 @@ describe('SEO research workspace UI', () => {
     });
   });
 
+
+  it('updates project details and exits edit mode after a successful save', async () => {
+    const mock = createQueryClient();
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Project before edit' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Original project topic' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'Project before edit' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit project' }));
+    fireEvent.change(screen.getByLabelText('Project name'), {
+      target: { value: 'Project after edit' },
+    });
+    fireEvent.change(screen.getByLabelText('Topic'), {
+      target: { value: 'Updated project topic' },
+    });
+    fireEvent.change(screen.getByLabelText('Primary keyword'), {
+      target: { value: 'updated orthodox keyword' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save project changes' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Project after edit' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Save project changes' })).toBeNull();
+      expect(mockToast.success).toHaveBeenCalledWith('Research project updated.');
+    });
+  });
+
 });
