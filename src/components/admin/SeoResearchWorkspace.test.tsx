@@ -363,11 +363,13 @@ describe('SEO research workspace UI', () => {
     });
     fireEvent.click(within(sourceSection).getByRole('button', { name: 'Save' }));
 
-    expect(mockToast.error).toHaveBeenCalledWith('This source is already saved in the project.');
-    expect(within(sourceSection).getByPlaceholderText('Source URL')).toHaveProperty(
-      'value',
-      'https://example.org/already-saved',
-    );
+    await waitFor(() => {
+      expect(mockToast.error).toHaveBeenCalledWith('This source is already saved in the project.');
+      expect(within(sourceSection).getByPlaceholderText('Source URL')).toHaveProperty(
+        'value',
+        'https://example.org/already-saved',
+      );
+    });
     expect(mockToast.success).not.toHaveBeenCalledWith('Source reference updated.');
   });
 
