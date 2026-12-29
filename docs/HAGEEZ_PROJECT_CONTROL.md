@@ -124,15 +124,16 @@ Never treat historical values in this document as current without checking.
 - PR #120: https://github.com/beteh2121-prog/hageez/pull/120
 - Title: `docs: establish AI product continuity and detailed roadmap`.
 - Branch: `docs/ai-product-continuity-system`.
-- Current verified state (2026-12-29): open, unmerged, not draft, mergeable.
-- Exact head: `d60e0ca3c5726303122c9b1e883d0008e7b8e6e9`.
+- Current verified state at the last live check (2026-12-29): open, unmerged, not draft; GitHub reported mergeable after the latest check update.
+- Last inspected branch head before this handover correction: `33319d23f3a05132cbbae975a984b604d6df3904`. Re-fetch PR metadata for the head created by this correction; never treat this recorded SHA as permanently current.
 - Base: `main` at `ca257b7721a91335a05c830a0720cd9487bac4ab`.
 - Changed files: exactly four Markdown documents:
   1. `docs/AI_PRODUCT_MASTER_SPEC.md`
   2. `docs/AI_PRODUCT_IMPLEMENTATION_ROADMAP.md`
   3. `docs/AI_PRODUCT_PHASE_EXECUTION_SPEC.md`
   4. `docs/HAGEEZ_PROJECT_CONTROL.md`
-- Exact-head CI: run [#52411178815](https://github.com/beteh2121-prog/hageez/actions/runs/52411178815), completed successfully; all five checks passed (Build verification, Unit tests, Isolated B2 diagnostic Worker build, Lint & TypeScript, Blog CMS RLS tests).
+- Earlier exact-head CI run [#52411178815](https://github.com/beteh2121-prog/hageez/actions/runs/52411178815) passed all five checks on prior head `d60e0ca3c5726303122c9b1e883d0008e7b8e6e9`.
+- Run [#52413318080](https://github.com/beteh2121-prog/hageez/actions/runs/52413318080) was running against inspected head `33319d23f3a05132cbbae975a984b604d6df3904`; the last check showed the Blog CMS RLS job passed while Isolated B2 diagnostic Worker build and Lint & TypeScript were still in progress. The other expected checks had not yet appeared. Verify CI for the new head created by this control-file correction before claiming success.
 - The previous statements that this PR contained three files, used head `d04b1ba63bbe4fee7556288f4a45f5e88d034e7d`, or was waiting for run `52408096328` are obsolete and must not be used as current status.
 - PR #120 remains a documentation-only proposal. The successful CI validates this exact documentation head; it does not authorize merge. Do not merge automatically.
 
@@ -212,9 +213,7 @@ Paste this into a new conversation if needed:
 ### Current documentation branch handover
 
 - Branch: `docs/ai-product-continuity-system`.
-- PR #120 current head after reconciling this control file: `51216ecd74f6b6939d8f514e64c6e8fc6a0836db`.
-- Control-file blob SHA: `d8509cab34e0bfc18178bb4597f4e90e4b595a0a`.
-- The earlier successful run `52411178815` validated the previous head `d60e0ca3c5726303122c9b1e883d0008e7b8e6e9`, not this new head.
-- Fresh exact-head CI run `52413280628` was queued when checked; three of five checks were visible and queued at that moment. Do not report the new head as CI-passed until all five checks complete successfully.
-- The PR remains open and unmerged. GitHub temporarily reported `mergeable: false` while the new checks were pending; recheck after CI completes.
-- Next action: verify all five checks for exact head `51216ecd74f6b6939d8f514e64c6e8fc6a0836db`, then complete the human review/authorization decision for PR #120. Do not merge automatically.
+- The prior control-file revision was committed as `33319d23f3a05132cbbae975a984b604d6df3904`; this correction advances the branch again.
+- At the last live check before this correction, run `52413318080` was still running against that prior head. The new commit must receive and pass its own exact-head CI before this PR is considered verified.
+- The PR remains open and unmerged. Recheck `mergeable` after the latest exact-head checks complete.
+- Next action: verify all five checks against the new live PR head, then complete the human review/authorization decision for PR #120. Do not merge automatically.
