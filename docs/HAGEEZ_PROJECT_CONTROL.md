@@ -261,3 +261,13 @@ Paste this into a new conversation if needed:
 - The test uses mocked server Supabase/Auth responses. It validates the layout's application authorization decisions but is not a real hosted Supabase Auth browser test.
 - PR #118 remains open/unmerged. PR #120 remains open/unmerged. No production SQL/DDL, data, grants/policies, secrets, environment variables, deployment settings or production Worker deployments were changed. The dedicated test database was not modified in this step.
 - Next action: obtain exact-head CI for `9c501a9701801a6b66dd93a00f1196469ae001f9`; inspect and fix any failure before expanding the UI test surface.
+
+
+### 2026-12-29 — Exact-head authorization and documentation CI reconciliation
+
+- PR #118 CI run [#52494240109](https://github.com/beteh2121-prog/hageez/actions/runs/52494240109) passed all five jobs against exact implementation head `9c501a9701801a6b66dd93a00f1196469ae001f9`, validating the server admin-layout authorization tests for unauthenticated, auth-error, customer, missing-profile, editor and admin cases.
+- PR #120 CI run [#52494277567](https://github.com/beteh2121-prog/hageez/actions/runs/52494277567) passed all five jobs against exact documentation head `2dc6be5232848c415b9ab2e82ebe7c58e8ebd0b3`.
+- Added a further content-brief save acceptance test to `src/components/admin/SeoResearchWorkspace.test.tsx`. It exercises entering brief fields, upserting the brief, showing the saved state and requesting the project status update. Latest PR #118 head is now `5391f2f2fb63ebe89eb6fda124dc2e47391d4a14`; this new test commit has not yet been confirmed by exact-head CI.
+- The brief test uses a mocked Supabase client. It verifies the component's client-side workflow but does not prove persistence against the hosted test database or a real browser/Auth session.
+- PR #118 and PR #120 remain open and unmerged. No production database changes, migrations, permissions, secrets, environment variables, Cloudflare settings, merge or deployment occurred.
+- Next action: obtain exact-head CI for PR #118 head `5391f2f2fb63ebe89eb6fda124dc2e47391d4a14`, inspect all five jobs and fix any test issues. Then continue the Phase 1A source/brief CRUD and error-state acceptance matrix; keep hosted Auth/browser acceptance explicitly unverified.
