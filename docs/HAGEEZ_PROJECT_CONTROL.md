@@ -285,3 +285,14 @@ Paste this into a new conversation if needed:
 - PR #120 latest checked head before this handover update: `6ff2916262a088d671eef262c33a44278c1ca29d`; its five-job CI run passed. This control-document update will create a new PR #120 head and needs its own exact-head CI check.
 - Both PRs remain open and unmerged. No production database, migration, permission, secret, deployment configuration, or Worker deployment was changed. No production operation was performed.
 - **Exact next action:** check for CI on PR #118 head `1f9be471dc1807e367eacbe8cdbff8188e57bf3c`; if a run exists, inspect all five jobs and fix any failures. If no run exists, investigate why the GitHub Actions workflow was not triggered before making further implementation changes. Then verify the new tests and continue with content-brief reload, project edit/delete error paths, and source/brief validation coverage.
+
+### 2026-12-29 — CI completion and content-brief reload acceptance
+
+- The two previously pending five-job CI runs completed successfully:
+  - PR #118 exact head `1f9be471dc1807e367eacbe8cdbff8188e57bf3c`: run [#52604594256](https://github.com/beteh2121-prog/hageez/actions/runs/52604594256), all five jobs passed.
+  - PR #120 exact head `20a92b9d8382a8bda0326995b2ec2d34d2573ef5`: run [#52604644348](https://github.com/beteh2121-prog/hageez/actions/runs/52604644348), all five jobs passed.
+- Phase 1A acceptance was extended with a content-brief reload test. The test saves all brief fields, unmounts and reopens the workspace using the same mock persistence store, and asserts that the saved intent, confidence, format, unique angle, and outline are restored.
+- The mock now models the brief upsert/read-back behavior needed for this UI lifecycle test. This remains a mocked component test, not a live hosted database persistence test.
+- Latest PR #118 head: `d4c6812c1b15c40dd07f89bb268f1b3498b11c4f`. CI run [#52606930045](https://github.com/beteh2121-prog/hageez/actions/runs/52606930045) is queued; do not mark the reload test as verified until all five jobs pass.
+- Both PRs remain open and unmerged. Production Supabase and Cloudflare remain untouched; no migration, production SQL, deployment, merge, or secrets changes occurred.
+- Next: inspect exact-head CI for `d4c6812c1b15c40dd07f89bb268f1b3498b11c4f`, fix any failures, then cover project-edit failure handling and invalid/duplicate source input paths. Continue to distinguish mocked UI acceptance from real hosted Auth/database acceptance.
