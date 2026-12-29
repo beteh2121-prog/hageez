@@ -193,7 +193,9 @@ begin
     raise exception 'brief creator/updater should be assigned by database trigger';
   end if;
 
-  if (select count(*) from public.seo_research_projects) <> 1 then
+  if not exists (
+    select 1 from public.seo_research_projects where id = v_project_id
+  ) then
     raise exception 'editor could not read the created project';
   end if;
   if (select count(*) from public.seo_research_sources where project_id = v_project_id) <> 1 then
