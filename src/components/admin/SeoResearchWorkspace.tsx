@@ -141,10 +141,10 @@ export default function SeoResearchWorkspace() {
     } else {
       const rows = (data ?? []) as ResearchProject[];
       setProjects(rows);
-      if (!selectedProjectId && rows[0]) selectProject(rows[0].id);
+      if (!selectedProjectIdRef.current && rows[0]) selectProject(rows[0].id);
     }
     setLoading(false);
-  }, [selectedProjectId, supabase]);
+  }, [supabase]);
 
   useEffect(() => {
     void loadProjects();
