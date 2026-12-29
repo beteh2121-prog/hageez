@@ -1,0 +1,137 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+
+const { mockCreateClient, mockToast } = vi.hoisted(() => ({
+  mockCreateClient: vi.fn(),
+  mockToast: { success: vi.fn(), error: vi.fn() },
+}));
+
+vi.mock('@/lib/supabase/client', () => ({
+  createClient: () => mockCreateClient(),
+}));
+
+vi.mock('sonner', () => ({ toast: mockToast }));
+
+import SeoResearchWorkspace from './SeoResearchWorkspace';
+
+type QueryResult = { data: unknown; error: null | { message: string } };
+
+function createQueryClient(options?: { projectError?: string }) {
+  const insertedProjects: Array<Record<string, unknown>> = [];
+  const project = {
+    id: 'project-test-1',
+    title: 'Orthodox book SEO',
+    content_type: 'book',
+    topic: 'Ethiopian Orthodox study book',
+    primary_keyword: 'Orthodox study book',
+    locale: 'en-US',
+    language: 'English',
+    device: 'all',
+    status: 'draft',
+    updated_at: '2026-12-29T00:00:00.000Z',
+  };
+
+  const from = vi.fn((table: string) => {
+    let operation = 'select';
+    let inserted: Record<string, unknown> | null = null;
+    const builder: Record<string, unknown> = {};
+
+    for (const method of ['select', 'order', 'eq', 'insert', 'update', 'delete', 'upsert']) {
+      builder[method] = vi.fn((value?: unknown) => {
+        if (method === 'insert' && value && typeof value === 'object') {
+          operation = 'insert';
+          inserted = value as Record<string, unknown>;
+        } else if (method === 'update') {
+          operation = 'update';
+        } else if (method === 'delete') {
+          operation = 'delete';
+        } else if (method === 'upsert') {
+          operation = 'upsert';
+        }
+        return builder;
+      });
+    }
+
+    builder.single = vi.fn(async () => {
+      if (table === 'seo_research_projects' && operation === 'insert') {
+        const created = { ...project, ...(inserted ?? {}) };
+        insertedProjects.push(created);
+        return { data: created, error: null };
+      }
+      return { data: null, error: null };
+    });
+    builder.maybeSingle = vi.fn(async () => ({ data: null, error: null }));
+    builder.then = (resolve: (result: QueryResult) => unknown, reject?: (reason: unknown) => unknown) => {
+      let result: QueryResult;
+      if (table === 'seo_research_projects' && options?.projectError) {
+        result = { data: null, error: { message: options.projectError } };
+      } else if (table === 'seo_research_projects') {
+        result = { data: insertedProjects.length ? insertedProjects : [], error: null };
+      } else {
+        result = { data: [], error: null };
+      }
+      return Promise.resolve(result).then(resolve, reject);
+    };
+    return builder;
+  });
+
+  return {
+    client: {
+      from,
+      auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'editor-test' } } })) },
+    },
+    from,
+  };
+}
+
+describe('SEO research workspace UI', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => cleanup());
+
+  it('renders the whole-catalog project form and all supported content types', async () => {
+    const mock = createQueryClient();
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+
+    expect(await screen.findByRole('heading', { name: 'Unified SEO & AI-Search Research' })).toBeTruthy();
+    expect(screen.getByLabelText(/Project name/)).toBeTruthy();
+    expect(screen.getByLabelText(/Content type/)).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Blog article' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Physical merchandise' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'KDP book' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'eBook' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Digital download' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Collection / category' })).toBeTruthy();
+    expect(await screen.findByText('No research projects yet.')).toBeTruthy();
+  });
+
+  it('displays the database-readiness error and prevents project submission', async () => {
+    const mock = createQueryClient({ projectError: 'relation does not exist' });
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+
+    expect(await screen.findByText(/Research storage is not available yet/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Create project/ })).toHaveProperty('disabled', true);
+  });
+
+  it('creates a project through the Supabase client and selects it in the workspace', async () => {
+    const mock = createQueryClient();
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Orthodox book SEO' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Ethiopian Orthodox study book' } });
+    fireEvent.change(screen.getByLabelText(/Content type/), { target: { value: 'book' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+
+    expect(await screen.findByRole('heading', { name: 'Orthodox book SEO' })).toBeTruthy();
+    expect(mock.from).toHaveBeenCalledWith('seo_research_projects');
+    expect(mockToast.success).toHaveBeenCalledWith('Research project created.');
+  });
+});
