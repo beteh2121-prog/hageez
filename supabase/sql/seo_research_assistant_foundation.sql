@@ -95,6 +95,47 @@ alter table public.seo_research_projects enable row level security;
 alter table public.seo_research_sources enable row level security;
 alter table public.seo_content_briefs enable row level security;
 
+-- Keep creator and timestamp provenance under database control. Editors may
+-- update content fields, but cannot rewrite who created a record or when.
+create or replace function public.seo_research_set_audit_fields()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  if tg_op = 'INSERT' then
+    new.created_by := (select auth.uid());
+    new.created_at := now();
+  else
+    new.created_by := old.created_by;
+    new.created_at := old.created_at;
+  end if;
+
+  new.updated_at := now();
+
+  if tg_table_name in ('seo_research_projects', 'seo_content_briefs') then
+    new.updated_by := (select auth.uid());
+  end if;
+
+  return new;
+end;
+$;
+
+revoke all on function public.seo_research_set_audit_fields()
+  from public, anon, authenticated;
+
+create trigger seo_research_projects_audit_fields
+  before insert or update on public.seo_research_projects
+  for each row execute function public.seo_research_set_audit_fields();
+
+create trigger seo_research_sources_audit_fields
+  before insert or update on public.seo_research_sources
+  for each row execute function public.seo_research_set_audit_fields();
+
+create trigger seo_content_briefs_audit_fields
+  before insert or update on public.seo_content_briefs
+  for each row execute function public.seo_research_set_audit_fields();
+
 revoke all on table public.seo_research_projects,
   public.seo_research_sources,
   public.seo_content_briefs
