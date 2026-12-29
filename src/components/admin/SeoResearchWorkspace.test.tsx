@@ -279,7 +279,7 @@ describe('SEO research workspace UI', () => {
       target: { value: 'Use verified sources and clear context.' },
     });
     fireEvent.change(screen.getByLabelText(/Outline/), {
-      target: { value: 'Overview\\nEvidence\\nReader questions' },
+      target: { value: 'Overview\nEvidence\nReader questions' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Save brief/ }));
     expect(await screen.findByText('Saved')).toBeTruthy();
@@ -301,7 +301,7 @@ describe('SEO research workspace UI', () => {
       );
       expect(screen.getByLabelText(/Outline/)).toHaveProperty(
         'value',
-        'Overview\\nEvidence\\nReader questions',
+        'Overview\nEvidence\nReader questions',
       );
     });
   });
