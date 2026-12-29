@@ -119,27 +119,40 @@ Never treat historical values in this document as current without checking.
 
 **Important:** This is the AI-product roadmap. It is separate from the earlier technical SEO foundation phases recorded in the existing implementation roadmap. Do not confuse completion of product SEO metadata/dashboard work with completion of this AI assistant.
 
-## 6. Documentation continuity PR — current status
+## 6. Documentation continuity PR — current verified status
 
 - PR #120: https://github.com/beteh2121-prog/hageez/pull/120
+- Title: `docs: establish AI product continuity and detailed roadmap`.
 - Branch: `docs/ai-product-continuity-system`.
-- Exact PR head at creation: `d04b1ba63bbe4fee7556288f4a45f5e88d034e7d`.
-- Three added files were fetched back from GitHub and reviewed for their expected headings, contents and scope.
-- PR file listing confirms exactly three added Markdown files; no application, SQL, migration or deployment files are included.
-- CI run `52408096328` was created for that exact head and was queued at the last check. Do not report it as passed until it completes successfully. If this handover document is subsequently updated, verify CI for the new exact head.
-- PR #120 is open and unmerged. Do not self-merge; review the PR and exact-head CI first.
+- Current verified state (2026-12-29): open, unmerged, not draft, mergeable.
+- Exact head: `d60e0ca3c5726303122c9b1e883d0008e7b8e6e9`.
+- Base: `main` at `ca257b7721a91335a05c830a0720cd9487bac4ab`.
+- Changed files: exactly four Markdown documents:
+  1. `docs/AI_PRODUCT_MASTER_SPEC.md`
+  2. `docs/AI_PRODUCT_IMPLEMENTATION_ROADMAP.md`
+  3. `docs/AI_PRODUCT_PHASE_EXECUTION_SPEC.md`
+  4. `docs/HAGEEZ_PROJECT_CONTROL.md`
+- Exact-head CI: run [#52411178815](https://github.com/beteh2121-prog/hageez/actions/runs/52411178815), completed successfully; all five checks passed (Build verification, Unit tests, Isolated B2 diagnostic Worker build, Lint & TypeScript, Blog CMS RLS tests).
+- The previous statements that this PR contained three files, used head `d04b1ba63bbe4fee7556288f4a45f5e88d034e7d`, or was waiting for run `52408096328` are obsolete and must not be used as current status.
+- PR #120 remains a documentation-only proposal. The successful CI validates this exact documentation head; it does not authorize merge. Do not merge automatically.
 
 ### Original-source comparison finding
 
 The uploaded original AI blueprint (236 lines) was compared directly with the GitHub copy `docs/seo-ai-search-blogging-assistant-blueprint.md` on `main` (248 lines). They are **not verbatim copies**: the GitHub title differs, it adds document-status/reference material, and it contains formatting and wording edits. The uploaded source remains the original authority. Do not overwrite it or claim the GitHub copy is byte-for-byte identical. A dedicated requirement traceability review should distinguish preserved requirements from editorial adaptations and additions.
 
+### PR #120 review outcome and remaining decision
+
+- Four documentation files are present and were fetched from the PR branch.
+- The master specification, 13-phase roadmap and detailed phase execution specification are part of this PR; they are planning/continuity artifacts, not proof that later phases are implemented.
+- The current control document contained stale, contradictory PR #120 details. This revision reconciles the status with live PR metadata and exact-head CI.
+- User review/normal authorization remains required before merge. No merge is performed by this handover update.
+
 ## 7. Exact next actions
 
-1. Review PR #120 and wait for CI run `52408096328` to finish against exact head `d04b1ba63bbe4fee7556288f4a45f5e88d034e7d`.
-2. If CI passes, review the three documentation files and merge only through the user's normal authorization/review process; do not self-merge.
-3. If CI fails, inspect the failing job and make the smallest documentation-only correction; then verify CI against the new exact head.
-4. Once the continuity docs are safely integrated, continue the already active Phase 1A work by closing PR #118's outstanding non-production UI and migration-baseline review gates. Keep its production migration/deployment separately gated.
-5. Before any Phase 1A production rollout, produce a migration-history reconciliation and rollback/forward plan for explicit user review.
+1. Review PR #120's four-document diff and decide whether to merge it through the user's normal review/authorization process. It is open, unmerged and exact-head CI passed; do not self-merge.
+2. Continue Phase 1A on PR #118 only after that documentation review decision. PR #118 is open, not draft, unmerged; exact head `99a3d7de7220d54ca54ecf65c75c7d58cdc521f7`; exact-head CI run [#52382178527](https://github.com/beteh2121-prog/hageez/actions/runs/52382178527) passed all five checks.
+3. Close PR #118's remaining gates: authenticated admin/editor UI acceptance against a prepared non-production schema; proper Supabase CLI initialization and migration-history baseline/reconciliation; reviewed migration preparation; full security/regression review.
+4. Keep production DB changes, migration application, merge and deployment separately gated by explicit user authorization. PR #119 remains a separate draft security proposal and is not part of Phase 1A.
 
 ## 7. Session handover template
 
