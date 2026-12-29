@@ -27,6 +27,7 @@ function createQueryClient(options?: {
   let savedBrief: Record<string, unknown> | null = null;
   let sourceInsertCalls = 0;
   let sourceUpdateCalls = 0;
+  let projectListReads = 0;
   const project = {
     id: 'project-test-1',
     title: 'Orthodox book SEO',
@@ -115,6 +116,7 @@ function createQueryClient(options?: {
       if (table === 'seo_research_projects' && options?.projectError) {
         result = { data: null, error: { message: options.projectError } };
       } else if (table === 'seo_research_projects') {
+        projectListReads += 1;
         result = { data: insertedProjects.length ? insertedProjects : [], error: null };
       } else {
         result = { data: [], error: null };
@@ -132,6 +134,7 @@ function createQueryClient(options?: {
     from,
     getSourceInsertCalls: () => sourceInsertCalls,
     getSourceUpdateCalls: () => sourceUpdateCalls,
+    getProjectListReads: () => projectListReads,
   };
 }
 
@@ -187,6 +190,20 @@ describe('SEO research workspace UI', () => {
     expect(await screen.findByRole('heading', { name: 'Orthodox book SEO' })).toBeTruthy();
     expect(mock.from).toHaveBeenCalledWith('seo_research_projects');
     expect(mockToast.success).toHaveBeenCalledWith('Research project created.');
+  });
+
+  it('does not reload the project list when selecting a newly created project', async () => {
+    const mock = createQueryClient();
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Selection stability test' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Avoid redundant project reads' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+
+    expect(await screen.findByRole('heading', { name: 'Selection stability test' })).toBeTruthy();
+    await waitFor(() => expect(mock.getProjectListReads()).toBe(1));
   });
 
   it('saves the editable content brief and marks the project brief-ready', async () => {
