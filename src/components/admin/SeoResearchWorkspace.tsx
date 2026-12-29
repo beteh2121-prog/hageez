@@ -328,6 +328,10 @@ export default function SeoResearchWorkspace() {
       toast.error('Source URLs must use HTTP or HTTPS.');
       return;
     }
+    if (parsed.username || parsed.password) {
+      toast.error('Source URLs cannot contain embedded credentials.');
+      return;
+    }
     parsed.hash = '';
     const safeUrl = parsed.toString();
     const normalizedUrl = parsed.protocol + '//' + parsed.host.toLowerCase() + parsed.pathname + parsed.search;
@@ -385,6 +389,10 @@ ${source.title || source.url}`)) return;
     }
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
       toast.error('Source URLs must use HTTP or HTTPS.');
+      return;
+    }
+    if (parsed.username || parsed.password) {
+      toast.error('Source URLs cannot contain embedded credentials.');
       return;
     }
     parsed.hash = '';
