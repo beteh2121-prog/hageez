@@ -18,6 +18,7 @@ type QueryResult = { data: unknown; error: null | { message: string } };
 
 function createQueryClient(options?: { projectError?: string }) {
   const insertedProjects: Array<Record<string, unknown>> = [];
+  let savedBrief: Record<string, unknown> | null = null;
   const project = {
     id: 'project-test-1',
     title: 'Orthodox book SEO',
@@ -41,6 +42,9 @@ function createQueryClient(options?: { projectError?: string }) {
         if ((method === 'insert' || method === 'upsert') && value && typeof value === 'object') {
           operation = method;
           inserted = value as Record<string, unknown>;
+          if (table === 'seo_content_briefs' && method === 'upsert') {
+            savedBrief = { id: 'brief-test-1', ...(inserted ?? {}) };
+          }
         } else if (method === 'update') {
           operation = 'update';
           inserted = value as Record<string, unknown>;
@@ -80,7 +84,10 @@ function createQueryClient(options?: { projectError?: string }) {
       }
       return { data: null, error: null };
     });
-    builder.maybeSingle = vi.fn(async () => ({ data: null, error: null }));
+    builder.maybeSingle = vi.fn(async () => ({
+      data: table === 'seo_content_briefs' ? savedBrief : null,
+      error: null,
+    }));
     builder.then = (resolve: (result: QueryResult) => unknown, reject?: (reason: unknown) => unknown) => {
       let result: QueryResult;
       if (table === 'seo_research_projects' && options?.projectError) {
@@ -250,6 +257,53 @@ describe('SEO research workspace UI', () => {
     fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
     expect(await screen.findByRole('heading', { name: 'Next project' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Save project changes' })).toBeNull();
+  });
+
+
+  it('reloads the saved content brief when the workspace is reopened', async () => {
+    const mock = createQueryClient();
+    mockCreateClient.mockReturnValue(mock.client);
+
+    const firstRender = render(<SeoResearchWorkspace />);
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Brief reload test' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Persisted brief content' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'Brief reload test' })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText(/Search intent notes/), {
+      target: { value: 'Readers need a reliable comparison.' },
+    });
+    fireEvent.change(screen.getByLabelText(/Confidence/), { target: { value: 'high' } });
+    fireEvent.change(screen.getByLabelText(/Recommended format/), { target: { value: 'Evidence-led guide' } });
+    fireEvent.change(screen.getByLabelText(/Unique angle/), {
+      target: { value: 'Use verified sources and clear context.' },
+    });
+    fireEvent.change(screen.getByLabelText(/Outline/), {
+      target: { value: 'Overview\\nEvidence\\nReader questions' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Save brief/ }));
+    expect(await screen.findByText('Saved')).toBeTruthy();
+
+    firstRender.unmount();
+    render(<SeoResearchWorkspace />);
+
+    expect(await screen.findByRole('heading', { name: 'Brief reload test' })).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.getByLabelText(/Search intent notes/)).toHaveProperty(
+        'value',
+        'Readers need a reliable comparison.',
+      );
+      expect(screen.getByLabelText(/Confidence/)).toHaveProperty('value', 'high');
+      expect(screen.getByLabelText(/Recommended format/)).toHaveProperty('value', 'Evidence-led guide');
+      expect(screen.getByLabelText(/Unique angle/)).toHaveProperty(
+        'value',
+        'Use verified sources and clear context.',
+      );
+      expect(screen.getByLabelText(/Outline/)).toHaveProperty(
+        'value',
+        'Overview\\nEvidence\\nReader questions',
+      );
+    });
   });
 
 });
