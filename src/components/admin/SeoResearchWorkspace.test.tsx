@@ -38,7 +38,7 @@ function createQueryClient(options?: { projectError?: string }) {
 
     for (const method of ['select', 'order', 'eq', 'insert', 'update', 'delete', 'upsert']) {
       builder[method] = vi.fn((value?: unknown) => {
-        if (method === 'insert' && value && typeof value === 'object') {
+        if ((method === 'insert' || method === 'upsert') && value && typeof value === 'object') {
           operation = 'insert';
           inserted = value as Record<string, unknown>;
         } else if (method === 'update') {
@@ -57,6 +57,9 @@ function createQueryClient(options?: { projectError?: string }) {
         const created = { ...project, ...(inserted ?? {}) };
         insertedProjects.push(created);
         return { data: created, error: null };
+      }
+      if (table === 'seo_content_briefs' && operation === 'upsert') {
+        return { data: { id: 'brief-test-1', ...(inserted ?? {}) }, error: null };
       }
       return { data: null, error: null };
     });
