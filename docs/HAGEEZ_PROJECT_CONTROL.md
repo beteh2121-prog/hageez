@@ -62,7 +62,7 @@ Never treat historical values in this document as current without checking.
 - Default branch: `main`.
 - Main SHA verified from GitHub: `ca257b7721a91335a05c830a0720cd9487bac4ab`.
 - Main commit records the unified whole-catalog research assistant architecture (PR #117).
-- The three documents linked above are being introduced on a separate documentation-only branch; they are not present on main until reviewed and merged.
+- The four continuity documents are being introduced on a separate documentation-only branch (PR #120); they are not present on main until reviewed and merged.
 
 ### Existing documentation and architecture
 - `HAGEEZ_PROJECT_MASTER.md` is the top-level application/operations handover.
@@ -76,9 +76,9 @@ Never treat historical values in this document as current without checking.
 - URL: https://github.com/beteh2121-prog/hageez/pull/118
 - State verified: open, not merged, not draft.
 - Branch: `feat/unified-seo-research-workspace-phase-1a`.
-- Exact head verified: `99a3d7de7220d54ca54ecf65c75c7d58cdc521f7`.
+- Exact head verified on 2026-12-29: `3bfe0baa698c8dbb3e9fb1810bc50d4647904eb2`.
 - Base: `main` at `ca257b7721a91335a05c830a0720cd9487bac4ab`.
-- Latest exact-head CI verified: run `52382178527`, all five jobs passed.
+- Latest exact-head CI verified on 2026-12-29: run `52483512674`, all five jobs passed against the exact head above.
 - PR adds a manual-first research workspace, three additive research tables in isolated SQL, RLS policies/tests and protected admin UI. Source URLs are stored but not fetched.
 - No production migration or deployment has occurred for this PR.
 - Outstanding gates: authenticated admin/editor UI acceptance against a prepared non-production schema; reviewed Supabase CLI baseline/history reconciliation and migration preparation; full review before any separately authorized production rollout.
@@ -125,15 +125,14 @@ Never treat historical values in this document as current without checking.
 - Title: `docs: establish AI product continuity and detailed roadmap`.
 - Branch: `docs/ai-product-continuity-system`.
 - Current verified state at the last live check (2026-12-29): open, unmerged, not draft; GitHub reported mergeable after the latest check update.
-- Last inspected branch head before this handover correction: `33319d23f3a05132cbbae975a984b604d6df3904`. Re-fetch PR metadata for the head created by this correction; never treat this recorded SHA as permanently current.
+- Exact head verified on 2026-12-29: `49aede62673baf2352c9e0c1260c7714ed7570fa`; exact-head CI run `52413448850` completed successfully across all five jobs. This audit does not authorize merge.
 - Base: `main` at `ca257b7721a91335a05c830a0720cd9487bac4ab`.
 - Changed files: exactly four Markdown documents:
   1. `docs/AI_PRODUCT_MASTER_SPEC.md`
   2. `docs/AI_PRODUCT_IMPLEMENTATION_ROADMAP.md`
   3. `docs/AI_PRODUCT_PHASE_EXECUTION_SPEC.md`
   4. `docs/HAGEEZ_PROJECT_CONTROL.md`
-- Earlier exact-head CI run [#52411178815](https://github.com/beteh2121-prog/hageez/actions/runs/52411178815) passed all five checks on prior head `d60e0ca3c5726303122c9b1e883d0008e7b8e6e9`.
-- Run [#52413318080](https://github.com/beteh2121-prog/hageez/actions/runs/52413318080) was running against inspected head `33319d23f3a05132cbbae975a984b604d6df3904`; the last check showed the Blog CMS RLS job passed while Isolated B2 diagnostic Worker build and Lint & TypeScript were still in progress. The other expected checks had not yet appeared. Verify CI for the new head created by this control-file correction before claiming success.
+- Exact-head CI run [#52413448850](https://github.com/beteh2121-prog/hageez/actions/runs/52413448850) completed successfully against head `49aede62673baf2352c9e0c1260c7714ed7570fa`. All five jobs passed: lint/TypeScript, Blog CMS RLS tests, unit tests, isolated B2 diagnostic Worker build, and application/Cloudflare Worker build.
 - The previous statements that this PR contained three files, used head `d04b1ba63bbe4fee7556288f4a45f5e88d034e7d`, or was waiting for run `52408096328` are obsolete and must not be used as current status.
 - PR #120 remains a documentation-only proposal. The successful CI validates this exact documentation head; it does not authorize merge. Do not merge automatically.
 
@@ -150,10 +149,12 @@ The uploaded original AI blueprint (236 lines) was compared directly with the Gi
 
 ## 7. Exact next actions
 
-1. Review PR #120's four-document diff and decide whether to merge it through the user's normal review/authorization process. It is open, unmerged and exact-head CI passed; do not self-merge.
-2. Continue Phase 1A on PR #118 only after that documentation review decision. PR #118 is open, not draft, unmerged; exact head `99a3d7de7220d54ca54ecf65c75c7d58cdc521f7`; exact-head CI run [#52382178527](https://github.com/beteh2121-prog/hageez/actions/runs/52382178527) passed all five checks.
-3. Close PR #118's remaining gates: authenticated admin/editor UI acceptance against a prepared non-production schema; proper Supabase CLI initialization and migration-history baseline/reconciliation; reviewed migration preparation; full security/regression review.
-4. Keep production DB changes, migration application, merge and deployment separately gated by explicit user authorization. PR #119 remains a separate draft security proposal and is not part of Phase 1A.
+1. **Unblock Phase 1A non-production acceptance:** the latest linked Supabase project listing exposes only the authoritative production project `ppyvxclxdyyvtrmeklqq`; read-only lookup of the previously designated test project `gbtvtdiyxbhidjhegeih` returns a permission error. Restore read access to that isolated project or provide an already-existing no-cost test project. Do not use production as staging and do not create a paid branch/project.
+2. Once a safe test target is accessible, verify its identity and schema, prepare only a reviewed test-only baseline from the recovered profile/role contract, and run authenticated editor/admin/customer acceptance for project, source and brief lifecycle. Do not copy production data or the broad production profile UPDATE policy.
+3. In parallel with that acceptance, reconcile the complete production schema and five recorded migration-history entries against repository state through a reviewed Supabase CLI baseline. Do not invent historical migrations or apply DDL.
+4. Keep PR #118 open until non-production acceptance, migration-baseline review, full diff/security review and the required human review are complete. PR #120 is documentation-only and has exact-head CI success; it remains open/unmerged pending the owner's review decision. PR #119 remains a separate draft security proposal.
+
+**Production status:** no production SQL/DDL, data writes, grants/policies, migrations, merges or deployments were performed in this session. No new Supabase project or paid resource was created.
 
 ## 8. Session handover template
 
@@ -212,8 +213,7 @@ Paste this into a new conversation if needed:
 
 ### Current documentation branch handover
 
-- Branch: `docs/ai-product-continuity-system`.
-- The prior control-file revision was committed as `33319d23f3a05132cbbae975a984b604d6df3904`; this correction advances the branch again.
-- At the last live check before this correction, run `52413318080` was still running against that prior head. The new commit must receive and pass its own exact-head CI before this PR is considered verified.
-- The PR remains open and unmerged. Recheck `mergeable` after the latest exact-head checks complete.
-- Next action: verify all five checks against the new live PR head, then complete the human review/authorization decision for PR #120. Do not merge automatically.
+- At the start of this live verification, PR #120 branch `docs/ai-product-continuity-system` was at `49aede62673baf2352c9e0c1260c7714ed7570fa`.
+- Exact-head CI run [#52413448850](https://github.com/beteh2121-prog/hageez/actions/runs/52413448850) passed all five jobs on that SHA.
+- This handover update changes only this Markdown file on the PR #120 branch. The resulting new commit must receive its own exact-head CI; the earlier successful run does not validate the new documentation commit.
+- PR #120 remains open and unmerged. Do not merge automatically.
