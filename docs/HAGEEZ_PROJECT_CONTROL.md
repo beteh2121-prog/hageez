@@ -346,3 +346,17 @@ Paste this into a new conversation if needed:
 - No production database changes, migrations, grants/policies, secrets, environment variables, deployment configuration, merges or deployments occurred.
 
 **Next exact task:** complete a focused full-diff/security review of PR #118 against the current main base, especially admin authorization, RLS grants/policies, audit triggers, URL handling and CRUD error paths. Record any confirmed defects with minimal branch fixes and exact-head CI. Keep the real hosted Auth/browser gate explicitly open unless an actual browser session can be executed safely.
+
+
+### 2026-12-30 — Phase 1A successful project-edit test and exact-head CI pending
+
+- Rechecked PR #118 live metadata: open, unmerged, not draft, mergeable; base ca257b7721a91335a05c830a0720cd9487bac4ab; current implementation head 6e4d3d58331d04b981f4af364bb6277716585497.
+- Added a focused successful project-edit round-trip test in src/components/admin/SeoResearchWorkspace.test.tsx. It creates a project, enters edit mode, changes title/topic/primary keyword, saves, and verifies the updated heading, exit from edit mode, and success notification. No application behavior was changed in this commit.
+- Exact-head CI run [#52620031097](https://github.com/beteh2121-prog/hageez/actions/runs/52620031097) is running against the exact head above. Latest job inspection: Isolated B2 diagnostic Worker build, Lint & TypeScript, and Blog CMS RLS tests passed; Unit tests are still in progress; final build verification has not yet been reported complete. Therefore this commit is not yet fully CI-verified.
+- The prior exact-head PR #118 run [#52618779967](https://github.com/beteh2121-prog/hageez/actions/runs/52618779967) passed all five jobs on its then-current head 5f125e9b1392cd8c6094d26490c847dc6c6840fa; that result does not replace verification of the newer test commit.
+- PR #120 documentation branch was checked at head 909b5f65d145d81c0eee70761d60e09d7ec3e790; its exact-head run [#52617757082](https://github.com/beteh2121-prog/hageez/actions/runs/52617757082) passed all five jobs. This control-document update will create a new PR #120 head and requires its own exact-head CI check.
+- PR #119 remains a separate draft security proposal; it is not part of Phase 1A implementation.
+- Product position remains Phase 1A within the 13-phase roadmap. The original uploaded blueprint remains authoritative; the GitHub Markdown blueprint is a working reference. The Surfer SEO channel remains a reference, not a claim that a particular video was reviewed.
+- Production boundaries unchanged: no production Supabase SQL/DDL/data/RLS/grants/migrations, credentials/secrets, Cloudflare configuration, merge, or deployment was changed. The authoritative production Supabase project remains ppyvxclxdyyvtrmeklqq; Cloudflare Workers remains the deployment target. The isolated test project is not a substitute for production.
+- Hosted Supabase Auth/browser E2E remains unverified. Mocked component tests and database-level isolated acceptance do not establish a live authenticated browser session.
+- Next exact action: inspect completion of all five jobs in PR #118 run #52620031097. If green, continue the remaining Phase 1A acceptance gaps and update this handover with final evidence; if failed, inspect the failing job log and make only a confirmed minimal correction. Then verify exact-head CI for the updated PR #120 documentation branch.
