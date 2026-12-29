@@ -324,3 +324,12 @@ Paste this into a new conversation if needed:
 - A fresh exact-head CI run for the corrected implementation commit is required; do not mark PR #118 green until all jobs pass.
 - Documentation PR #120 head `43fdb3de940a5d426afab3e04af49ccdd29cba74` passed all five CI jobs in run [#52608826668](https://github.com/beteh2121-prog/hageez/actions/runs/52608826668).
 - PR #118 and PR #120 remain open and unmerged. No production Supabase changes, migrations, merges, or deployments were performed.
+
+
+## 2026-12-29 — Follow-up CI finding and asynchronous test correction
+
+- The first assertion correction triggered CI run [#52610585585](https://github.com/beteh2121-prog/hageez/actions/runs/52610585585) at implementation commit `ca8530eea68242d5d118b558e708de8aff42cd6d`. Lint & TypeScript, Blog CMS RLS tests, and the isolated B2 diagnostic Worker build passed; unit tests failed and build verification was skipped.
+- The new failure was a test timing issue in the duplicate-source-edit test: the test asserted the toast immediately, before the asynchronous Supabase mock operation had completed. The component's duplicate handling remained unchanged.
+- Added `waitFor` around the asynchronous error-toast and preserved-form assertions in commit `41a8badc0e6731c921630109d60f6c0774876ac2` on the Phase 1A branch.
+- PR #120 documentation head `7b0ab9f8825f32f614499c528c2b569f17ac4779` passed all five CI checks in run [#52610604888](https://github.com/beteh2121-prog/hageez/actions/runs/52610604888).
+- Both PRs remain open and unmerged. No production database changes, migrations, merges, or deployments were performed. Verify fresh CI at the latest heads before advancing the acceptance gate.
