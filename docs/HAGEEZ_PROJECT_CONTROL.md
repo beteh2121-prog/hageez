@@ -157,7 +157,7 @@ The uploaded original AI blueprint (236 lines) was compared directly with the Gi
 
 ## 7. Exact next actions
 
-1. **Complete browser-level Phase 1A acceptance against the test project:** the test database now has the profile fields, own-profile read policy and Auth profile bootstrap needed by the admin layout. Use a local checkout of PR #118 (not production): `git fetch origin pull/118/head:feat/unified-seo-research-workspace-phase-1a`, `git switch feat/unified-seo-research-workspace-phase-1a`, `npm ci`, then configure `.env.local` with `NEXT_PUBLIC_SUPABASE_URL=https://bqqyypubmndfvonortbr.supabase.co` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` set to the test project's anon/publishable key; run `npm run dev` and test `/admin/seo-research` at `http://localhost:3000`. Create temporary customer/editor users in the test project's Auth dashboard; promote only the editor test profile to role `editor` through that test project's SQL editor. Never use production keys or send credentials in chat.
+1. **Continue automated Phase 1A UI acceptance in GitHub Actions:** UI tests were added directly to PR #118 at commit `8d8f265bba3351988cbabb1ae5c637ae4b65808c`. They cover all six content types, migration-readiness error handling, and project creation/selection using a mocked Supabase client. CI run [#52492909613](https://github.com/beteh2121-prog/hageez/actions/runs/52492909613) is running against this exact head. Review its Vitest output and fix any failures. Do not require the user to run a local checkout or create accounts.
 2. Verify customer redirection, editor/admin access, project/source/brief CRUD, save/reload, validation, error/loading states, responsive/accessibility behavior and no auto-publishing. Record observed outcomes; SQL role simulation is not a substitute for these browser tests.
 3. Review the `public.is_blog_editor()` RPC warning deliberately. Current test checks prove anon is denied and the authenticated function returns only the current user's editor-role boolean. Do not broaden grants or change production helper permissions as a shortcut.
 4. Separately reconcile the complete production schema and five recorded migration-history entries against repository state through a reviewed Supabase CLI baseline. Do not invent historical migrations or apply DDL.
@@ -239,3 +239,14 @@ Paste this into a new conversation if needed:
 - Exact-head CI run [#52487542913](https://github.com/beteh2121-prog/hageez/actions/runs/52487542913) passed all five jobs on that SHA.
 - This handover update records the newly available test project and completed database-level acceptance. The resulting documentation commit must receive its own exact-head CI; the earlier successful run does not validate a new commit.
 - PR #120 remains open and unmerged. Do not merge automatically.
+
+
+### 2026-12-29 — Automated Phase 1A UI acceptance path
+
+- User explicitly declined the local development setup/browser-test workflow. Replaced that requirement with repository-based automated UI testing; no local action is required from the user.
+- Added `src/components/admin/SeoResearchWorkspace.test.tsx` directly to PR #118 in commit [`8d8f265`](https://github.com/beteh2121-prog/hageez/commit/8d8f265bba3351988cbabb1ae5c637ae4b65808c).
+- Tests cover rendering all six supported content types, the missing-schema readiness/error state (including disabled project creation), and the project creation/selection interaction with a mocked Supabase client.
+- Exact-head GitHub Actions run [#52492909613](https://github.com/beteh2121-prog/hageez/actions/runs/52492909613) was queued at the time of this update. Do not record the new tests as passed until the Unit tests, lint/TypeScript, application build, PostgreSQL RLS and isolated Worker jobs all finish successfully.
+- Important limitation: mocked client tests validate the component's UI state and interactions; they do not prove a real hosted Supabase Auth browser session. No GitHub Actions secret-management capability is currently available in the connected tooling, so do not pretend hosted Auth has been automated.
+- A temporary stacked test PR #121 was closed after its test file was copied onto PR #118's actual feature branch so the existing main-targeted CI workflow would execute. PR #121 is not merged and is not an active workstream.
+- PR #118 remains open/unmerged. PR #120 remains open/unmerged. No production database changes, migrations, credentials, environment variables, Cloudflare deployments or production settings were changed.
