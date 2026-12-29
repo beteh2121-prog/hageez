@@ -227,4 +227,29 @@ describe('SEO research workspace UI', () => {
     expect(mockToast.success).toHaveBeenCalledWith('Source reference deleted.');
   });
 
+
+  it('clears the project edit form when the selected project is deleted', async () => {
+    const mock = createQueryClient();
+    mockCreateClient.mockReturnValue(mock.client);
+    vi.stubGlobal('confirm', vi.fn(() => true));
+
+    render(<SeoResearchWorkspace />);
+
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Project to delete' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Deletion state test' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'Project to delete' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit project' }));
+    expect(screen.getByRole('button', { name: 'Save project changes' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(await screen.findByRole('heading', { name: 'Choose a research project' })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Next project' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Fresh edit state' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'Next project' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Save project changes' })).toBeNull();
+  });
+
 });
