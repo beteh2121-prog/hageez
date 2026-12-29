@@ -271,3 +271,17 @@ Paste this into a new conversation if needed:
 - The brief test uses a mocked Supabase client. It verifies the component's client-side workflow but does not prove persistence against the hosted test database or a real browser/Auth session.
 - PR #118 and PR #120 remain open and unmerged. No production database changes, migrations, permissions, secrets, environment variables, Cloudflare settings, merge or deployment occurred.
 - Next action: obtain exact-head CI for PR #118 head `5391f2f2fb63ebe89eb6fda124dc2e47391d4a14`, inspect all five jobs and fix any test issues. Then continue the Phase 1A source/brief CRUD and error-state acceptance matrix; keep hosted Auth/browser acceptance explicitly unverified.
+
+### 2026-12-29 — latest Phase 1A UI lifecycle review and CI gate
+
+- Rechecked PR #118 live metadata: open, unmerged, mergeable; latest head at this handover is `1f9be471dc1807e367eacbe8cdbff8188e57bf3c`.
+- The previously pending exact-head CI runs are now fully green:
+  - PR #118 head `5391f2f2fb63ebe89eb6fda124dc2e47391d4a14`: run [#52495704317](https://github.com/beteh2121-prog/hageez/actions/runs/52495704317), all five jobs passed.
+  - PR #120 head `6ff2916262a088d671eef262c33a44278c1ca29d`: run [#52495736114](https://github.com/beteh2121-prog/hageez/actions/runs/52495736114), all five jobs passed.
+- Continued Phase 1A component acceptance by adding source-reference create/edit/delete coverage to `SeoResearchWorkspace.test.tsx`. The test checks that a manually supplied URL is stored and the UI explicitly reports that HaGeez did not fetch it.
+- The focused review found and fixed a UI state bug in project deletion: the previous code cleared the selected project before checking whether the edit form should close, leaving stale edit mode active when another project was selected. The deletion handler now clears selection and edit mode together.
+- Added a regression test proving deletion closes the edit form before a subsequent project is selected.
+- Latest PR #118 implementation/test head: `1f9be471dc1807e367eacbe8cdbff8188e57bf3c`. At the time of this handover update, no GitHub Actions workflow run or commit status was returned for this exact head. The new source lifecycle and deletion regression tests, and the deletion-state fix, are therefore **not yet CI-verified**. Do not infer success from the earlier green run #52495704317.
+- PR #120 latest checked head before this handover update: `6ff2916262a088d671eef262c33a44278c1ca29d`; its five-job CI run passed. This control-document update will create a new PR #120 head and needs its own exact-head CI check.
+- Both PRs remain open and unmerged. No production database, migration, permission, secret, deployment configuration, or Worker deployment was changed. No production operation was performed.
+- **Exact next action:** check for CI on PR #118 head `1f9be471dc1807e367eacbe8cdbff8188e57bf3c`; if a run exists, inspect all five jobs and fix any failures. If no run exists, investigate why the GitHub Actions workflow was not triggered before making further implementation changes. Then verify the new tests and continue with content-brief reload, project edit/delete error paths, and source/brief validation coverage.
