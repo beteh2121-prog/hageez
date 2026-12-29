@@ -296,3 +296,21 @@ Paste this into a new conversation if needed:
 - Latest PR #118 head: `d4c6812c1b15c40dd07f89bb268f1b3498b11c4f`. CI run [#52606930045](https://github.com/beteh2121-prog/hageez/actions/runs/52606930045) is queued; do not mark the reload test as verified until all five jobs pass.
 - Both PRs remain open and unmerged. Production Supabase and Cloudflare remain untouched; no migration, production SQL, deployment, merge, or secrets changes occurred.
 - Next: inspect exact-head CI for `d4c6812c1b15c40dd07f89bb268f1b3498b11c4f`, fix any failures, then cover project-edit failure handling and invalid/duplicate source input paths. Continue to distinguish mocked UI acceptance from real hosted Auth/database acceptance.
+
+
+### 2026-12-29 — Phase 1A project/source failure-path coverage
+
+- Continued from the previously verified content-brief reload test; no completed acceptance work was repeated.
+- Reviewed the live PR #118 implementation at its prior head `d4c6812c1b15c40dd07f89bb268f1b3498b11c4f`. Project-edit failures were already surfaced without clearing edit state, and source creation already rejected non-HTTP(S) schemes and handled database unique-constraint conflicts. The missing work was test coverage and consistent duplicate feedback on source edits.
+- Added tests on PR #118 for:
+  - Project update failure preserves edit mode and entered values and does not emit a success toast.
+  - Non-HTTP source URLs are rejected before a database insert is attempted.
+  - Duplicate source creation is reported with a clear project-specific message.
+  - Duplicate source edits retain the edit form and entered URL and report the same clear duplicate message.
+- Updated `saveSourceEdit` to map PostgreSQL unique-constraint error code `23505` to the same duplicate-source message used by source creation.
+- Implementation branch: `feat/unified-seo-research-workspace-phase-1a`.
+- Latest implementation head: `63d38da524d81065c5a74c73a9d8ec0a53f08f71`; commits `901be005dfb583b02827883cf1735163ca09f8ae`, `299db4e2bbdd015e7933a021b50a38cf165539d2`, and `63d38da524d81065c5a74c73a9d8ec0a53f08f71`.
+- PR [#118](https://github.com/beteh2121-prog/hageez/pull/118) remains open and unmerged. Exact-head CI run [#52608753097](https://github.com/beteh2121-prog/hageez/actions/runs/52608753097) has started against `63d38da524d81065c5a74c73a9d8ec0a53f08f71`; its result is pending. Do not treat the new tests or fix as verified until all five jobs pass.
+- PR [#120](https://github.com/beteh2121-prog/hageez/pull/120) is the documentation branch; this entry is being added there. Its resulting new head also requires its own exact-head CI check.
+- No production Supabase SQL/DDL, data, policies, grants, migrations, credentials, Cloudflare configuration, merge, or deployment was changed. No paid service or resource was used.
+- **Next action:** inspect all five jobs of run #52608753097. If any fail, inspect the failing job logs, correct the issue on the Phase 1A branch, and rerun exact-head CI. Once green, reconcile this handover with the final implementation SHA and continue the remaining Phase 1A CRUD/error-path acceptance matrix.
