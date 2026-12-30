@@ -78,6 +78,17 @@ describe('validateSearchResultSnapshot', () => {
     );
   });
 
+  it('exposes stale observation validation in the snapshot summary', () => {
+    const stale = snapshot(
+      'stale-snapshot',
+      '2026-12-30T09:00:00.000Z',
+      [observation({ observedAt: '2026-12-30T08:00:00.000Z' })],
+    );
+    expect(summarizeSearchResultSnapshot(stale).validationErrors).toContain(
+      'Observation 1: timestamp falls outside the snapshot capture window.',
+    );
+  });
+
   it('requires a bounded, non-empty observation set and valid ID', () => {
     expect(validateSearchResultSnapshot(snapshot(' ', 'bad', []))).toEqual(
       expect.arrayContaining([
