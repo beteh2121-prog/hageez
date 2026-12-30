@@ -437,7 +437,7 @@ No PR merge, production SQL/DDL, data/permission changes, provider billing, secr
 
 ### P2.2 — content-type fit and provider-neutral keyword grouping
 
-**Status:** implementation opened in PR #123; the earlier CI run #52715013689 targeted the preceding commit and is not valid for current-head acceptance. No exact-head run is yet recorded for `bdd653fbb3d581a5d58fbadac61e57a7a343cb52`; do not mark CI-verified.
+**Status:** implementation opened in PR #123; run #52715013689 targeted an earlier commit and is not valid for current-head acceptance. No exact-head run is recorded for `47804d7d6be18fff6c5a3bdbd84723b9a04ce94a` on push or pull_request; do not mark CI-verified. Latest tests additionally cover threshold clamping and Ethiopic Unicode normalization.
 
 **Scope delivered in the PR:**
 - Deterministic normalization and deduplication of keyword candidates.
