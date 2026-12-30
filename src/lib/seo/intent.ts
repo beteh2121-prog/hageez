@@ -153,7 +153,7 @@ export function analyzeSearchIntent(input: SearchIntentInput): SearchIntentAnaly
   }
 
   const scores = new Map<IntentSignal['intent'], number>(
-    INTENT_ORDER.map((intent) => [intent, 0]),
+    INTENT_ORDER.map((intent) => [intent, 0] as const),
   );
   const signals: IntentSignal[] = [];
 
