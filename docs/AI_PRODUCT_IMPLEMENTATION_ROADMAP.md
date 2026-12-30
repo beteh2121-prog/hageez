@@ -410,3 +410,26 @@ Do not lower coverage or skip security to increase speed. Efficiency comes from 
 5. Continue subsequent Phase 2 work in coherent milestones; re-evaluate Phase 3/4 parallel opportunities after their inputs are stable.
 
 No PR merge, production SQL/DDL, data/permission changes, provider billing, secrets changes or deployment is implied by this sequencing policy.
+
+
+## 17. Phase 2 milestone tracking
+
+### P2.1 — provider-neutral search-intent domain analysis
+
+**Status:** implemented in PR #122; exact-head CI was still running at the last recorded check. Do not mark CI-verified until run #52703048870 reaches a successful terminal conclusion.
+
+**Scope delivered in the PR:**
+- Pure deterministic English-language query normalization and intent signal classification.
+- Informational, navigational, commercial-investigation, transactional, mixed and unclear outcomes.
+- Explainable signal phrases, confidence labels and explicit limitations.
+- Unsupported locale and no-signal fallbacks that remain unclear rather than guessing.
+- Unit tests for normalization, each major intent family, mixed intent, brand-supplied navigational evidence, unsupported locale, empty input and no fabricated metrics.
+
+**Deliberate non-goals:**
+- No SERP provider, crawler, external network call, keyword volume/KD estimate, AI API, database schema, persistence, admin UI or content mutation.
+- No integration against unaccepted Phase 1A runtime/API contracts.
+- No claim that heuristic signals establish actual search intent; current SERP observations and editor review remain necessary.
+
+**Dependencies:** independent of Phase 1A persistence and production schema. Integration into the workspace is a contract dependency and remains deferred until Phase 1A contracts and acceptance are reviewed.
+
+**Next milestone candidate:** query context and content-type compatibility, followed by provider-neutral keyword grouping and manual evidence capture. Confirm existing catalog/content-type contracts first; do not duplicate the Phase 1A registry or existing SEO helpers.
