@@ -485,6 +485,6 @@ The first candidate is a provider-neutral intent-analysis domain slice: normaliz
 ## Phase 2 milestone update — 2026-12-30
 
 - P2.1 intent-domain implementation is in PR #122, head `f0e959cfa57c0311a82059e216acb2f8e8c4b03d`; exact-head CI run #52703048870 passed 5/5.
-- P2.2 content-type fit and keyword clustering is in PR #123, head `bd827a1d6a54fc1328f8d2525293929b99670eb6`, stacked on PR #122. Exact-head CI run #52715013689 is queued/in progress; do not call it verified until it passes.
+- P2.2 content-type fit and keyword clustering is in PR #123, head `bd827a1d6a54fc1328f8d2525293929b99670eb6`, stacked on PR #122. Run #52715013689 is for an earlier commit, not the current head. No exact-head run is recorded yet; do not call it verified. Latest tests include threshold clamping and Ethiopic Unicode normalization.
 - P2.2 uses the six existing Phase 1A content-type values and remains a pure domain slice. Keyword lexical grouping is not proof of shared search intent. No provider, metrics, database, UI, migration, paid API or production behavior was introduced.
 - The next Phase 2 implementation after P2.2 verification should define provider-neutral keyword evidence/metric provenance and a manual-first evidence record before any provider is selected. Evaluate actual free tiers, quotas, terms, locale coverage, privacy and Cloudflare compatibility before implementation. Do not invent numeric metrics or commit to a paid provider.
