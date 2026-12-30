@@ -748,3 +748,26 @@ The previous "Exact next actions" section is historical. The next implementation
 
 ### Documentation CI checkpoint
 - PR #120's prior exact-head run [#52715520119](https://github.com/beteh2121-prog/hageez/actions/runs/52715520119) passed all five jobs for its then-current head `e6123009045f22cb09a07c089e803f457d6b8728`. Any further documentation commit requires its own exact-head verification.
+
+
+## 2026-12-30 — P2.3 CI closure and P2.4 SERP observation foundation
+
+### P2.3 — keyword evidence and metric provenance
+- PR #124 remains open/draft and unmerged: https://github.com/beteh2121-prog/hageez/pull/124.
+- Current head: `9edfb598ad0f20144bf97e265ddd495b26c2d325`.
+- Exact-head GitHub Actions run [#52719629054](https://github.com/beteh2121-prog/hageez/actions/runs/52719629054) completed successfully with all five jobs passing: Blog CMS RLS tests, isolated B2 diagnostic Worker build, Lint & TypeScript, Unit tests, and Build verification.
+- The earlier date-validation defect was corrected: publication dates now require a real calendar date, not merely a YYYY-MM-DD-shaped string.
+- P2.3 implementation and exact-head CI are complete. PR remains draft/open pending review and authorization; no merge or deployment.
+
+### P2.4 — manual-first SERP observation records
+- Draft PR #125: https://github.com/beteh2121-prog/hageez/pull/125.
+- Branch: `feat/phase-2-serp-observation-core`; latest implementation commit at this checkpoint: `5fff73864caa29a7b243e0ddfd87cf0c7faa96e2`.
+- Adds a provider-neutral observation type for organic and non-organic result features, with query, locale, market, device, observation timestamp, source/provider, position, title, optional URL/domain, short snippet and verification/reviewer provenance.
+- Validation covers safe HTTP(S) URLs, provider and reviewer identity, scoped context, position/text bounds and impossible calendar dates.
+- Focused tests are included. No exact-head CI run was visible at this checkpoint; do not mark P2.4 CI-verified.
+- No SERP fetching, crawler, metrics inference, persistence, database, UI, background job or paid provider was added. Observations are not factual claims until reviewed.
+
+### Current execution gates
+- P2.1 remains implemented and exact-head CI-verified in PR #122.
+- P2.2 remains implemented in PR #123 but exact-head CI for corrected head `de6fcb4e257de67b267e41f290cfd99b85f751f1` is still outstanding. The earlier failed run tested a preceding commit only.
+- Phase 1A acceptance and production schema/migration reconciliation remain open. No production SQL/DDL, production data or permission changes, merges or deployments occurred.
