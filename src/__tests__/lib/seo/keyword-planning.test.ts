@@ -55,6 +55,28 @@ describe('clusterKeywords', () => {
     expect(cluster).not.toHaveProperty('searchVolume');
     expect(cluster).not.toHaveProperty('keywordDifficulty');
   });
+  it('clamps similarity thresholds and still requires at least two shared tokens', () => {
+    const candidates = [
+      { term: 'Ethiopian Orthodox study book' },
+      { term: 'Ethiopian Orthodox history' },
+      { term: 'Ethiopian Orthodox' },
+    ];
+
+    expect(clusterKeywords(candidates, -1)).toHaveLength(1);
+    expect(clusterKeywords(candidates, 2)).toHaveLength(2);
+  });
+
+  it('normalizes Unicode compatibility forms without stripping non-Latin letters', () => {
+    const clusters = clusterKeywords([
+      { term: 'Ge’ez ፊደል study' },
+      { term: 'GE’EZ ፊደል STUDY' },
+    ]);
+
+    expect(clusters).toHaveLength(1);
+    expect(clusters[0]?.terms).toHaveLength(1);
+    expect(clusters[0]?.normalizedTerms[0]).toContain('ፊደል');
+  });
+
 });
 
 describe('assessContentTypeFit', () => {
