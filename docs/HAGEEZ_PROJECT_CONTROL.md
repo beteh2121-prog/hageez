@@ -113,7 +113,7 @@ Never treat historical values in this document as current without checking.
 |---|---|---|
 | 0 | Project recovery, original vision and engineering baseline | Existing read-only audits documented; continuity documents being formalized |
 | 1 | Product architecture and manual-first foundation | Architecture audited; Phase 1A workspace PR #118 open and awaiting acceptance gates |
-| 2 | Search-intent validator and keyword intelligence | Not started |
+| 2 | Search-intent validator and keyword intelligence | Active — P2.1–P2.4 implemented in PRs #122–#125 with exact-head CI green; review/integration and next evidence-comparison slice remain |
 | 3 | Deep analysis and research intelligence | Not started |
 | 4 | Competitor research, outline and content strategy | Not started |
 | 5 | Existing-editor writing assistance | Not started |
@@ -771,3 +771,51 @@ The previous "Exact next actions" section is historical. The next implementation
 - P2.1 remains implemented and exact-head CI-verified in PR #122.
 - P2.2 remains implemented in PR #123 but exact-head CI for corrected head `de6fcb4e257de67b267e41f290cfd99b85f751f1` is still outstanding. The earlier failed run tested a preceding commit only.
 - Phase 1A acceptance and production schema/migration reconciliation remain open. No production SQL/DDL, production data or permission changes, merges or deployments occurred.
+
+
+## 2026-12-30 — Phase 2 CI reconciliation and delivery handover
+
+This entry supersedes earlier pending or stale Phase 2 CI notes above. All references below were rechecked against live PR metadata and exact commit workflow runs.
+
+### Verified Phase 2 implementation state
+
+| Work package | PR | Exact head | Exact-head CI | Current status |
+|---|---:|---|---|---|
+| P2.1 search-intent domain | [#122](https://github.com/beteh2121-prog/hageez/pull/122) | `4eb4175e37364ab4309c3858e801e4c129a2e8a3` | [#52722728548](https://github.com/beteh2121-prog/hageez/actions/runs/52722728548), 5/5 passed | Implemented; open/unmerged |
+| P2.2 keyword clustering/content-type fit | [#123](https://github.com/beteh2121-prog/hageez/pull/123) | `de6fcb4e257de67b267e41f290cfd99b85f751f1` | [#52722858778](https://github.com/beteh2121-prog/hageez/actions/runs/52722858778), 5/5 passed | Implemented; open/unmerged; stacked on #122 |
+| P2.3 keyword evidence/metric provenance | [#124](https://github.com/beteh2121-prog/hageez/pull/124) | `9edfb598ad0f20144bf97e265ddd495b26c2d325` | [#52719629054](https://github.com/beteh2121-prog/hageez/actions/runs/52719629054), 5/5 passed | Implemented; open/draft |
+| P2.4 manual SERP observations | [#125](https://github.com/beteh2121-prog/hageez/pull/125) | `743b9b43aae19e9360ee1e9e3b83932f135dcb5c` | [#52720824589](https://github.com/beteh2121-prog/hageez/actions/runs/52720824589), 5/5 passed | Implemented; open/draft |
+
+Each run above completed all five jobs: Blog CMS RLS tests, lint/TypeScript, isolated B2 diagnostic Worker build, unit tests and application/Cloudflare Worker build verification. The earlier P2.2 failure was against a preceding commit and is not the current-head result.
+
+### CI workflow correction and temporary validation cleanup
+
+- PR #122 changes the pull-request workflow base filter from only `main` to all target branches (`'**'`) so stacked feature PRs receive the normal CI suite.
+- Temporary validation PR [#126](https://github.com/beteh2121-prog/hageez/pull/126) ran the corrected P2.2 head against `main`; it is now **closed unmerged** after run #52722858778 passed.
+- PR #122 run #52722728548 independently validates its updated exact head.
+- No product PR was merged. No deployment was run.
+
+### Live PR/review state checked
+
+- PRs #122–#125 remain open and unmerged; #123 remains based on PR #122's branch.
+- PR #122/#123 are not drafts; #124/#125 remain drafts.
+- No submitted reviews or inline review threads were present on PRs #122–#125 at this check.
+- PR #120 remains open/unmerged on `docs/ai-product-continuity-system`; this documentation update requires its own exact-head CI after commit.
+
+### Next delivery slice
+
+The Phase 2 execution specification calls for grouping observations into comparable query/locale/market/device snapshots and producing transparent, evidence-linked summaries. Treat this as the next Phase 2 work package, not as a new provider integration.
+
+Required safeguards:
+- Compare only observations with compatible query, locale, market, device and capture context.
+- Preserve source/provider, timestamp, result type, verification state and evidence references.
+- Explicitly report missing, stale, rejected or incomparable observations.
+- Do not infer ranking movement, competitor performance, search volume or causal SEO impact from incomplete snapshots.
+- Keep it deterministic/manual-first and independent of unaccepted Phase 1A persistence. Integration and persistence remain deferred until the Phase 1A contract is accepted.
+- First inspect the current branch code and tests; then implement one coherent domain slice with fixtures and exact-head CI.
+
+### Phase 1A / production boundary unchanged
+
+PR #118 remains open pending credential-safe authenticated non-production UI acceptance and production schema/migration provenance reconciliation. PR #119 remains a separate draft security proposal. The earlier Phase 1A limitations are not waived by Phase 2 progress.
+
+No production Supabase project `ppyvxclxdyyvtrmeklqq` writes, DDL, migrations, grants, policies or data changes occurred. No secrets, environment variables, deployment settings, production Worker or publishing flow changed. No PR was merged and no deployment occurred.
