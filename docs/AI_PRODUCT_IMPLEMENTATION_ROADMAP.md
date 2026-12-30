@@ -437,7 +437,7 @@ No PR merge, production SQL/DDL, data/permission changes, provider billing, secr
 
 ### P2.2 — content-type fit and provider-neutral keyword grouping
 
-**Status:** implementation opened in PR #123; run #52715013689 targeted an earlier commit and is not valid for current-head acceptance. No exact-head run is recorded for `49ff1440ab31506882c14212c7a07b554855a7e0` on push or pull_request; do not mark CI-verified. Latest tests cover threshold clamping, the Jaccard boundary, and Ethiopic Unicode normalization. The current CI workflow only triggers pull_request for base `main`, while PR #123 is stacked on PR #122; a safe validation route for stacked PRs is unresolved.
+**Status:** implementation opened in PR #123; run #52715013689 targeted an earlier commit and is not valid for current-head acceptance. Exact-head CI run [#52715443677](https://github.com/beteh2121-prog/hageez/actions/runs/52715443677) is now running for `49ff1440ab31506882c14212c7a07b554855a7e0`; three jobs have started and final results are pending. PR #123's base has been restored to PR #122's feature branch. Latest tests cover threshold clamping, the Jaccard boundary, and Ethiopic Unicode normalization. Do not mark CI-verified until all five jobs pass.
 
 **Scope delivered in the PR:**
 - Deterministic normalization and deduplication of keyword candidates.
