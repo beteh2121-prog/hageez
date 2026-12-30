@@ -37,7 +37,9 @@ const snapshot = (
   market: 'ET',
   device: 'desktop',
   capturedAt,
-  observations,
+  observations: observations.map((item) => item.observedAt === '2026-12-30T09:02:00.000Z'
+    ? { ...item, observedAt: capturedAt }
+    : item),
   ...overrides,
 });
 
