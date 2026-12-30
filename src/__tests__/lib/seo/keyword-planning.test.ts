@@ -76,6 +76,16 @@ describe('clusterKeywords', () => {
     expect(clusters[0]?.terms).toHaveLength(1);
     expect(clusters[0]?.normalizedTerms[0]).toContain('ፊደል');
   });
+  it('respects the configured Jaccard threshold boundary', () => {
+    const candidates = [
+      { term: 'Ethiopian Orthodox study book' },
+      { term: 'Ethiopian Orthodox history' },
+    ];
+
+    expect(clusterKeywords(candidates, 0.5)).toHaveLength(1);
+    expect(clusterKeywords(candidates, 0.51)).toHaveLength(2);
+  });
+
 });
 
 describe('assessContentTypeFit', () => {
