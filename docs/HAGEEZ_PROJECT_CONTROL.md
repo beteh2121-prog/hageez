@@ -710,8 +710,8 @@ The previous "Exact next actions" section is historical. The next implementation
 ### Live repository and dependency position
 - Main remains `ca257b7721a91335a05c830a0720cd9487bac4ab` at the time of this handover.
 - PR #122 (P2.1 intent domain) remains open/unmerged on `feat/phase-2-search-intent-domain`, head `f0e959cfa57c0311a82059e216acb2f8e8c4b03d`. Exact-head CI run [#52703048870](https://github.com/beteh2121-prog/hageez/actions/runs/52703048870) passed all five jobs.
-- PR #123 (P2.2 keyword planning domain) is open/unmerged on `feat/phase-2-keyword-planning-domain`, head `bd827a1d6a54fc1328f8d2525293929b99670eb6`. It is intentionally stacked on PR #122, with base `feat/phase-2-search-intent-domain`, so its diff contains only its two new files.
-- PR #123 exact-head CI run [#52715013689](https://github.com/beteh2121-prog/hageez/actions/runs/52715013689) is queued/in progress; do not mark P2.2 CI-verified until all jobs complete successfully.
+- PR #123 (P2.2 keyword planning domain) is open/unmerged on `feat/phase-2-keyword-planning-domain`, head `bdd653fbb3d581a5d58fbadac61e57a7a343cb52`. It is intentionally stacked on PR #122, with base `feat/phase-2-search-intent-domain`, so its diff contains only its two new files.
+- The earlier run #52715013689 was started on the preceding head and is not exact-head evidence for the current commit. No workflow run is yet associated with current head `bdd653fbb3d581a5d58fbadac61e57a7a343cb52`; P2.2 remains unverified pending a run on this exact SHA.
 - PR #123 changed files: `src/lib/seo/keyword-planning.ts` and `src/__tests__/lib/seo/keyword-planning.test.ts`.
 
 ### P2.2 scope
@@ -722,7 +722,7 @@ The previous "Exact next actions" section is historical. The next implementation
 - No provider, external network access, AI API, database, migration, UI, content mutation, paid dependency or production change was introduced.
 
 ### Verification and next action
-- The exact PR diff was reviewed; PR #123 is correctly stacked and has no duplicated P2.1 files.
+- The exact PR diff was reviewed; PR #123 is correctly stacked and has no duplicated P2.1 files. A small follow-up reuses the canonical `SearchIntent` type exported by P2.1 instead of redefining the taxonomy.
 - Focused tests cover grouping/provenance, normalization/deduplication, unrelated and single-token terms, invalid thresholds, all six content types, and uncertain intent.
-- Await exact-head CI run #52715013689, review any failure against the final head, then reconcile the P2.2 status. Keep PRs #118–#123 open/unmerged unless separately authorized.
+- Trigger/obtain CI for exact head `bdd653fbb3d581a5d58fbadac61e57a7a343cb52`, review every job and fix any failure before calling P2.2 verified. Keep PRs #118–#123 open/unmerged unless separately authorized.
 - Lane A remains unchanged: Phase 1A authenticated non-production browser acceptance and production migration-source/baseline reconciliation remain unresolved. No production SQL/DDL, migration, merge or deployment occurred in this work.
