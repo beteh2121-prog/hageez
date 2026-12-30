@@ -703,3 +703,26 @@ The previous "Exact next actions" section is historical. The next implementation
 - Lane A: Phase 1A remains open; authenticated browser acceptance and complete migration-source/baseline review remain unresolved. Do not block independent work, but do not mark Phase 1A complete.
 - Lane B: P2.1 is implemented in PR #122 and awaiting exact-head CI/review.
 - Next exact action: inspect PR #122 CI results and review/fix any failures; then expand Phase 2 with query-context/content-type fit and keyword clustering only after reviewing the existing Phase 1A content-type contract. Keep all provider access optional and free-first.
+
+
+## 2026-12-30 — Phase 2 P2.2 keyword planning domain opened
+
+### Live repository and dependency position
+- Main remains `ca257b7721a91335a05c830a0720cd9487bac4ab` at the time of this handover.
+- PR #122 (P2.1 intent domain) remains open/unmerged on `feat/phase-2-search-intent-domain`, head `f0e959cfa57c0311a82059e216acb2f8e8c4b03d`. Exact-head CI run [#52703048870](https://github.com/beteh2121-prog/hageez/actions/runs/52703048870) passed all five jobs.
+- PR #123 (P2.2 keyword planning domain) is open/unmerged on `feat/phase-2-keyword-planning-domain`, head `bd827a1d6a54fc1328f8d2525293929b99670eb6`. It is intentionally stacked on PR #122, with base `feat/phase-2-search-intent-domain`, so its diff contains only its two new files.
+- PR #123 exact-head CI run [#52715013689](https://github.com/beteh2121-prog/hageez/actions/runs/52715013689) is queued/in progress; do not mark P2.2 CI-verified until all jobs complete successfully.
+- PR #123 changed files: `src/lib/seo/keyword-planning.ts` and `src/__tests__/lib/seo/keyword-planning.test.ts`.
+
+### P2.2 scope
+- Adds deterministic keyword normalization, duplicate removal and stable lexical grouping with configurable Jaccard similarity threshold and optional editor/provider source labels.
+- Groups are explicitly heuristic; lexical similarity does not establish shared SERP intent, ranking opportunity or performance. Editor validation against current evidence remains required.
+- Adds content-type fit assessments for the six existing Phase 1A values: `blog_article`, `merchandise`, `book`, `ebook`, `digital_download`, and `collection_category`.
+- Mixed and navigational intent return conditional guidance; unclear intent remains unclear. The matrix is a planning aid, not a replacement for current SERP observations.
+- No provider, external network access, AI API, database, migration, UI, content mutation, paid dependency or production change was introduced.
+
+### Verification and next action
+- The exact PR diff was reviewed; PR #123 is correctly stacked and has no duplicated P2.1 files.
+- Focused tests cover grouping/provenance, normalization/deduplication, unrelated and single-token terms, invalid thresholds, all six content types, and uncertain intent.
+- Await exact-head CI run #52715013689, review any failure against the final head, then reconcile the P2.2 status. Keep PRs #118–#123 open/unmerged unless separately authorized.
+- Lane A remains unchanged: Phase 1A authenticated non-production browser acceptance and production migration-source/baseline reconciliation remain unresolved. No production SQL/DDL, migration, merge or deployment occurred in this work.
