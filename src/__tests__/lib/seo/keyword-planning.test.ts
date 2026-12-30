@@ -48,7 +48,7 @@ describe('clusterKeywords', () => {
   it('does not claim lexical clusters establish search intent', () => {
     const [cluster] = clusterKeywords([
       { term: 'best Ethiopian Orthodox book' },
-      { term: 'Ethiopian Orthodox books review' },
+      { term: 'Ethiopian Orthodox book review' },
     ]);
 
     expect(cluster?.rationale).toContain('Confirm shared intent');
