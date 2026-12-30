@@ -462,3 +462,34 @@ No PR merge, production SQL/DDL, data/permission changes, provider billing, secr
 **Deliberate non-goals:** no URL fetching, crawler, SERP provider, metric estimation, provider verification, database, persistence, UI, background job or paid dependency. The module validates supplied records; it does not claim their facts are true.
 
 **Next actions:** verify corrected P2.2 exact-head CI, then review and test the P2.3 slice. Provider selection remains a separate free-tier, terms, privacy, locale-coverage and Cloudflare-compatibility evaluation.
+
+
+## 2026-12-30 — verified Phase 2 milestone update
+
+This section supersedes earlier pending-status notes for P2.3 where they conflict.
+
+### P2.3 — keyword evidence and metric provenance
+**Status:** implemented and exact-head CI-verified; PR #124 remains open/draft and unmerged.
+
+- Current head: `9edfb598ad0f20144bf97e265ddd495b26c2d325`.
+- Exact-head run [#52719629054](https://github.com/beteh2121-prog/hageez/actions/runs/52719629054) passed all 5/5 jobs.
+- Includes typed evidence and metric provenance records, source/provider/reviewer identity, timestamp and scope validation, safe URL checks, and explicit unavailable/estimated/provider-reported states.
+- Calendar-date validation rejects impossible dates.
+- No URL fetching, crawler, metric estimation, provider verification, persistence, database, UI, background job or paid dependency.
+
+### P2.4 — manual-first SERP observation records
+**Status:** implementation in draft PR #125; exact-head CI pending.
+
+- PR: https://github.com/beteh2121-prog/hageez/pull/125
+- Branch: `feat/phase-2-serp-observation-core`; implementation head at this checkpoint: `5fff73864caa29a7b243e0ddfd87cf0c7faa96e2`.
+- Captures supplied search-result observations with query, locale, market, device, observation time, source/provider, position, result type, title, optional URL/domain, bounded snippet and verification/reviewer fields.
+- Supports organic and selected non-organic SERP feature categories without requiring a URL for every feature.
+- Validation includes safe HTTP(S) URLs, source/provider and reviewer requirements, scope, position, text bounds and impossible calendar dates.
+- Focused unit tests are included; exact-head CI has not yet been confirmed.
+
+**Deliberate non-goals:** no live SERP integration, crawler, URL fetching, metric inference, database, persistence, UI, background jobs or paid dependency. Manual entry and editor verification remain first-class.
+
+### Remaining Phase 2 sequence
+- Obtain exact-head CI for corrected P2.2; do not treat its preceding failed run as evidence for the corrected commit.
+- Complete P2.4 exact-head CI and review its domain boundaries.
+- Then define the next research slice for grouping observations into comparable query/locale/market/device snapshots and deriving transparent, evidence-linked summaries. Do not infer ranking changes or competitor performance from incomplete or incomparable observations.
