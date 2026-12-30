@@ -437,15 +437,28 @@ No PR merge, production SQL/DDL, data/permission changes, provider billing, secr
 
 ### P2.2 — content-type fit and provider-neutral keyword grouping
 
-**Status:** implementation opened in PR #123; run #52715013689 targeted an earlier commit and is not valid for current-head acceptance. Exact-head CI run [#52715443677](https://github.com/beteh2121-prog/hageez/actions/runs/52715443677) is now running for `49ff1440ab31506882c14212c7a07b554855a7e0`; three jobs have started and final results are pending. PR #123's base has been restored to PR #122's feature branch. Latest tests cover threshold clamping, the Jaccard boundary, and Ethiopic Unicode normalization. Do not mark CI-verified until all five jobs pass.
+**Status:** implementation remains open in PR #123. Current head is `de6fcb4e257de67b267e41f290cfd99b85f751f1`, stacked on PR #122. Exact-head run #52715443677 tested the preceding head and failed one unit test: the Jaccard boundary expectation used 0.5 instead of the actual 0.4 (2 shared tokens / 5 union tokens). The test is corrected in the current head to assert the 0.4/0.41 boundary. No exact-head run is yet recorded for the corrected SHA. Do not mark CI-verified.
 
 **Scope delivered in the PR:**
 - Deterministic normalization and deduplication of keyword candidates.
-- Stable lexical grouping with a configurable similarity threshold and optional editor/provider provenance labels.
-- Explainable grouping rationale that explicitly requires SERP/intent validation before terms are targeted together.
-- Content-type fit guidance for blog articles, merchandise, KDP books, eBooks, digital downloads, and collections/categories.
+- Stable lexical grouping with a configurable Jaccard similarity threshold and optional editor/provider provenance labels.
+- Explainable grouping rationale requiring current SERP/intent validation before targeting terms together.
+- Content-type fit guidance for blog articles, merchandise, KDP books, eBooks, digital downloads and collections/categories.
 - Mixed/navigational intent remains conditional; unclear intent remains unresolved.
 
-**Deliberate non-goals:** no provider integration, live SERP evidence, metrics, database, persistence, UI, automatic content changes or paid dependency. PR #123 is stacked on PR #122 to avoid duplicating P2.1 files in its diff.
+**Deliberate non-goals:** no provider integration, live SERP evidence, metrics, database, persistence, UI, automatic content changes or paid dependency. PR #123 remains stacked on PR #122.
 
-**Dependencies:** builds on the P2.1 intent types and the six content-type values already defined by PR #118. Integration into Phase 1A persistence/UI remains deferred until Phase 1A contract and acceptance gates are complete.
+### P2.3 — keyword evidence and metric provenance
+
+**Status:** implementation in progress on branch `feat/phase-2-keyword-evidence-provenance`, current head `0691607769230ae1b563edce21346534c1499d5c`. This branch is based on P2.2; no PR or CI claim yet.
+
+**Scope implemented so far:**
+- Typed manual-first evidence records distinguish editor-entered, first-party, provider-result and model-discovered candidates.
+- Evidence fields retain URL, title/domain, retrieval/publication dates, excerpt/editorial note, verification state, provider identity and reviewer.
+- Metric records distinguish observed, provider-reported, estimated and unavailable values and preserve capture time, locale, market, device, unit and evidence reference.
+- Validation requires traceable evidence for available metrics, provider identity for provider-reported metrics and methodology for estimates. Unavailable metrics require null values; zero remains a valid numeric value.
+- URL validation rejects unsafe schemes and embedded credentials. Date, timestamp, locale, market and numeric boundaries are checked.
+
+**Deliberate non-goals:** no URL fetching, crawler, SERP provider, metric estimation, provider verification, database, persistence, UI, background job or paid dependency. The module validates supplied records; it does not claim their facts are true.
+
+**Next actions:** verify corrected P2.2 exact-head CI, then review and test the P2.3 slice. Provider selection remains a separate free-tier, terms, privacy, locale-coverage and Cloudflare-compatibility evaluation.
