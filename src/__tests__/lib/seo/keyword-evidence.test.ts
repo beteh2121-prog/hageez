@@ -70,6 +70,10 @@ describe('validateKeywordEvidenceRecord', () => {
 
     expect(errors).toContain('Retrieved-at must be a valid ISO timestamp.');
     expect(errors).toContain('Published-at must use YYYY-MM-DD format.');
+    expect(validateKeywordEvidenceRecord({
+      ...validEvidence,
+      publishedAt: '2026-02-30',
+    })).toContain('Published-at must use YYYY-MM-DD format.');
   });
 });
 
