@@ -495,3 +495,13 @@ A read-only comparison was completed between PR #119 and the live production pro
 - No production or test database mutation, migration, grant/policy change, merge, deployment, or secret change was made.
 
 **Next exact action:** verify PR #120 run #52693091418 against head `aae48f3579e9eb09733119052e1d371bee6a371d`. Then continue read-only comparison of the four candidate SQL source files with current production definitions and identify the remaining exact migration artifact gap. Keep the migration baseline unresolved until source equivalence is demonstrated.
+
+
+## 2026-12-30 — PR #120 exact-head CI completion and historical bucket-source follow-up
+
+- PR #120 head `f6f46d907f7e88f4c678e336fdaef64833e8c98a` passed all five jobs in exact-head workflow run [#52693144750](https://github.com/beteh2121-prog/hageez/actions/runs/52693144750), including the final application/Cloudflare Worker build verification. PR #120 remains open, unmerged, non-draft and mergeable; no merge or deployment is authorized by CI success.
+- Rechecked the historical native CMS foundation PR #21 and image-upload PR #28. PR #21 introduced `supabase/sql/blog_cms_initial_schema.sql`, which creates the `blog_media` metadata table, but does not create a Supabase Storage bucket. PR #28 added client-side upload code that expects a pre-existing `blog-media` bucket and explicitly states that it made no database schema migration. This history explains the application dependency but does not recover the separate production migration `20261224153134_create_blog_media_storage_bucket` SQL body.
+- The missing storage-bucket migration artifact remains unresolved. Current bucket metadata and PR history are corroborating context only, not proof of original SQL. Do not fabricate or backfill the historical migration body as though it were the applied source.
+- No production/test database writes, DDL, migration, grant/policy changes, Auth-user creation, merge, deployment, secret or Cloudflare configuration changes occurred.
+
+**Next exact action:** continue read-only, object-by-object comparison of the four candidate `supabase/sql/` sources against production definitions and privileges; retain the missing bucket-migration artifact as an explicit provenance gap. Keep hosted authenticated Phase 1A browser acceptance blocked until a supported credential-safe test identity and browser path exist. Do not merge PR #118, #119 or #120 or apply SQL without explicit authorization.
