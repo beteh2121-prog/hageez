@@ -598,3 +598,40 @@ All investigation was read-only. No database changes, secrets, merges, deploymen
 - No production or test DB writes, DDL, migrations, grants/policy changes, Auth-user creation, secrets/configuration changes, merges or deployments occurred.
 
 **Next exact action:** add the function findings to the separate security review only after re-fetching its current branch/head; inspect the current PR #119 test coverage and exact-head CI for these function/ACL cases. Keep any proposed changes review-only and preserve the existing Auth hook and trigger behavior. Phase 1A browser E2E and migration-provenance gates remain open.
+
+## 10. Verified checkpoint — 2026-12-30 (continued review)
+
+### GitHub CI and PR state
+
+The following exact PR heads were rechecked against GitHub. All three remain open and unmerged, targeting main `ca257b7721a91335a05c830a0720cd9487bac4ab`.
+
+- **PR #118** — `72fe2d86320f3d1958b72dac3ee9f775fe763359`; CI run [#52687119927](https://github.com/beteh2121-prog/hageez/actions/runs/52687119927): completed successfully, all five jobs passed.
+- **PR #119** — `37b12bd62f2a3889809f43a00455a7f7b6156aeb`; CI run [#52700544901](https://github.com/beteh2121-prog/hageez/actions/runs/52700544901): completed successfully, all five jobs passed (Isolated B2 diagnostic Worker build, Blog CMS RLS tests, Lint & TypeScript, Unit tests, Build verification). PR remains draft and is a review-only proposal.
+- **PR #120** — `ab78545a26d505492be5fdb079cf1af2476bf7b2`; CI run [#52700148951](https://github.com/beteh2121-prog/hageez/actions/runs/52700148951): completed successfully, all five jobs passed. PR remains open and unmerged.
+
+No PR was merged. No deployment or production database mutation occurred.
+
+### Original blueprint and reference location correction
+
+The original product blueprint working file is present at `docs/seo-ai-search-blogging-assistant-blueprint.md` on both `main` and `docs/ai-product-continuity-system`. Both fetched files have the same Git blob SHA `a3092e4efee8c22855d833cbb9d7f7fa4e43bc5d` (249 lines; 16,842 characters). It contains the Surfer SEO YouTube channel reference at line 9: https://youtube.com/@surferseo. The document links to the channel, not a specific video ID. This corrects any implication elsewhere in this handover that the GitHub working blueprint is missing. A byte-for-byte comparison with a separately uploaded source artifact is a distinct question and was not performed in this checkpoint.
+
+### Read-only production function security review
+
+Project identity was rechecked as production `ppyvxclxdyyvtrmeklqq`, ACTIVE_HEALTHY. The following checks were read-only catalog queries; no SQL writes or configuration changes were performed.
+
+- 19 public functions were enumerated with owner, SECURITY DEFINER flag, per-function search_path, EXECUTE ACLs and trigger attachments.
+- `handle_new_user()` is the only public function in this inventory marked SECURITY DEFINER. It is attached to the AFTER INSERT trigger on `auth.users`; its body writes only to schema-qualified `public.profiles`, has no dynamic SQL, and is not a normal RPC-callable function because it returns `trigger`. However, its current EXECUTE ACL includes PUBLIC/anon/authenticated, and it has no explicit search_path. Treat this as unnecessary exposure and hardening debt, not as a demonstrated direct RPC exploit. A future reviewed migration should revoke client/PUBLIC EXECUTE and set a safe explicit search_path (prefer an empty path with all object references schema-qualified), with trigger regression coverage.
+- `is_blog_editor()` is SECURITY DEFINER with `search_path=pg_catalog, public`; EXECUTE is limited to authenticated/service_role (not anon/PUBLIC). It accepts no caller-supplied user ID and checks `auth.uid()`. This is an intentional restricted helper, not equivalent to an unrestricted public RPC.
+- `custom_access_token_hook(jsonb)` is SECURITY INVOKER and its EXECUTE ACL is restricted to `supabase_auth_admin` and `service_role`; no anon/authenticated/PUBLIC grant was observed.
+- Blog-media lifecycle RPC functions are SECURITY INVOKER, use an empty search_path and are executable only by service_role. `hageez_keepalive()` is anon-executable by design, returns a constant and uses an empty search_path.
+- Five category-related trigger functions have default search_path and PUBLIC/anon/authenticated EXECUTE grants: `category_before_delete()`, `check_category_tree()`, `propagate_category_rename()`, `sync_category_name()`, and `default_product_category()`. They return `trigger` and are attached to their expected category/product tables; their grants do not make them ordinary callable RPC endpoints. Four bodies contain unqualified relation references (the default-category function uses schema-qualified `public.categories`). Public schema CREATE is denied to anon/authenticated, which reduces direct object-shadowing exposure, but default search_path and unqualified relation names remain avoidable integrity/robustness debt. Review and explicitly pin safe search_path / qualify relations in a separate change, retaining invoker semantics and testing all category triggers.
+- `update_site_pages_updated_at()` and `update_updated_at()` are also trigger-only invoker functions with default search_path and broad EXECUTE ACLs. They only assign `updated_at`; no direct privilege escalation was established. Pinning search_path and restricting unnecessary EXECUTE grants can be considered in the same separately tested trigger-hardening workstream.
+
+**Conclusion:** no new confirmed exploitable function-RPC vulnerability was established by this review. The function ACL/search_path work remains separate from PR #119's profile/view changes. Do not append it to PR #119 without a distinct reviewed design and tests.
+
+### Remaining gates and exact next action
+
+- Phase 1A remains open: hosted authenticated browser acceptance is unverified, and production migration-source provenance (especially the original storage-bucket creation migration) remains unresolved.
+- PR #119's successful CI validates the isolated proposal fixture, not the production database or hosted user flows.
+- Next engineering task: complete a source-to-live-schema review of the trigger functions' relation dependencies and trigger execution contexts, then prepare a separate test-only hardening proposal for safe search_path pinning and least-privilege EXECUTE ACLs. Do not execute it against either connected database or convert it into a production migration until the baseline is reconciled and separately authorized.
+- Keep PRs #118, #119 and #120 open/unmerged. No production SQL, DDL, data, grants, policies, migration history, secrets, or deployment settings were changed in this checkpoint.
