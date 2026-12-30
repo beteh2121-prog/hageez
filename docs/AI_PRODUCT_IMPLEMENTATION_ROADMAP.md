@@ -357,3 +357,56 @@ Every phase must pass relevant checks:
 The live repository already contains a Phase 0 read-only audit and Phase 1 architecture audit. Phase 1A implementation is represented by PR #118 and remains subject to its own acceptance gates. This roadmap is the long-term product sequence; do not mislabel the existing technical SEO foundation as completion of the entire AI assistant.
 
 Update the current task and evidence in [HAGEEZ_PROJECT_CONTROL.md](HAGEEZ_PROJECT_CONTROL.md). Do not change status based only on a previous chat summary.
+
+
+## 16. Revised delivery sequencing — quality-preserving parallel milestones
+
+This section governs execution cadence across the roadmap. It does not change phase outcomes, deliverables or acceptance criteria.
+
+### 16.1 Two-lane progression
+
+**Lane A — close Phase 1A safely.** Continue authenticated non-production acceptance, production schema/migration provenance reconciliation and separate security review. These gates remain mandatory for Phase 1A completion and any production rollout.
+
+**Lane B — advance independent later-phase work.** Begin Phase 2 work that can be implemented and tested without assuming unaccepted Phase 1A persistence, production schema or permissions. The first candidate milestone is a provider-neutral intent taxonomy/classifier and deterministic test fixtures, followed by keyword grouping/manual evidence capture once the repository contracts are confirmed.
+
+Do not wait for Lane A where there is no dependency. Do not bypass Lane A where a dependency exists.
+
+### 16.2 Dependency classification
+
+Before selecting a milestone, label each dependency:
+- **Hard dependency:** implementation cannot be correct or secure without it. Block that slice until satisfied.
+- **Contract dependency:** can proceed against an explicit interface/fixture, but integration must wait for the real contract to be verified.
+- **Operational/release gate:** does not prevent isolated development or tests, but blocks merge, migration, deployment or production use as specified.
+- **Independent:** no material dependency; proceed in parallel.
+
+A blocked gate must block only the work that actually depends on it—not the entire product roadmap.
+
+### 16.3 Milestone sizing and batching
+
+- Deliver one meaningful vertical slice per work cycle, including domain logic, user-visible behavior where appropriate, tests and documentation.
+- Batch tightly related work that shares a contract or trust boundary. Do not create a succession of tiny PRs for pieces that cannot be independently accepted.
+- Keep database/security changes, provider integrations, content write-back and deployment changes separately reviewable when their risk profile differs.
+- Prefer manual-first and deterministic behavior before provider-backed automation.
+- Keep branches scoped and avoid concurrent edits to shared contracts or the same files.
+
+### 16.4 Verification and quality
+
+Every milestone retains phase-specific acceptance criteria and must include relevant:
+- unit and integration tests, role/RLS checks where data access is involved;
+- accessibility, responsive and content-type regression checks for UI;
+- source/provenance, privacy, copyright and provider-terms checks for research;
+- Cloudflare/OpenNext compatibility and exact-head CI;
+- failure, empty, timeout, malformed-input and unavailable-provider states;
+- a full diff review and precise completion-state labels.
+
+Do not lower coverage or skip security to increase speed. Efficiency comes from coherent batching, eliminating redundant discovery, and running the right checks at the right time.
+
+### 16.5 Current execution order
+
+1. Keep Phase 1A open and continue only safe, evidence-backed closure work in Lane A.
+2. Inspect current main source and identify a Phase 2 domain slice independent of Phase 1A database/UI state.
+3. Implement that slice with fixtures and focused tests in one dedicated PR.
+4. Integrate it with the research workspace only after the real Phase 1A contract is reviewed and available.
+5. Continue subsequent Phase 2 work in coherent milestones; re-evaluate Phase 3/4 parallel opportunities after their inputs are stable.
+
+No PR merge, production SQL/DDL, data/permission changes, provider billing, secrets changes or deployment is implied by this sequencing policy.
