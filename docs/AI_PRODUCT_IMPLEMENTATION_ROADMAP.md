@@ -1,7 +1,7 @@
 # HaGeez AI SEO & AI-Search Assistant — Detailed Implementation Roadmap
 
 **Status:** Planning/control document. Phase status must be updated only from verified repository, test, PR, database and deployment evidence.  
-**Last reconciled:** 2026-12-29  
+**Last reconciled:** 2026-12-30  
 **Master specification:** [AI_PRODUCT_MASTER_SPEC.md](AI_PRODUCT_MASTER_SPEC.md)  
 **Detailed phase execution specification:** [AI_PRODUCT_PHASE_EXECUTION_SPEC.md](AI_PRODUCT_PHASE_EXECUTION_SPEC.md)  
 **Existing historical roadmap:** [SEO & AI-Search Implementation Roadmap](seo-ai-search-implementation-roadmap.md)
@@ -515,3 +515,24 @@ Build a deterministic, provider-neutral domain layer that groups observations on
 Do not infer ranking movement, competitor performance, search volume, difficulty or causal SEO impact from incomplete or mismatched observations. Keep this slice manual-first and independent of Phase 1A persistence. Inspect the current implementation and Phase Execution Specification before fixing the final contract; do not add a live provider, crawler, database, UI or paid dependency as an assumed prerequisite.
 
 Phase 1A remains open pending its separate authenticated non-production acceptance and production schema/migration provenance gates. Phase 2 progress does not waive those release gates.
+
+
+## 17. Phase 2 implementation checkpoint — 2026-12-30
+
+Phase 2 is actively implemented through five independently scoped domain work packages. All listed exact-head runs passed the repository's five required CI jobs; PRs remain open/unmerged.
+
+| Work package | PR | Exact head | Exact-head CI | Scope |
+|---|---:|---|---|---|
+| P2.1 intent classification | [#122](https://github.com/beteh2121-prog/hageez/pull/122) | `4eb4175e37364ab4309c3858e801e4c129a2e8a3` | [#52722728548](https://github.com/beteh2121-prog/hageez/actions/runs/52722728548), 5/5 | Provider-neutral, explainable intent domain |
+| P2.2 keyword clustering/content-type fit | [#123](https://github.com/beteh2121-prog/hageez/pull/123) | `de6fcb4e257de67b267e41f290cfd99b85f751f1` | [#52722858778](https://github.com/beteh2121-prog/hageez/actions/runs/52722858778), 5/5 | Deterministic grouping and six content-type compatibility |
+| P2.3 evidence/metric provenance | [#124](https://github.com/beteh2121-prog/hageez/pull/124) | `9edfb598ad0f20144bf97e265ddd495b26c2d325` | [#52719629054](https://github.com/beteh2121-prog/hageez/actions/runs/52719629054), 5/5 | Typed evidence and honest metric availability/provenance |
+| P2.4 manual SERP observations | [#125](https://github.com/beteh2121-prog/hageez/pull/125) | `743b9b43aae19e9360ee1e9e3b83932f135dcb5c` | [#52720824589](https://github.com/beteh2121-prog/hageez/actions/runs/52720824589), 5/5 | Validated manual observation records |
+| P2.5 comparable snapshot analysis | [#127](https://github.com/beteh2121-prog/hageez/pull/127) | `0d4d06a2e5d952bf485e20bc477e3069734a90df` | [#52724741121](https://github.com/beteh2121-prog/hageez/actions/runs/52724741121), 5/5 | Comparable snapshots, evidence-linked summaries and cautious observed-difference reporting |
+
+The CI suite comprises Blog CMS RLS tests, lint/TypeScript, isolated B2 diagnostic Worker build, unit tests and application/Cloudflare Worker build verification. Green CI verifies the tested commit; it does not by itself mean the PR is reviewed, merged, accepted for production or deployed.
+
+### Current Phase 2 boundary and next decision
+
+P2.1–P2.5 establish deterministic/manual-first domain foundations. No live SERP provider, crawler, arbitrary URL fetching, paid API, database persistence, production schema or editor UI has been added by these work packages. The next design checkpoint is the explicit pre-writing editor decision required by the Phase 2 execution spec: proceed, revise target/content type, gather more evidence or stop, with an override and rationale. Before coding it, verify whether existing Phase 1A project/brief contracts already represent this decision; avoid duplicating fields or workflows. Phase 1A acceptance remains a separate gate.
+
+PR #127 is stacked on PR #125 and must be reviewed as part of that dependency chain. Temporary validation PR #128 has been closed unmerged after exact-head CI passed. PR #120's prior exact-head run #52724072125 passed 5/5; this documentation commit requires a new exact-head run.
