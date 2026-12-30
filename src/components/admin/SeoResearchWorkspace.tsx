@@ -100,6 +100,9 @@ export default function SeoResearchWorkspace() {
   function selectProject(projectId: string) {
     selectedProjectIdRef.current = projectId;
     setSelectedProjectId(projectId);
+    // Project-specific edit state must never carry over to another project.
+    setEditingProject(false);
+    setEditingSourceId(null);
   }
 
   const [title, setTitle] = useState('');
