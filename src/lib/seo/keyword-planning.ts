@@ -1,3 +1,5 @@
+import type { SearchIntent } from './intent';
+
 /**
  * Provider-neutral keyword planning helpers.
  *
@@ -13,13 +15,7 @@ export type PlanningContentType =
   | 'digital_download'
   | 'collection_category';
 
-export type PlanningIntent =
-  | 'informational'
-  | 'navigational'
-  | 'commercial-investigation'
-  | 'transactional'
-  | 'mixed'
-  | 'unclear';
+export type PlanningIntent = SearchIntent;
 
 export type ContentTypeFit = 'aligned' | 'conditional' | 'misaligned' | 'unclear';
 
