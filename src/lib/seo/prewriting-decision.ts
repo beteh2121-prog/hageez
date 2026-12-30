@@ -81,8 +81,6 @@ const CONTENT_TYPES: readonly PlanningContentType[] = [
 export function recommendPrewritingAction(
   input: PrewritingRecommendationInput,
 ): PrewritingRecommendation {
-  if (input.contentTypeFit === 'misaligned') return 'revise_target';
-
   if (
     input.intent === 'unclear'
     || input.intent === 'mixed'
@@ -94,6 +92,8 @@ export function recommendPrewritingAction(
   ) {
     return 'gather_more_evidence';
   }
+
+  if (input.contentTypeFit === 'misaligned') return 'revise_target';
 
   return 'proceed';
 }
