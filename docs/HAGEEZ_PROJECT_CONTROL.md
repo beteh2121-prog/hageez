@@ -428,3 +428,18 @@ Paste this into a new conversation if needed:
 - No production database access or changes, test-user creation, secrets, merges, deployments, or Cloudflare configuration changes were performed in this checkpoint.
 
 **Next exact action:** continue reviewing the remaining Phase 1A acceptance and migration-readiness evidence using repository/test-project read-only inspection only. Keep hosted Auth/browser E2E open. Do not create or apply production migrations until the complete production schema, policies, grants, functions, triggers, constraints, indexes, views, extensions and recorded migration history have been reconciled and reviewed.
+
+
+## 2026-12-30 — production baseline read-only inventory refresh
+
+The authoritative production project `ppyvxclxdyyvtrmeklqq` was queried read-only through Supabase MCP. No SQL write, DDL, migration, data mutation, permission change, or setting change was issued.
+
+- Supabase migration history currently returns exactly five entries: `20261224142457` (`native_blog_cms_initial_schema`), `20261224153134` (`create_blog_media_storage_bucket`), `20261225170526` (`blog_media_b2_multi_account`), `20261225221304` (`blog_media_b2_deletion`), and `20261226133118` (`blog_featured_image_metadata`).
+- Fresh public-schema inventory: 19 base tables (all 19 have RLS enabled), 2 views, 19 functions, 39 RLS policies, 23 trigger event rows, 22 foreign keys, 19 primary keys, 17 unique constraints, 111 check constraints, 68 indexes, and 5 installed extensions. The five installed extensions are `plpgsql`, `pgcrypto`, `uuid-ossp`, `pg_stat_statements`, and `supabase_vault`.
+- Both public views, `affiliate_stats` and `featured_content`, currently have `security_invoker=false` (owner-rights/RLS-bypassing behavior). Supabase security issues also report both as critical.
+- Current security issue inventory includes: public execution warnings for `handle_new_user()` (SECURITY DEFINER); authenticated execution warnings for `handle_new_user()` and `is_blog_editor()`; nine public functions flagged for mutable/unset search_path; and leaked-password protection disabled. One informational RLS issue identifies `blog_media_storage_accounts` as RLS-enabled without policies. These findings are recorded for review only; no remediation was applied.
+- The inventory confirms all public base tables have RLS enabled. It does not by itself establish column-level grants, exact object definitions, all non-public dependencies, storage policies, or migration-to-schema reproducibility. The full baseline reconciliation is therefore still incomplete.
+- The earlier summary's 18-trigger count is superseded by the fresh inventory's 23 trigger event rows. This count is from `information_schema.triggers` and counts one trigger/event mapping per row; several triggers cover multiple events. Foreign-key count remains 22.
+- PR #120 documentation update immediately before this inventory is commit `e701be9dd7dff93be2058d4443aa84aa0ade3705`; PR #120 remains open/unmerged at that head. Its exact-head workflow run was not yet returned when checked, so its CI status is pending. PR #118 remains open/unmerged at `72fe2d86320f3d1958b72dac3ee9f775fe763359`, with all five jobs green in run #52687119927.
+
+**Next exact action:** complete read-only object-definition and privilege/dependency reconciliation (especially the two public views, `handle_new_user()`, profile column grants, function execution grants/search paths, and storage policies), then compare the captured live baseline against repository history. Do not draft or apply a production migration until the mismatch and intended remediation are reviewed.
