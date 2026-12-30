@@ -82,8 +82,8 @@ describe('clusterKeywords', () => {
       { term: 'Ethiopian Orthodox history' },
     ];
 
-    expect(clusterKeywords(candidates, 0.5)).toHaveLength(1);
-    expect(clusterKeywords(candidates, 0.51)).toHaveLength(2);
+    expect(clusterKeywords(candidates, 0.4)).toHaveLength(1);
+    expect(clusterKeywords(candidates, 0.41)).toHaveLength(2);
   });
 
 });
