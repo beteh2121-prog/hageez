@@ -169,6 +169,48 @@ describe('compareSearchResultSnapshots', () => {
     expect(result.newlyObserved).toEqual([]);
   });
 
+  it('rejects snapshots with different source coverage proportions', () => {
+    const previous = snapshot('previous', '2026-12-30T09:00:00.000Z', [
+      observation(),
+      observation({ position: 2, resultUrl: 'https://two.example.org', domain: 'two.example.org' }),
+      observation({
+        position: 3,
+        sourceType: 'provider-result',
+        providerName: 'provider-a',
+        resultUrl: 'https://three.example.org',
+        domain: 'three.example.org',
+      }),
+    ]);
+    const current = snapshot('current', '2026-12-30T10:00:00.000Z', [
+      observation(),
+      observation({
+        position: 2,
+        sourceType: 'provider-result',
+        providerName: 'provider-a',
+        resultUrl: 'https://two.example.org',
+        domain: 'two.example.org',
+      }),
+      observation({
+        position: 3,
+        sourceType: 'provider-result',
+        providerName: 'provider-a',
+        resultUrl: 'https://three.example.org',
+        domain: 'three.example.org',
+      }),
+    ]);
+    const result = compareSearchResultSnapshots(previous, current);
+    expect(result.comparable).toBe(false);
+    expect(result.reasons).toContain('Source/provider contexts do not match.');
+  });
+
+  it('rejects reuse of the same snapshot ID', () => {
+    const previous = snapshot('same-id', '2026-12-30T09:00:00.000Z', [observation()]);
+    const current = snapshot('same-id', '2026-12-30T10:00:00.000Z', [observation()]);
+    expect(compareSearchResultSnapshots(previous, current).reasons).toContain(
+      'Snapshot IDs must be different.',
+    );
+  });
+
   it('does not compare invalid snapshots or snapshots out of chronological order', () => {
     const later = snapshot('later', '2026-12-30T11:00:00.000Z', [observation()]);
     const earlier = snapshot('earlier', '2026-12-30T10:00:00.000Z', [observation()]);
