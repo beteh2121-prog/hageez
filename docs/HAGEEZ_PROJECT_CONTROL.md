@@ -533,3 +533,19 @@ A read-only comparison was completed between PR #119 and the live production pro
 - All production Supabase operations in this checkpoint were read-only. No production or test SQL/DDL, data, grants, policies, migrations, Auth users, secrets, merges, deployments or Cloudflare configuration were changed.
 
 **Next exact action:** finish exact-head CI run #52695217095 for PR #120, then continue looking for independent historical evidence for the B2 multi-account migration and missing Storage-bucket migration. Keep the production baseline unreproducible/unverified until those source gaps and all dependencies are resolved; keep hosted authenticated Phase 1A browser E2E blocked.
+
+
+## 2026-12-30 — B2 multi-account migration source chronology recovered
+
+- Recovered the full GitHub PR #31 commit list and the path-specific history for `supabase/sql/blog_media_b2_multi_account.sql` on branch `feat/backblaze-b2-multi-account-media`.
+- The SQL source was first committed at **2026-12-25 12:52:39 UTC**, commit `04174470bea060b71c976db4fa8a4b5a0bed937b` (`Add multi-account B2 media capacity schema`). The initial version is 162 lines.
+- The SQL source was subsequently revised in commits at 12:57, 13:00, 13:03, 14:26, 14:56 and 15:34 UTC. The latest SQL-changing commit in the branch path history is `bfd309e43254f4bd553aa2d4c40897105aed0a4b` at **15:34:45 UTC** (`fix: protect B2 media ledger from direct client writes`).
+- The file fetched at the branch's later 16:04:33 UTC checkpoint commit `07ca879b96c923432ade3c789311101dd294903b` has blob SHA `5e31592f49fab46aa3024d4ebe4a973ac13e815d`. That is the same blob SHA as the current `main` file. No later SQL-file modification appears in the branch path history before the production migration timestamp.
+- Production migration history records `20261225170526_blog_media_b2_multi_account` at **17:05:26 UTC**, after the final SQL source change and before PR #31 was closed. PR #31 was closed unmerged at 23:21:48 UTC; PR #36 was opened at 21:33 UTC and merged at 22:21:16 UTC, carrying the source into `main`. This explains why main-branch path history alone misleadingly showed the source first appearing in PR #36's merge commit.
+- This is strong chronological and blob-level corroboration that the production migration used the source now present on main. It is not absolute byte-execution proof because Supabase's migration history retains the version/name record, not the SQL body or executed-file checksum. Keep that qualification explicit.
+- Correction to older notes: PR #31 is now **closed, unmerged**, not open. Its final head was `659f354c6e0851d555d64f2e914fcf9ad72dff93`. PR #36 is merged.
+- The separate Storage bucket-creation migration source remains unrecovered. GitHub code search for `storage.buckets` and `insert into storage.buckets` returned no indexed source; the known migration name/timestamp and PR #28's expectation that the bucket already existed are not the original SQL body.
+
+All investigation was read-only. No database changes, secrets, merges, deployments, or Worker configuration changes were made.
+
+**Next exact action:** continue searching historical Git objects, PR patches and repository paths for the Storage bucket-creation migration. Then reconcile whether any non-repository evidence can recover its exact definition. Keep the fresh-bootstrap baseline unresolved until this source and the full dependency/grant/storage-policy baseline are accounted for. Hosted authenticated Phase 1A browser E2E remains blocked.
