@@ -76,9 +76,12 @@ function isValidTimestamp(value: string): boolean {
 }
 
 function sourceContext(snapshot: SearchResultSnapshot): string[] {
-  return [...new Set(snapshot.observations.map((item) =>
-    `${item.sourceType}:${item.providerName?.trim().toLocaleLowerCase('en') ?? ''}`,
-  ))].sort();
+  const counts = new Map<string, number>();
+  for (const item of snapshot.observations) {
+    const key = `${item.sourceType}:${item.providerName?.trim().toLocaleLowerCase('en') ?? ''}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return [...counts.entries()].map(([key, count]) => `${key}:${count}`).sort();
 }
 
 function resultIdentity(item: SearchResultObservation): string {
@@ -229,6 +232,7 @@ export function compareSearchResultSnapshots(
   if (JSON.stringify(sourceContext(previous)) !== JSON.stringify(sourceContext(current))) {
     reasons.push('Source/provider contexts do not match.');
   }
+  if (previous.id === current.id) reasons.push('Snapshot IDs must be different.');
   if (Date.parse(current.capturedAt) <= Date.parse(previous.capturedAt)) {
     reasons.push('Current snapshot must be captured after the previous snapshot.');
   }
