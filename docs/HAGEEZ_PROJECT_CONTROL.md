@@ -419,3 +419,12 @@ Paste this into a new conversation if needed:
 - No production database was accessed or changed; no merge or deployment occurred.
 
 **Next exact action:** determine whether a supported credential-safe Auth-user provisioning and browser-automation path is available; otherwise retain hosted E2E as an explicit blocker and proceed only with reviewable non-production acceptance work.
+
+## 2026-12-30 — latest CI and tool-capability checkpoint
+
+- Rechecked PR #120 live metadata: open, unmerged, not draft, mergeable; exact head `97a29752121c2270354a5ecb9bdd528c7a50dff3`, base `ca257b7721a91335a05c830a0720cd9487bac4ab`. Exact-head CI run [#52691038597](https://github.com/beteh2121-prog/hageez/actions/runs/52691038597) completed successfully across all five jobs: isolated B2 diagnostic Worker build, lint/TypeScript, Blog CMS RLS tests, unit tests, and application/Cloudflare Worker build verification.
+- Rechecked PR #118 live metadata: open, unmerged, not draft, mergeable; exact head `72fe2d86320f3d1958b72dac3ee9f775fe763359`. Its previously verified exact-head CI run [#52687119927](https://github.com/beteh2121-prog/hageez/actions/runs/52687119927) passed all five jobs.
+- Confirmed the connected-tool set still exposes no browser automation or supported credential-safe Supabase Auth-user provisioning action. Hosted authenticated browser E2E remains unverified; do not substitute mocked UI tests or SQL role simulation as evidence of browser acceptance.
+- No production database access or changes, test-user creation, secrets, merges, deployments, or Cloudflare configuration changes were performed in this checkpoint.
+
+**Next exact action:** continue reviewing the remaining Phase 1A acceptance and migration-readiness evidence using repository/test-project read-only inspection only. Keep hosted Auth/browser E2E open. Do not create or apply production migrations until the complete production schema, policies, grants, functions, triggers, constraints, indexes, views, extensions and recorded migration history have been reconciled and reviewed.
