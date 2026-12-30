@@ -450,7 +450,7 @@ No PR merge, production SQL/DDL, data/permission changes, provider billing, secr
 
 ### P2.3 — keyword evidence and metric provenance
 
-**Status:** implementation in progress on branch `feat/phase-2-keyword-evidence-provenance`, current head `0691607769230ae1b563edce21346534c1499d5c`. This branch is based on P2.2; no PR or CI claim yet.
+**Status:** draft PR [#124](https://github.com/beteh2121-prog/hageez/pull/124), branch `feat/phase-2-keyword-evidence-core`, head `87f5842df6db68eeb4abed3c33267701b5b9da39`, based directly on main so this provider-neutral record model can be reviewed independently of P2.2. No exact-head CI run is yet visible; tests are authored but not claimed as executed.
 
 **Scope implemented so far:**
 - Typed manual-first evidence records distinguish editor-entered, first-party, provider-result and model-discovered candidates.
