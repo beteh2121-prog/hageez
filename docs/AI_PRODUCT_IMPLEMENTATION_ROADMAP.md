@@ -416,7 +416,7 @@ No PR merge, production SQL/DDL, data/permission changes, provider billing, secr
 
 ### P2.1 — provider-neutral search-intent domain analysis
 
-**Status:** implemented in PR #122; exact-head CI was still running at the last recorded check. Do not mark CI-verified until run #52703048870 reaches a successful terminal conclusion.
+**Status:** implemented and exact-head CI-verified in PR #122; run [#52703048870](https://github.com/beteh2121-prog/hageez/actions/runs/52703048870) passed all five jobs. PR remains open/unmerged.
 
 **Scope delivered in the PR:**
 - Pure deterministic English-language query normalization and intent signal classification.
@@ -432,4 +432,20 @@ No PR merge, production SQL/DDL, data/permission changes, provider billing, secr
 
 **Dependencies:** independent of Phase 1A persistence and production schema. Integration into the workspace is a contract dependency and remains deferred until Phase 1A contracts and acceptance are reviewed.
 
-**Next milestone candidate:** query context and content-type compatibility, followed by provider-neutral keyword grouping and manual evidence capture. Confirm existing catalog/content-type contracts first; do not duplicate the Phase 1A registry or existing SEO helpers.
+**Next milestone:** P2.2 is implemented in PR #123 (stacked on PR #122) and awaiting exact-head CI run #52715013689. It adds content-type fit and deterministic keyword clustering against the six Phase 1A content-type values. See the project-control handover for the exact head, changed files and CI state.
+
+
+### P2.2 — content-type fit and provider-neutral keyword grouping
+
+**Status:** implementation opened in PR #123; exact-head CI run #52715013689 is queued/in progress. Do not mark CI-verified until all jobs pass on head `bd827a1d6a54fc1328f8d2525293929b99670eb6`.
+
+**Scope delivered in the PR:**
+- Deterministic normalization and deduplication of keyword candidates.
+- Stable lexical grouping with a configurable similarity threshold and optional editor/provider provenance labels.
+- Explainable grouping rationale that explicitly requires SERP/intent validation before terms are targeted together.
+- Content-type fit guidance for blog articles, merchandise, KDP books, eBooks, digital downloads, and collections/categories.
+- Mixed/navigational intent remains conditional; unclear intent remains unresolved.
+
+**Deliberate non-goals:** no provider integration, live SERP evidence, metrics, database, persistence, UI, automatic content changes or paid dependency. PR #123 is stacked on PR #122 to avoid duplicating P2.1 files in its diff.
+
+**Dependencies:** builds on the P2.1 intent types and the six content-type values already defined by PR #118. Integration into Phase 1A persistence/UI remains deferred until Phase 1A contract and acceptance gates are complete.
