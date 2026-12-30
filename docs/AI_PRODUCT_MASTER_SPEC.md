@@ -168,3 +168,28 @@ Do not assume a service is free because it advertises a trial. The initial produ
 The product is successful when an editor can use one coherent workflow across the supported HaGeez catalog, rely on traceable evidence, understand why each recommendation is made, keep control of content changes, use existing editors and publishing flows, and measure real post-publish performance where authorized.
 
 Quality, security, trust, source transparency, cultural respect and preservation of working HaGeez features take precedence over feature count.
+
+
+## 9. Delivery quality and sequencing policy
+
+The product vision and acceptance standards in this specification remain unchanged. Delivery efficiency must come from better sequencing, batching and verification—not from reducing requirements.
+
+### Parallel progression without dependency shortcuts
+
+- Phase 1A closure and later-phase implementation may proceed in parallel only where a later work package has no dependency on unaccepted Phase 1A runtime behavior, schema or permissions.
+- Phase 2+ work should start with provider-neutral, deterministic domain capabilities and manual evidence workflows. Paid SERP, AI, crawling or analytics providers are optional adapters and require separate evaluation and approval.
+- Keep research domain logic independent of UI and provider response formats. Use explicit typed contracts, provenance and confidence/limitations.
+- Prefer complete vertical slices that include tests and user-visible behavior. Avoid splitting one coherent feature into many documentation-only or test-only steps unless a risk boundary requires it.
+- Preserve all existing master-spec constraints: whole-catalog support, existing editor/publisher reuse, explicit editor approval, evidence provenance, no fabricated metrics, no silent content mutation, no guaranteed rankings/citations and Cloudflare runtime compatibility.
+
+### Definition of a quality-preserving milestone
+
+A milestone is not complete until its scoped behavior, error/empty states, authorization boundary, content-type coverage, test evidence, regression impact and documentation are reviewed. CI success alone is not user acceptance or production release. A milestone may be marked code-complete or CI-verified while a separate product-level or production gate remains open; those states must never be conflated.
+
+### Efficiency rules
+
+- Reuse stable existing contracts and helpers; do not create duplicate infrastructure.
+- Batch related implementation and tests in one cohesive PR.
+- Run targeted checks after the implementation is coherent, then exact-head CI once; rerun only after changes or a failed/inconclusive run.
+- Keep high-risk security, database migration and deployment changes separately reviewable.
+- Update product documentation at meaningful milestone boundaries, not after every minor edit.
