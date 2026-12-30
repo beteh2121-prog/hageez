@@ -113,7 +113,7 @@ Never treat historical values in this document as current without checking.
 |---|---|---|
 | 0 | Project recovery, original vision and engineering baseline | Existing read-only audits documented; continuity documents being formalized |
 | 1 | Product architecture and manual-first foundation | Architecture audited; Phase 1A workspace PR #118 open and awaiting acceptance gates |
-| 2 | Search-intent validator and keyword intelligence | Active — P2.1–P2.4 implemented in PRs #122–#125 with exact-head CI green; review/integration and next evidence-comparison slice remain |
+| 2 | Search-intent validator and keyword intelligence | Active — P2.1–P2.5 implemented in PRs #122–#127 with exact-head CI green; review/integration remains |
 | 3 | Deep analysis and research intelligence | Not started |
 | 4 | Competitor research, outline and content strategy | Not started |
 | 5 | Existing-editor writing assistance | Not started |
@@ -819,3 +819,35 @@ Required safeguards:
 PR #118 remains open pending credential-safe authenticated non-production UI acceptance and production schema/migration provenance reconciliation. PR #119 remains a separate draft security proposal. The earlier Phase 1A limitations are not waived by Phase 2 progress.
 
 No production Supabase project `ppyvxclxdyyvtrmeklqq` writes, DDL, migrations, grants, policies or data changes occurred. No secrets, environment variables, deployment settings, production Worker or publishing flow changed. No PR was merged and no deployment occurred.
+
+
+## 2026-12-30 — P2.5 comparable SERP snapshot analysis verified
+
+### Implementation and exact-head verification
+- PR [#127](https://github.com/beteh2121-prog/hageez/pull/127) adds provider-neutral snapshot validation, evidence-preserving summaries and context-safe comparison of manual SERP observations.
+- Branch: `feat/phase-2-serp-snapshot-analysis`; exact head: `0d4d06a2e5d952bf485e20bc477e3069734a90df`.
+- Exact-head GitHub Actions run [#52724741121](https://github.com/beteh2121-prog/hageez/actions/runs/52724741121) completed successfully: all five jobs passed (Blog CMS RLS tests, lint/TypeScript, isolated B2 diagnostic Worker build, unit tests and application/Cloudflare Worker build verification).
+- Snapshot validation enforces bounded observation counts, matching query/locale/market/device context and a capture-time tolerance. Summary output preserves source/provider, result type, title/URL/domain and verification references, and surfaces validation/staleness errors.
+- Comparison requires compatible query, locale, market, device, source/provider mix and chronological captures. It reports newly observed, no-longer-observed-in-this-snapshot and matched records with descriptive observed-position deltas.
+- The implementation explicitly does not infer index removal, ranking movement, search demand, traffic or causal SEO impact. It does not fetch URLs, crawl, call providers, persist snapshots, change content or depend on Phase 1A persistence.
+- PR #127 is open/unmerged and stacked on PR #125. Do not merge it independently of its base; review the full stack and dependencies first.
+
+### Temporary exact-head validation cleanup
+- PR [#128](https://github.com/beteh2121-prog/hageez/pull/128) was used only to run the normal five-job CI suite against `main` for the exact PR #127 head.
+- Exact-head run #52724741121 passed 5/5; PR #128 is now **closed unmerged**. It contains no product merge or deployment.
+
+### PR #120 documentation CI reconciliation
+- PR [#120](https://github.com/beteh2121-prog/hageez/pull/120) remains open/unmerged on `docs/ai-product-continuity-system`.
+- Its previously pending exact-head run [#52724072125](https://github.com/beteh2121-prog/hageez/actions/runs/52724072125) completed successfully with all five jobs passing for head `0fdd783eab9599175a1679f0417cf8686eea166e`.
+- This handover/roadmap update is a new documentation commit and therefore requires a fresh exact-head CI run before this revision is considered verified.
+
+### Next Phase 2 work package
+The P2.5 snapshot-analysis slice closes the current manual observation-comparison gap. Next, inspect the remaining Phase 2 execution requirements and current source contracts before choosing one coherent follow-up:
+- design the editor-facing target decision record/workflow (proceed, revise target/content type, gather more evidence or stop), preserving editor override and rationale; or
+- implement related-term/question grouping only if the current keyword contracts show a genuine uncovered requirement.
+Do not add a provider, crawler, URL fetcher, persistence schema, UI or paid API merely to advance a number. Keep the next slice deterministic and independently testable where possible. Reconcile whether Phase 2's explicit “editor can record an intent decision before Phase 3” exit criterion is already covered by existing Phase 1A brief/source contracts before implementation.
+
+### Phase 1A and production boundaries
+- Phase 1A remains open: authenticated non-production browser acceptance and production schema/migration provenance reconciliation are not complete.
+- No production Supabase writes, DDL, migrations, grants, policies or data changes occurred. No secret, environment, Worker, deployment or publishing configuration changed.
+- No product PR was merged and no deployment occurred.
