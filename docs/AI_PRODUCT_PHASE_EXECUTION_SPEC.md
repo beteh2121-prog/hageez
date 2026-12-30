@@ -430,3 +430,53 @@ For each affected area, select and record applicable checks:
 ## Phase completion record
 
 For every phase, the project-control file must record: phase status; work packages completed; evidence and test results; exact branch/commit/PR; deferred items; open defects/risks; database/deployment impact; approval gates; and one next action. Status values are **Not started**, **In progress**, **Blocked**, **Ready for review**, and **Accepted**. Only verified evidence may move a phase to Accepted.
+
+
+## Cross-phase execution addendum — milestone efficiency without quality reduction
+
+This addendum applies to all 13 phases and supplements, rather than replaces, each phase's detailed work packages, dependencies, security obligations and exit criteria.
+
+### A. Work-package dependency gates
+
+For every proposed work package, record whether each dependency is:
+1. **Hard:** blocks implementation until resolved.
+2. **Contract-level:** permits isolated implementation against a typed interface and fixtures, but blocks integration until the production contract is verified.
+3. **Release-only:** permits implementation and non-production verification, but blocks merge/deployment/production use.
+4. **Independent:** does not materially constrain the work package.
+
+Never convert an unrelated blocker into a phase-wide stop. Equally, never label a hard dependency as independent to accelerate delivery.
+
+### B. Parallel execution model
+
+Maintain a Phase 1A closure lane for authenticated acceptance, schema/migration provenance and security review. In parallel, advance only later-phase work that can be isolated from unaccepted Phase 1A runtime contracts. Initial Phase 2 work should emphasize deterministic intent classification, query normalization, content-type compatibility rules and keyword grouping using explicit fixtures. Do not introduce paid SERP APIs, arbitrary URL fetching, new production tables or service-role access as shortcuts.
+
+Where multiple lanes are active, assign one primary implementation milestone and keep other lanes read-only or strictly non-conflicting. Avoid simultaneous edits to shared types, database contracts, navigation and common components.
+
+### C. Milestone definition of done
+
+A scoped milestone must include:
+- traced requirements and explicit non-goals;
+- verified source-code and architecture assumptions;
+- documented interfaces, ownership and trust boundaries;
+- complete behavior for success, empty, invalid, unavailable and recoverable-failure states;
+- tests proportionate to risk, including malformed and boundary inputs;
+- regression coverage for affected catalog types and existing systems;
+- accessibility/responsive checks for user-facing changes;
+- Cloudflare/OpenNext compatibility where runtime code is affected;
+- exact-head CI and full diff review;
+- updated status, evidence and next action.
+
+Code present, a passing unit test, or green CI alone does not satisfy a phase's full exit criteria.
+
+### D. Efficient engineering cadence
+
+1. Read mandatory project docs and relevant code once at the start of a workstream; do not repeatedly re-read unchanged material.
+2. Batch domain logic, interface and directly related tests into one coherent implementation.
+3. Run focused checks after the complete slice is assembled, not after every tiny edit.
+4. Run exact-head CI after the implementation is stable; rerun only after a changed head or a meaningful failure correction.
+5. Keep production security, database migration, provider credentials/billing and deployment changes in separate explicit approval gates.
+6. Update handover/roadmap documents at milestone boundaries with exact commit, PR, test and CI evidence.
+
+### E. Phase 2 first independent candidate
+
+The first candidate is a provider-neutral intent-analysis domain slice: normalize and validate query context, classify informational/navigational/commercial-investigation/transactional/mixed intent with explainable evidence, and expose deterministic confidence/ambiguity rather than pretending heuristics are SERP facts. Add tests for mixed/ambiguous intents, locale/content-type differences, missing evidence and invalid input. This is a candidate, not a claim of implementation; confirm current source structure and avoid duplicating existing helpers before coding.
