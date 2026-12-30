@@ -738,12 +738,12 @@ The previous "Exact next actions" section is historical. The next implementation
 - Existing scope and safety boundaries remain unchanged: pure provider-neutral keyword grouping and content-type fit; no provider, fabricated metrics, database, persistence, UI, migration, paid dependency or production action.
 
 ### P2.3 — keyword evidence and metric provenance
-- Isolated implementation branch: `feat/phase-2-keyword-evidence-provenance`, current head `0691607769230ae1b563edce21346534c1499d5c`, based on the P2.2 branch. No PR has been opened yet.
+- PR #124 is open as draft: `https://github.com/beteh2121-prog/hageez/pull/124`, branch `feat/phase-2-keyword-evidence-core`, head `87f5842df6db68eeb4abed3c33267701b5b9da39`, based directly on main to keep P2.3 independent of the still-unverified P2.2 branch. An earlier stacked working branch `feat/phase-2-keyword-evidence-provenance` was used for initial implementation but is not the review branch.
 - Added `src/lib/seo/keyword-evidence.ts` and `src/__tests__/lib/seo/keyword-evidence.test.ts`.
 - Evidence records distinguish editor-entered, first-party, provider-result and model-discovered candidates; retain source URL/title/domain, retrieval/publication dates, excerpts/notes, verification state, provider identity and reviewer identity.
 - Metric records distinguish observed, provider-reported, estimated and unavailable. Available values require evidence references; provider-reported values require provider identity; estimates require disclosed methodology; unavailable values must be null. Locale, market, device, unit and capture timestamp are explicit.
 - Validators reject unsafe URL schemes and embedded URL credentials, malformed dates/timestamps, missing provenance and invalid numeric values. They do not fetch URLs, estimate metrics, verify provider claims, persist records or introduce a provider.
-- Focused tests have been authored, but no local execution or exact-head CI has yet been verified for P2.3. This is an implementation-in-progress checkpoint, not a completed milestone.
+- Nine focused tests are authored in the PR. No exact-head CI run is yet visible for PR #124 head `87f5842df6db68eeb4abed3c33267701b5b9da39`; tests have not been claimed as executed. This is an implementation-in-progress checkpoint, not a completed milestone.
 - Next actions: obtain exact-head CI for corrected P2.2; review P2.3 full diff and run its tests through CI after the P2.2 dependency path is stable. Keep PRs open/unmerged and production untouched.
 
 ### Documentation CI checkpoint
