@@ -27,6 +27,7 @@ create table public.kdp_books (
   title text not null,
   asin text,
   author text,
+  is_featured boolean not null default false,
   is_published boolean not null default false
 );
 create table public.affiliate_clicks (
@@ -113,9 +114,10 @@ create policy "Fixture admin all downloads"
     where p.id = auth.uid() and p.role = 'admin'
   ));
 
-insert into public.kdp_books (id, title, asin, author, is_published) values
-  ('20000000-0000-0000-0000-000000000001', 'Published book', 'ASIN-PUB', 'Author', true),
-  ('20000000-0000-0000-0000-000000000002', 'Draft book', 'ASIN-DRAFT', 'Author', false);
+insert into public.kdp_books (id, title, asin, author, is_featured, is_published) values
+  ('20000000-0000-0000-0000-000000000001', 'Published featured book', 'ASIN-PUB', 'Author', true, true),
+  ('20000000-0000-0000-0000-000000000002', 'Draft featured book', 'ASIN-DRAFT', 'Author', true, false),
+  ('20000000-0000-0000-0000-000000000003', 'Published non-featured book', 'ASIN-NONFEATURED', 'Author', false, true);
 
 insert into public.affiliate_clicks (id, book_id, user_id, session_id) values
   ('30000000-0000-0000-0000-000000000001',
@@ -152,7 +154,7 @@ from public.downloads d where d.featured = true
 union all
 select 'book'::text, b.id, b.title, 0, null::text,
        b.asin, now()
-from public.kdp_books b where b.is_published = true;
+from public.kdp_books b where b.is_featured = true and b.is_published = true;
 
 grant select on public.affiliate_stats, public.featured_content
   to anon, authenticated, service_role;
@@ -304,7 +306,7 @@ begin
   if not found then
     raise exception 'service_role profile administration was removed';
   end if;
-  if (select count(*) from public.affiliate_stats) <> 2 then
+  if (select count(*) from public.affiliate_stats) <> 3 then
     raise exception 'service_role cannot read affiliate aggregates';
   end if;
 end;
@@ -322,10 +324,11 @@ begin
     select 1 from public.featured_content
     where id in (
       '50000000-0000-0000-0000-000000000002',
-      '20000000-0000-0000-0000-000000000002'
+      '20000000-0000-0000-0000-000000000002',
+      '20000000-0000-0000-0000-000000000003'
     )
   ) then
-    raise exception 'inactive merchandise or an unpublished book leaked';
+    raise exception 'inactive merchandise, unpublished book, or non-featured book leaked';
   end if;
 end;
 $featured_public$;
