@@ -728,11 +728,23 @@ The previous "Exact next actions" section is historical. The next implementation
 - Lane A remains unchanged: Phase 1A authenticated non-production browser acceptance and production migration-source/baseline reconciliation remain unresolved. No production SQL/DDL, migration, merge or deployment occurred in this work.
 
 
-## 2026-12-30 — P2.2 final review checkpoint
+## 2026-12-30 — P2.2 CI failure and P2.3 evidence-provenance implementation
 
-- PR #123 remains open and stacked on PR #122. Current head: `49ff1440ab31506882c14212c7a07b554855a7e0`; base: `f0e959cfa57c0311a82059e216acb2f8e8c4b03d`.
-- Changed files remain limited to `src/lib/seo/keyword-planning.ts` and `src/__tests__/lib/seo/keyword-planning.test.ts`.
-- Follow-up test coverage now includes similarity-threshold clamping and Ethiopic Unicode preservation/deduplication. A test expectation was corrected after checking the algorithm's documented minimum shared-token rule.
-- The existing run #52715013689 was started against the preceding commit `bd827a1d6a54fc1328f8d2525293929b99670eb6`. It is not exact-head verification for the current PR head. Exact-head CI run [#52715443677](https://github.com/beteh2121-prog/hageez/actions/runs/52715443677) has now started for `49ff1440ab31506882c14212c7a07b554855a7e0`. The run is in progress; three jobs have started and no final conclusion is available yet. PR #123's stacked base was restored to PR #122's feature branch. Do not mark P2.2 CI-verified until all five jobs pass.
-- Do not mark P2.2 CI-verified. Obtain an exact-head run and confirm all five required jobs before closing this milestone.
-- No new database, provider, network, metric, UI, migration, deployment or paid dependency was introduced. PR #123 remains open/unmerged; no production operation occurred.
+### P2.2 — content-type fit and keyword grouping
+- PR #123 remains open/unmerged on `feat/phase-2-keyword-planning-domain`, head `de6fcb4e257de67b267e41f290cfd99b85f751f1`, stacked on PR #122 head `f0e959cfa57c0311a82059e216acb2f8e8c4b03d`.
+- Exact-head run [#52715443677](https://github.com/beteh2121-prog/hageez/actions/runs/52715443677) targeted the preceding P2.2 head `49ff1440ab31506882c14212c7a07b554855a7e0` and failed in Unit tests. Lint & TypeScript, Blog CMS RLS tests, and isolated B2 Worker build passed; build verification was skipped because unit tests failed.
+- Failure was an incorrect boundary expectation in the new Jaccard test: the two terms have 2 shared tokens and 5 union tokens, so the actual boundary is 0.4. The test is corrected to compare 0.4 with 0.41 in current head `de6fcb4...`.
+- No workflow run has yet been associated with corrected head `de6fcb4e257de67b267e41f290cfd99b85f751f1`. Do not mark P2.2 CI-verified until exact-head CI passes all five jobs.
+- Existing scope and safety boundaries remain unchanged: pure provider-neutral keyword grouping and content-type fit; no provider, fabricated metrics, database, persistence, UI, migration, paid dependency or production action.
+
+### P2.3 — keyword evidence and metric provenance
+- Isolated implementation branch: `feat/phase-2-keyword-evidence-provenance`, current head `0691607769230ae1b563edce21346534c1499d5c`, based on the P2.2 branch. No PR has been opened yet.
+- Added `src/lib/seo/keyword-evidence.ts` and `src/__tests__/lib/seo/keyword-evidence.test.ts`.
+- Evidence records distinguish editor-entered, first-party, provider-result and model-discovered candidates; retain source URL/title/domain, retrieval/publication dates, excerpts/notes, verification state, provider identity and reviewer identity.
+- Metric records distinguish observed, provider-reported, estimated and unavailable. Available values require evidence references; provider-reported values require provider identity; estimates require disclosed methodology; unavailable values must be null. Locale, market, device, unit and capture timestamp are explicit.
+- Validators reject unsafe URL schemes and embedded URL credentials, malformed dates/timestamps, missing provenance and invalid numeric values. They do not fetch URLs, estimate metrics, verify provider claims, persist records or introduce a provider.
+- Focused tests have been authored, but no local execution or exact-head CI has yet been verified for P2.3. This is an implementation-in-progress checkpoint, not a completed milestone.
+- Next actions: obtain exact-head CI for corrected P2.2; review P2.3 full diff and run its tests through CI after the P2.2 dependency path is stable. Keep PRs open/unmerged and production untouched.
+
+### Documentation CI checkpoint
+- PR #120's prior exact-head run [#52715520119](https://github.com/beteh2121-prog/hageez/actions/runs/52715520119) passed all five jobs for its then-current head `e6123009045f22cb09a07c089e803f457d6b8728`. Any further documentation commit requires its own exact-head verification.
