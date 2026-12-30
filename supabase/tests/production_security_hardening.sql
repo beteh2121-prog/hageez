@@ -270,6 +270,9 @@ begin
   if (select count(*) from public.affiliate_stats) <> 0 then
     raise exception 'editor can read affiliate aggregates';
   end if;
+  if (select count(*) from public.featured_content) <> 3 then
+    raise exception 'editor featured-content visibility differs from public source policies';
+  end if;
 end;
 $profile_editor$;
 reset role;
@@ -286,6 +289,21 @@ begin
   if stats.total_clicks <> 1 or stats.clicks_7d <> 1
     or stats.clicks_30d <> 1 or stats.unique_sessions <> 1 then
     raise exception 'admin aggregate values or output contract are incorrect';
+  end if;
+  if (select count(*) from public.featured_content) <> 5 then
+    raise exception 'admin featured-content visibility changed unexpectedly';
+  end if;
+  if not exists (
+    select 1 from public.featured_content
+    where id = '50000000-0000-0000-0000-000000000002'
+  ) then
+    raise exception 'admin cannot see inactive featured merchandise allowed by admin RLS';
+  end if;
+  if not exists (
+    select 1 from public.featured_content
+    where id = '20000000-0000-0000-0000-000000000002'
+  ) then
+    raise exception 'admin cannot see draft featured book allowed by admin RLS';
   end if;
   begin
     update public.profiles set role = 'customer' where id = auth.uid();
@@ -308,6 +326,9 @@ begin
   end if;
   if (select count(*) from public.affiliate_stats) <> 3 then
     raise exception 'service_role cannot read affiliate aggregates';
+  end if;
+  if (select count(*) from public.featured_content) <> 5 then
+    raise exception 'service_role featured-content access changed unexpectedly';
   end if;
 end;
 $profile_service$;
