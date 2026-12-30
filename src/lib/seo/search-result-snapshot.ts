@@ -41,6 +41,7 @@ export interface SearchResultSnapshotSummary {
   };
   resultTypeCounts: Partial<Record<SearchResultObservation['resultType'], number>>;
   observations: SnapshotObservationReference[];
+  validationErrors: string[];
   limitations: string[];
 }
 
@@ -195,6 +196,7 @@ export function summarizeSearchResultSnapshot(
     verificationCounts,
     resultTypeCounts,
     observations,
+    validationErrors: validateSearchResultSnapshot(snapshot),
     limitations: [
       'This summary describes supplied observations only; it is not a complete or representative search-results sample.',
       'Unverified and rejected observations remain visible and are not treated as confirmed evidence.',
@@ -213,11 +215,11 @@ export function compareSearchResultSnapshots(
   current: SearchResultSnapshot,
 ): SearchResultSnapshotComparison {
   const reasons: string[] = [];
-  if (validateSearchResultSnapshot(previous).length > 0) {
-    reasons.push('Previous snapshot is invalid or contains incompatible observations.');
+  for (const error of validateSearchResultSnapshot(previous)) {
+    reasons.push(`Previous snapshot: ${error}`);
   }
-  if (validateSearchResultSnapshot(current).length > 0) {
-    reasons.push('Current snapshot is invalid or contains incompatible observations.');
+  for (const error of validateSearchResultSnapshot(current)) {
+    reasons.push(`Current snapshot: ${error}`);
   }
   if (normalizeQuery(previous.query) !== normalizeQuery(current.query)) {
     reasons.push('Queries do not match.');
