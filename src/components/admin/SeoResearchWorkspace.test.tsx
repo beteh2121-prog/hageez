@@ -311,6 +311,9 @@ describe('SEO research workspace UI', () => {
     mockCreateClient.mockReturnValue(mock.client);
 
     render(<SeoResearchWorkspace />);
+    // Let the initial project-list request settle before creating records; otherwise
+    // the mock can replay newly inserted rows and manufacture duplicate project IDs.
+    await waitFor(() => expect(screen.getByText('No research projects yet.')).toBeTruthy());
 
     fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'First project' } });
     fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'First topic' } });
