@@ -726,3 +726,13 @@ The previous "Exact next actions" section is historical. The next implementation
 - Focused tests cover grouping/provenance, normalization/deduplication, unrelated and single-token terms, invalid thresholds, all six content types, and uncertain intent.
 - Trigger/obtain CI for exact head `bdd653fbb3d581a5d58fbadac61e57a7a343cb52`, review every job and fix any failure before calling P2.2 verified. Keep PRs #118–#123 open/unmerged unless separately authorized.
 - Lane A remains unchanged: Phase 1A authenticated non-production browser acceptance and production migration-source/baseline reconciliation remain unresolved. No production SQL/DDL, migration, merge or deployment occurred in this work.
+
+
+## 2026-12-30 — P2.2 final review checkpoint
+
+- PR #123 remains open and stacked on PR #122. Current head: `47804d7d6be18fff6c5a3bdbd84723b9a04ce94a`; base: `f0e959cfa57c0311a82059e216acb2f8e8c4b03d`.
+- Changed files remain limited to `src/lib/seo/keyword-planning.ts` and `src/__tests__/lib/seo/keyword-planning.test.ts`.
+- Follow-up test coverage now includes similarity-threshold clamping and Ethiopic Unicode preservation/deduplication. A test expectation was corrected after checking the algorithm's documented minimum shared-token rule.
+- The existing run #52715013689 was started against the preceding commit `bd827a1d6a54fc1328f8d2525293929b99670eb6`. It is not exact-head verification for the current PR head. No workflow run is currently returned for current head `47804d7d6be18fff6c5a3bdbd84723b9a04ce94a` on either pull_request or push event.
+- Do not mark P2.2 CI-verified. Obtain an exact-head run and confirm all five required jobs before closing this milestone.
+- No new database, provider, network, metric, UI, migration, deployment or paid dependency was introduced. PR #123 remains open/unmerged; no production operation occurred.
