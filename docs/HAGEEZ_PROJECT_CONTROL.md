@@ -1,7 +1,7 @@
 # HaGeez Project Control — AI Product Continuity and Handover
 
 **Purpose:** durable handover for every new ChatGPT/developer session  
-**Last verified:** 2026-12-29  
+**Last verified:** 2026-12-30  
 **Repository:** https://github.com/beteh2121-prog/hageez  
 **Default branch:** main
 
@@ -73,16 +73,16 @@ Never treat historical values in this document as current without checking.
 - Existing technical SEO work includes metadata/schema infrastructure and an SEO dashboard; do not rebuild it as part of the AI assistant.
 
 ### PR #118 — unified whole-catalog research workspace
+
 - URL: https://github.com/beteh2121-prog/hageez/pull/118
-- State verified: open, not merged, not draft.
+- Live state verified 2026-12-30: open, unmerged, not draft, mergeable.
 - Branch: `feat/unified-seo-research-workspace-phase-1a`.
-- Exact head verified on 2026-12-29: `3bfe0baa698c8dbb3e9fb1810bc50d4647904eb2`.
-- Base: `main` at `ca257b7721a91335a05c830a0720cd9487bac4ab`.
-- Latest exact-head CI verified on 2026-12-29: run `52483512674`, all five jobs passed against the exact head above.
-- PR adds a manual-first research workspace, three additive research tables in isolated SQL, RLS policies/tests and protected admin UI. Source URLs are stored but not fetched.
-- No production migration or deployment has occurred for this PR.
-- Outstanding gates: authenticated admin/editor UI acceptance against a prepared non-production schema; reviewed Supabase CLI baseline/history reconciliation and migration preparation; full review before any separately authorized production rollout.
-- Keep PR #118 open until gates and review are complete. Do not merge or deploy based only on CI success.
+- Exact head: `72fe2d86320f3d1958b72dac3ee9f775fe763359`; base: `ca257b7721a91335a05c830a0720cd9487bac4ab`.
+- Exact-head CI run [#52687119927](https://github.com/beteh2121-prog/hageez/actions/runs/52687119927) completed successfully across all five jobs: lint/TypeScript, Blog CMS RLS tests, isolated B2 diagnostic Worker build, unit tests, and application/Cloudflare Worker build verification.
+- The latest correction was test-only: it waits for the initial empty project-list request to settle before creating test records, preventing the mock fixture from replaying newly inserted rows as duplicates.
+- Focused security review covered the new route, existing middleware and admin-layout checks, admin navigation, workspace Supabase operations, SQL table grants/RLS policies/audit trigger, and isolated role/lifecycle tests. No confirmed authorization bypass or security defect was found in this review. Source URLs are validated and stored only; no arbitrary URL fetching is implemented.
+- Remaining gates: credential-safe authenticated browser acceptance; complete production schema/migration baseline reconciliation; full PR review and separate explicit authorization before any production rollout.
+- Keep PR #118 open. CI success does not authorize merge or deployment; no production migration or deployment has occurred.
 
 ### PR #119 — separate production security-hardening proposal
 - URL: https://github.com/beteh2121-prog/hageez/pull/119
@@ -132,17 +132,12 @@ Never treat historical values in this document as current without checking.
 - PR #120: https://github.com/beteh2121-prog/hageez/pull/120
 - Title: `docs: establish AI product continuity and detailed roadmap`.
 - Branch: `docs/ai-product-continuity-system`.
-- Current verified state at the last live check (2026-12-29): open, unmerged, not draft; GitHub reported mergeable after the latest check update.
-- Exact head verified on 2026-12-29: `fca575d42f107d880f5b1055c7caf37b3d49e1d2`; exact-head CI run `52487542913` completed successfully across all five jobs. This audit does not authorize merge.
-- Base: `main` at `ca257b7721a91335a05c830a0720cd9487bac4ab`.
-- Changed files: exactly four Markdown documents:
-  1. `docs/AI_PRODUCT_MASTER_SPEC.md`
-  2. `docs/AI_PRODUCT_IMPLEMENTATION_ROADMAP.md`
-  3. `docs/AI_PRODUCT_PHASE_EXECUTION_SPEC.md`
-  4. `docs/HAGEEZ_PROJECT_CONTROL.md`
-- Exact-head CI run [#52487542913](https://github.com/beteh2121-prog/hageez/actions/runs/52487542913) completed successfully against head `fca575d42f107d880f5b1055c7caf37b3d49e1d2`. All five jobs passed: lint/TypeScript, Blog CMS RLS tests, unit tests, isolated B2 diagnostic Worker build, and application/Cloudflare Worker build.
-- The previous statements that this PR contained three files, used head `d04b1ba63bbe4fee7556288f4a45f5e88d034e7d`, or was waiting for run `52408096328` are obsolete and must not be used as current status.
-- PR #120 remains a documentation-only proposal. The successful CI validates this exact documentation head; it does not authorize merge. Do not merge automatically.
+- Live state verified 2026-12-30: open, unmerged, not draft, mergeable.
+- Exact head: `d54e6797d00ad594a81d1df906ba6c5062d89dd6`; base: `ca257b7721a91335a05c830a0720cd9487bac4ab`.
+- Exact-head CI run [#52624926036](https://github.com/beteh2121-prog/hageez/actions/runs/52624926036) completed successfully across all five jobs.
+- Changed files remain the four Markdown continuity/specification documents: `docs/AI_PRODUCT_MASTER_SPEC.md`, `docs/AI_PRODUCT_IMPLEMENTATION_ROADMAP.md`, `docs/AI_PRODUCT_PHASE_EXECUTION_SPEC.md`, and `docs/HAGEEZ_PROJECT_CONTROL.md`.
+- The docs branch is a working source of truth until merged. It does not change application code, production SQL, or deployment state.
+- User review/authorization is required before merge. Do not merge automatically.
 
 ### Original-source comparison finding
 
@@ -157,13 +152,13 @@ The uploaded original AI blueprint (236 lines) was compared directly with the Gi
 
 ## 7. Exact next actions
 
-1. **Continue automated Phase 1A UI acceptance in GitHub Actions:** UI tests were added directly to PR #118 at commit `8d8f265bba3351988cbabb1ae5c637ae4b65808c`. They cover all six content types, migration-readiness error handling, and project creation/selection using a mocked Supabase client. CI run [#52492909613](https://github.com/beteh2121-prog/hageez/actions/runs/52492909613) is running against this exact head. Review its Vitest output and fix any failures. Do not require the user to run a local checkout or create accounts.
-2. Verify customer redirection, editor/admin access, project/source/brief CRUD, save/reload, validation, error/loading states, responsive/accessibility behavior and no auto-publishing. Record observed outcomes; SQL role simulation is not a substitute for these browser tests.
-3. Review the `public.is_blog_editor()` RPC warning deliberately. Current test checks prove anon is denied and the authenticated function returns only the current user's editor-role boolean. Do not broaden grants or change production helper permissions as a shortcut.
+1. Continue Phase 1A acceptance only where evidence can be gathered safely. The latest PR #118 exact-head CI is green (head `72fe2d86320f3d1958b72dac3ee9f775fe763359`, run `52687119927`, all five jobs passed). The latest focused code/security review found no confirmed defect in the admin route, middleware/layout boundary, workspace CRUD calls, RLS grants/policies or audit trigger.
+2. Keep hosted authenticated browser E2E explicitly unverified. A read-only aggregate check against the dedicated test project `bqqyypubmndfvonortbr` found one profile per role (customer/editor/admin) but zero linked `auth.users` records for each role. SQL role simulation and mocked UI tests do not establish a live browser session. Do not ask the user to create accounts or perform local setup; do not invent credentials or weaken authentication to manufacture a pass.
+3. Identify a supported credential-safe way to provision temporary Auth users and execute browser acceptance. If the connected tools still provide neither browser automation nor safe Auth-user provisioning/secret handling, record the limitation and do not claim this gate passed.
 4. Separately reconcile the complete production schema and five recorded migration-history entries against repository state through a reviewed Supabase CLI baseline. Do not invent historical migrations or apply DDL.
-5. Keep PR #118 open until browser acceptance, migration-baseline review, full diff/security review and required human review are complete. PR #120 remains open/unmerged; its latest documentation commit's exact-head CI is pending. PR #119 remains a separate draft security proposal.
+5. Keep PR #118 open until acceptance, migration-baseline review, full review and required human authorization are complete. PR #120 remains open/unmerged at head `d54e6797d00ad594a81d1df906ba6c5062d89dd6`, with exact-head CI run `52624926036` green. PR #119 remains a separate draft security proposal.
 
-**Environment status:** the dedicated test database received two test-only migrations and a rolled-back acceptance transaction. Production project `ppyvxclxdyyvtrmeklqq` had no SQL/DDL, data writes, grants/policies, migrations or settings changed. No PR was merged and no deployment was performed.
+**Environment status:** the dedicated test database was inspected read-only in this step; no test users or Auth records were created. Production project `ppyvxclxdyyvtrmeklqq` was not accessed or changed. No production SQL/DDL, data, grants/policies, migrations, secrets, environment variables, merge or deployment occurred.
 
 ## 8. Session handover template
 
@@ -412,3 +407,15 @@ Paste this into a new conversation if needed:
 - No merge, deployment, production Supabase access or changes, migration, permission update, secret change, or Cloudflare configuration change occurred.
 
 **Next exact action:** continue the Phase 1A full-diff/security and acceptance review on PR #118 from its current live head. Keep hosted authenticated browser E2E and reviewed production migration-baseline preparation as explicit outstanding gates. PR #120's exact-head CI is complete; do not merge it without the user's authorization.
+
+
+## 2026-12-30 — PR #118 CI and security-review checkpoint
+
+- Rechecked PR #118 live metadata: open, unmerged, not draft, mergeable; exact head `72fe2d86320f3d1958b72dac3ee9f775fe763359`.
+- Exact-head CI run [#52687119927](https://github.com/beteh2121-prog/hageez/actions/runs/52687119927) passed all five jobs, including the final Cloudflare Worker build verification.
+- Reviewed the Phase 1A route, middleware/admin layout authorization, sidebar navigation, workspace CRUD/data-loading paths, additive SQL schema, RLS policies, audit trigger and role/lifecycle tests. No confirmed security defect was identified. Existing `public.is_blog_editor()` SECURITY DEFINER RPC exposure remains a separately documented design-review item; it accepts no user ID and evaluates only the caller's own role.
+- Read-only aggregate query against test project `bqqyypubmndfvonortbr` found profile rows for customer/editor/admin but zero matching Auth users for all three roles. This explains why hosted authenticated browser acceptance cannot currently be executed with the available test identities. No Auth records or database rows were created.
+- PR #120 exact head `d54e6797d00ad594a81d1df906ba6c5062d89dd6` passed exact-head CI run [#52624926036](https://github.com/beteh2121-prog/hageez/actions/runs/52624926036), all five jobs.
+- No production database was accessed or changed; no merge or deployment occurred.
+
+**Next exact action:** determine whether a supported credential-safe Auth-user provisioning and browser-automation path is available; otherwise retain hosted E2E as an explicit blocker and proceed only with reviewable non-production acceptance work.
