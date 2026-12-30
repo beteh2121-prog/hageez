@@ -326,7 +326,9 @@ describe('SEO research workspace UI', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit project' }));
     expect(screen.getByRole('button', { name: 'Save project changes' })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: /Second project/ }));
+    const projectsSection = screen.getByRole('heading', { name: 'Research projects' }).closest('section');
+    if (!projectsSection) throw new Error('Research projects section was not rendered.');
+    fireEvent.click(within(projectsSection).getByRole('button', { name: /Second project/ }));
     expect(screen.queryByRole('button', { name: 'Save project changes' })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit project' }));
