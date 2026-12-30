@@ -679,3 +679,27 @@ Parallel lanes are not a commitment to implement all tracks simultaneously. Prio
 ### Current handover correction
 
 The previous "Exact next actions" section is historical. The next implementation milestone is to inspect the current application source and identify a dependency-free Phase 2 vertical slice—preferably the intent taxonomy/classifier and test fixtures—on a branch based on current main. Do not build against guessed Phase 1A APIs. Phase 1A acceptance and migration/security evidence remain tracked separately. No merge, production database change or deployment is authorized by this process update.
+
+
+## 2026-12-30 — Phase 2 first independent implementation milestone opened
+
+### Documentation and delivery sequencing
+- Added the quality-preserving parallel milestone model to the master spec, roadmap, detailed phase execution spec and project-control handover.
+- The policy explicitly separates Phase 1A closure from independent later-phase implementation; it does not waive Phase 1A acceptance, migration/security review or release gates.
+- Documentation branch: `docs/ai-product-continuity-system`; PR #120 remains open and unmerged. Latest recorded documentation head before this handover addition: `4ed37a591f056d44d041461fd024ae99adf11b2e`. Exact-head CI run #52702951072 was in progress at the last check; recheck after this update.
+
+### Phase 2 milestone P2.1 — provider-neutral intent analysis
+- Inspected current-main architecture and test conventions: `package.json`, `src/lib/catalog/classify.ts`, its Vitest tests, `src/lib/seo/audit.ts`, its tests, `tsconfig.json` and `vitest.config.ts`.
+- Confirmed existing SEO modules are pure domain utilities with Vitest coverage, providing a suitable location and pattern for a provider-neutral Phase 2 slice.
+- Opened PR #122: https://github.com/beteh2121-prog/hageez/pull/122
+- Branch: `feat/phase-2-search-intent-domain`.
+- Latest head: `f0e959cfa57c0311a82059e216acb2f8e8c4b03d`; base main: `ca257b7721a91335a05c830a0720cd9487bac4ab`.
+- Added `src/lib/seo/intent.ts` and `src/__tests__/lib/seo/intent.test.ts`.
+- The pure classifier reports informational, navigational, commercial-investigation, transactional, mixed and unclear outcomes; includes matched phrases, confidence labels and explicit limitations. Initial vocabulary is English-only; unsupported locales remain unclear. No live SERP claims or numeric metrics are invented.
+- PR #122 exact-head CI run #52703048870 was in progress at the last check. Recheck all jobs and the final conclusion before calling the milestone CI-verified.
+- No UI, DB schema, SQL, migration, provider integration, secrets, production data, merge or deployment changes were made.
+
+### Current lane state and next action
+- Lane A: Phase 1A remains open; authenticated browser acceptance and complete migration-source/baseline review remain unresolved. Do not block independent work, but do not mark Phase 1A complete.
+- Lane B: P2.1 is implemented in PR #122 and awaiting exact-head CI/review.
+- Next exact action: inspect PR #122 CI results and review/fix any failures; then expand Phase 2 with query-context/content-type fit and keyword clustering only after reviewing the existing Phase 1A content-type contract. Keep all provider access optional and free-first.
