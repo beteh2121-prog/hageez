@@ -73,7 +73,7 @@ function isValidTimestamp(value: string | null | undefined): boolean {
 }
 
 function isValidDateOnly(value: string): boolean {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(`${value}T00:00:00.000Z`);
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
@@ -104,7 +104,7 @@ export function validateKeywordEvidenceRecord(
   if (record.retrievedAt && !isValidTimestamp(record.retrievedAt)) {
     errors.push('Retrieved-at must be a valid ISO timestamp.');
   }
-  if (record.publishedAt && !/^\d{4}-\d{2}-\d{2}$/.test(record.publishedAt)) {
+  if (record.publishedAt && !isValidDateOnly(record.publishedAt)) {
     errors.push('Published-at must use YYYY-MM-DD format.');
   }
   if (record.sourceType === 'provider-result' && !isNonEmpty(record.providerName)) {
