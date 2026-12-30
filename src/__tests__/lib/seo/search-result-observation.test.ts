@@ -94,10 +94,12 @@ describe('validateSearchResultObservation', () => {
     })).toEqual([]);
   });
 
-  it('rejects invalid observation timestamps', () => {
-    expect(validateSearchResultObservation({
-      ...validObservation,
-      observedAt: 'not-a-date',
-    })).toContain('Observed-at must be a valid ISO timestamp.');
+  it('rejects invalid observation timestamps and impossible calendar dates', () => {
+    for (const observedAt of ['not-a-date', '2026-02-30T09:00:00.000Z']) {
+      expect(validateSearchResultObservation({
+        ...validObservation,
+        observedAt,
+      })).toContain('Observed-at must be a valid ISO timestamp.');
+    }
   });
 });
