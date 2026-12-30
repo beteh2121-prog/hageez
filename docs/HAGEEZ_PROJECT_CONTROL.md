@@ -549,3 +549,18 @@ A read-only comparison was completed between PR #119 and the live production pro
 All investigation was read-only. No database changes, secrets, merges, deployments, or Worker configuration changes were made.
 
 **Next exact action:** continue searching historical Git objects, PR patches and repository paths for the Storage bucket-creation migration. Then reconcile whether any non-repository evidence can recover its exact definition. Keep the fresh-bootstrap baseline unresolved until this source and the full dependency/grant/storage-policy baseline are accounted for. Hosted authenticated Phase 1A browser E2E remains blocked.
+
+
+## 2026-12-30 — PR #120 exact-head CI completion and current PR checkpoint
+
+- PR #120 documentation branch head `590b300d09f999299cbed4479f4002a1af21b683` passed all five jobs in exact-head workflow run [#52695827663](https://github.com/beteh2121-prog/hageez/actions/runs/52695827663): Lint & TypeScript, isolated B2 diagnostic Worker build, Blog CMS RLS tests, unit tests, and Build verification. The final Build verification job has now completed successfully.
+- Live PR metadata was rechecked:
+  - PR #118: open, unmerged, non-draft, mergeable; head `72fe2d86320f3d1958b72dac3ee9f775fe763359`; base `ca257b7721a91335a05c830a0720cd9487bac4ab`; no inline review threads returned.
+  - PR #119: open, unmerged, draft, mergeable; head `95aa902584f907b7c6961ed4b5f020ffef080292`; base `ca257b7721a91335a05c830a0720cd9487bac4ab`; no inline review threads returned. Its exact-head CI run #52692368784 previously passed all five jobs.
+  - PR #120: open, unmerged, non-draft, mergeable; head `590b300d09f999299cbed4479f4002a1af21b683`; base `ca257b7721a91335a05c830a0720cd9487bac4ab`; no inline review threads returned.
+- Migration provenance follow-up did not recover the original SQL body for `20261224153134_create_blog_media_storage_bucket`. Supabase migration listing exposes version/name, not executed SQL or checksum; the available project log query is limited to 24-hour windows and cannot retrieve the December 24 event. Current bucket metadata and PR #28's dependency on an already-existing bucket remain corroborating context, not proof of the original SQL.
+- The B2 multi-account SQL source now has strong chronological and Git blob corroboration as recorded above, but no executed-file checksum exists in the available migration history. Preserve the distinction between source corroboration and byte-exact execution proof.
+- Phase 1A remains open. Authenticated hosted browser E2E remains unverified because the dedicated test project has no linked Auth users for its simulated customer/editor/admin profiles, and no supported credential-safe Auth provisioning plus browser automation path has been surfaced. Do not request passwords, invent credentials, weaken authentication, or claim browser acceptance.
+- No production/test database writes, DDL, migrations, grants/policies, Auth-user creation, secrets, merges, deployments, or Cloudflare configuration changes occurred in this checkpoint.
+
+**Next exact action:** continue Phase 1A acceptance only through a supported credential-safe browser/Auth path if one becomes available; otherwise retain the E2E gate as explicitly blocked and proceed with non-production implementation/review work that does not assume it passed. Keep PRs #118, #119 and #120 unmerged unless the user explicitly authorizes the relevant merge; do not apply production SQL or deploy.
