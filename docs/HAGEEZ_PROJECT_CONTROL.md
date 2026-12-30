@@ -635,3 +635,47 @@ Project identity was rechecked as production `ppyvxclxdyyvtrmeklqq`, ACTIVE_HEAL
 - PR #119's successful CI validates the isolated proposal fixture, not the production database or hosted user flows.
 - Next engineering task: complete a source-to-live-schema review of the trigger functions' relation dependencies and trigger execution contexts, then prepare a separate test-only hardening proposal for safe search_path pinning and least-privilege EXECUTE ACLs. Do not execute it against either connected database or convert it into a production migration until the baseline is reconciled and separately authorized.
 - Keep PRs #118, #119 and #120 open/unmerged. No production SQL, DDL, data, grants, policies, migration history, secrets, or deployment settings were changed in this checkpoint.
+
+
+## 2026-12-30 — delivery model revision: parallel, evidence-gated milestones
+
+This section supersedes any earlier wording that implies every Phase 1A acceptance gate must close before independent later-phase engineering can begin. It does **not** waive Phase 1A acceptance, security, migration, test or release requirements.
+
+### Delivery policy
+
+- Run two lanes where dependencies permit: (A) Phase 1A closure and security/migration evidence; (B) independent later-phase product engineering.
+- Phase 1A remains formally open until its own authenticated non-production acceptance, migration-baseline/provenance review, security review and explicit release authorization are satisfied.
+- Later work may begin only when its specific inputs are stable and can be isolated from unfinished Phase 1A behavior. A later-phase task must not silently depend on unaccepted workspace persistence, production schema changes or unreviewed security assumptions.
+- Prefer one cohesive, testable milestone per PR over repeated micro-PRs. Batch related domain logic, UI, tests and documentation where they share a boundary; keep unrelated or high-risk changes separate.
+- Use deterministic/manual-first capabilities before provider integrations. Provider selection, credentials, billing and paid APIs are separate approval decisions.
+- Establish contracts and pure logic first where this allows Phase 2+ progress without database or production dependencies. Integrate with Phase 1A persistence only after its contract is stable and reviewed.
+- Do not duplicate existing CMS, editor, catalog, metadata, schema, publishing or SEO dashboard capabilities.
+- Keep the full quality bar: security, accessibility, responsive behavior, data provenance, whole-catalog support, Cloudflare compatibility, regression coverage and exact-head CI remain mandatory.
+- Do not create parallel branches that modify the same shared contracts/files concurrently. Rebase or coordinate only after inspecting the exact branch heads and diffs.
+
+### Milestone workflow
+
+1. Select the highest-value unfinished work package whose inputs are available; record explicit dependencies and exclusions.
+2. Inspect the relevant live code, existing tests, current PR diffs and architecture before design.
+3. Define observable user behavior, domain contracts, trust boundaries, failure states and acceptance tests.
+4. Implement the smallest complete vertical slice on a dedicated branch; avoid plan-only milestones when code can safely be built.
+5. Add focused unit/integration/security/accessibility/regression tests in the same change.
+6. Run focused local checks once the coherent change is assembled, then exact-head CI. Do not repeatedly rerun unchanged checks.
+7. Review the full diff and exact-head CI result; distinguish code-complete, CI-verified, non-production-accepted and production-released states.
+8. Update roadmap and handover at milestone boundaries with exact commit/PR/run evidence and one next action.
+
+### Parallel work lanes
+
+| Lane | Purpose | Can proceed independently when |
+|---|---|---|
+| A — Phase 1A closure | Authenticated acceptance, migration provenance/baseline, security review | Work is read-only or safely isolated; no unapproved production change |
+| B — Phase 2 intent/keyword intelligence | Intent taxonomy, deterministic classification, keyword grouping, manual evidence workflow | Pure domain logic and fixtures do not require unaccepted DB schema or paid providers |
+| C — Phase 3 research evidence | Evidence/provenance contracts and bounded extraction design | No arbitrary fetching or provider dependency is introduced prematurely |
+| D — Phase 4 strategy/outlines | Type-aware outline and differentiated-angle logic | Uses stable content-type contracts and does not require editor write-back |
+| E — integration/quality | Cross-catalog regression, QA and observability | Tests and audits do not alter production behavior |
+
+Parallel lanes are not a commitment to implement all tracks simultaneously. Prioritize one primary milestone and keep secondary lanes to independent, low-conflict work.
+
+### Current handover correction
+
+The previous "Exact next actions" section is historical. The next implementation milestone is to inspect the current application source and identify a dependency-free Phase 2 vertical slice—preferably the intent taxonomy/classifier and test fixtures—on a branch based on current main. Do not build against guessed Phase 1A APIs. Phase 1A acceptance and migration/security evidence remain tracked separately. No merge, production database change or deployment is authorized by this process update.
