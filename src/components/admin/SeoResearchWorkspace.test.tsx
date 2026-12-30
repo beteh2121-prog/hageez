@@ -76,7 +76,11 @@ function createQueryClient(options?: {
         return { data: { ...project, ...(inserted ?? {}) }, error: null };
       }
       if (table === 'seo_research_projects' && operation === 'insert') {
-        const created = { ...project, ...(inserted ?? {}) };
+        const created = {
+          ...project,
+          id: `project-test-${insertedProjects.length + 1}`,
+          ...(inserted ?? {}),
+        };
         insertedProjects.push(created);
         return { data: created, error: null };
       }
@@ -301,6 +305,34 @@ describe('SEO research workspace UI', () => {
   });
 
 
+
+  it('resets project-specific edit state when switching projects', async () => {
+    const mock = createQueryClient();
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'First project' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'First topic' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'First project' })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Second project' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Second topic' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'Second project' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /First project/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit project' }));
+    expect(screen.getByRole('button', { name: 'Save project changes' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /Second project/ }));
+    expect(screen.queryByRole('button', { name: 'Save project changes' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit project' }));
+    expect(screen.getByLabelText('Project name')).toHaveProperty('value', 'Second project');
+    expect(screen.getByLabelText('Topic')).toHaveProperty('value', 'Second topic');
+  });
 
   it('keeps project edit state and entered values after an update failure', async () => {
     const mock = createQueryClient({ projectUpdateError: 'Project update was rejected.' });
