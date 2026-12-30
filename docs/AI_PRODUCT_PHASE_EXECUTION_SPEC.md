@@ -490,3 +490,22 @@ The first candidate is a provider-neutral intent-analysis domain slice: normaliz
 - P2.3 evidence/metric provenance is in draft PR #124, branch `feat/phase-2-keyword-evidence-core`, head `87f5842df6db68eeb4abed3c33267701b5b9da39`, based directly on main to keep it independent of P2.2. It adds typed evidence and metric records plus validation for provenance, timestamp, locale/market/device, URL safety and unavailable/estimated/provider-reported states. Tests are authored; no exact-head CI run is yet visible.
 - P2.3 does not fetch URLs, estimate metrics, verify provider claims, persist data or select a provider. Manual-first records must remain useful without paid APIs.
 - Next action: exact-head CI for corrected P2.2; then full diff and CI review of P2.3. Do not merge, deploy or change production database/security state.
+
+
+## Phase 2 milestone update — P2.3 and P2.4 (2026-12-30)
+
+### P2.3 — keyword evidence and metric provenance
+- Implemented in PR #124, current head `9edfb598ad0f20144bf97e265ddd495b26c2d325`.
+- Exact-head CI run #52719629054 passed all five jobs.
+- Evidence and metric records retain provenance, source/provider/reviewer identity, time, locale, market, device and explicit availability/estimation status. Calendar-date validation rejects impossible dates.
+- No fetch, crawler, provider integration, persistence, database, UI or paid dependency. PR remains draft/open and unmerged pending review/authorization.
+
+### P2.4 — manual-first SERP observation records
+- Implemented in draft PR #125, branch `feat/phase-2-serp-observation-core`, current head at this checkpoint `5fff73864caa29a7b243e0ddfd87cf0c7faa96e2`.
+- Defines provider-neutral observation records for query, locale, market, device, observed time, source/provider, result position/type, title, optional URL/domain, short snippet and verification/reviewer provenance.
+- Validation and focused tests cover unsafe URLs, missing provenance, scoped context, result-position/text limits and invalid calendar dates.
+- Exact-head CI has not yet been confirmed. Do not mark P2.4 accepted or CI-verified until all required jobs pass and the full diff is reviewed.
+- No live search integration, URL fetching, crawler, metrics inference, persistence, database, UI, background job or paid provider.
+
+### P2.4 exit boundary
+The domain record is only an observation container. Any later comparison or summary must first establish comparable query, locale, market, device, result-type and capture-time context; preserve source references; disclose missing observations; and avoid implying causal ranking changes from snapshots. Provider acquisition and crawling remain separate approval and security work packages.
