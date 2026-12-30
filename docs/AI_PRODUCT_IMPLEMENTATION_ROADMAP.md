@@ -493,3 +493,25 @@ This section supersedes earlier pending-status notes for P2.3 where they conflic
 - Obtain exact-head CI for corrected P2.2; do not treat its preceding failed run as evidence for the corrected commit.
 - Complete P2.4 exact-head CI and review its domain boundaries.
 - Then define the next research slice for grouping observations into comparable query/locale/market/device snapshots and deriving transparent, evidence-linked summaries. Do not infer ranking changes or competitor performance from incomplete or incomparable observations.
+
+
+## 2026-12-30 — Phase 2 delivery status (supersedes earlier pending notes)
+
+The following implementation milestones now have exact-current-head CI evidence:
+
+| Milestone | PR | Current head | CI result |
+|---|---:|---|---|
+| P2.1 intent classifier | [#122](https://github.com/beteh2121-prog/hageez/pull/122) | `4eb4175e37364ab4309c3858e801e4c129a2e8a3` | [#52722728548](https://github.com/beteh2121-prog/hageez/actions/runs/52722728548) — 5/5 passed |
+| P2.2 keyword clustering/content-type fit | [#123](https://github.com/beteh2121-prog/hageez/pull/123) | `de6fcb4e257de67b267e41f290cfd99b85f751f1` | [#52722858778](https://github.com/beteh2121-prog/hageez/actions/runs/52722858778) — 5/5 passed |
+| P2.3 evidence/metric provenance | [#124](https://github.com/beteh2121-prog/hageez/pull/124) | `9edfb598ad0f20144bf97e265ddd495b26c2d325` | [#52719629054](https://github.com/beteh2121-prog/hageez/actions/runs/52719629054) — 5/5 passed |
+| P2.4 SERP observation records | [#125](https://github.com/beteh2121-prog/hageez/pull/125) | `743b9b43aae19e9360ee1e9e3b83932f135dcb5c` | [#52720824589](https://github.com/beteh2121-prog/hageez/actions/runs/52720824589) — 5/5 passed |
+
+All four PRs remain open and unmerged. P2.2 is stacked on P2.1. Temporary validation PR #126 is closed unmerged after its exact-head validation run succeeded. PR #122's CI workflow change enables validation for pull requests targeting feature branches as well as main.
+
+### Next Phase 2 work package — comparable SERP snapshots and evidence-linked summaries
+
+Build a deterministic, provider-neutral domain layer that groups observations only when query, locale, market, device and capture context are comparable. Produce summaries that link every statement to its supporting observations and explicitly disclose missing, stale, rejected or incomparable data.
+
+Do not infer ranking movement, competitor performance, search volume, difficulty or causal SEO impact from incomplete or mismatched observations. Keep this slice manual-first and independent of Phase 1A persistence. Inspect the current implementation and Phase Execution Specification before fixing the final contract; do not add a live provider, crawler, database, UI or paid dependency as an assumed prerequisite.
+
+Phase 1A remains open pending its separate authenticated non-production acceptance and production schema/migration provenance gates. Phase 2 progress does not waive those release gates.
