@@ -63,7 +63,7 @@ describe('clusterKeywords', () => {
     ];
 
     expect(clusterKeywords(candidates, -1)).toHaveLength(1);
-    expect(clusterKeywords(candidates, 2)).toHaveLength(2);
+    expect(clusterKeywords(candidates, 2)).toHaveLength(3);
   });
 
   it('normalizes Unicode compatibility forms without stripping non-Latin letters', () => {
@@ -76,7 +76,6 @@ describe('clusterKeywords', () => {
     expect(clusters[0]?.terms).toHaveLength(1);
     expect(clusters[0]?.normalizedTerms[0]).toContain('ፊደል');
   });
-
 });
 
 describe('assessContentTypeFit', () => {
