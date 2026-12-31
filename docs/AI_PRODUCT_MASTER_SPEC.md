@@ -193,3 +193,10 @@ A milestone is not complete until its scoped behavior, error/empty states, autho
 - Run targeted checks after the implementation is coherent, then exact-head CI once; rerun only after changes or a failed/inconclusive run.
 - Keep high-risk security, database migration and deployment changes separately reviewable.
 - Update product documentation at meaningful milestone boundaries, not after every minor edit.
+
+
+## 10. Decision history integrity
+
+Pre-writing decisions are immutable editorial events, not mutable content-brief fields. Persist them separately from `seo_content_briefs`; never conflate Phase 2 analyzer confidence with the editor-entered brief confidence. Each saved event must retain the decision-time project and evidence context, analyzer version, recommendation, selected action, rationale, override reason, authenticated actor and database-owned timestamp.
+
+The application must not grant update/delete access to saved decision history. RLS permits only editorial users to read and insert; database controls assign actor/time and reject mutation. Project deletion must not cascade-delete historical decisions. Full design and acceptance requirements are maintained in [AI_PRODUCT_DECISION_HISTORY_DATA_CONTRACT.md](./AI_PRODUCT_DECISION_HISTORY_DATA_CONTRACT.md). This contract is provider-neutral and must not introduce fabricated metrics, crawler dependencies or automatic content/publishing changes.
