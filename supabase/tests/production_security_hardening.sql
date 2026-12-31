@@ -191,7 +191,7 @@ begin
     raise exception 'featured_content public/read access was removed';
   end if;
 end;
-$;
+$$;
 
 -- Neither view should retain DML/maintenance privileges for client or service roles.
 do $view_privileges$
