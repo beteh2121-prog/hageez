@@ -40,7 +40,7 @@ interface ResearchProject {
   locale: string;
   language: string;
   target_market: string | null;
-  device: 'all' | 'desktop' | 'mobile' | 'tablet' | 'tablet';
+  device: 'all' | 'desktop' | 'mobile' | 'tablet';
   status: ProjectStatus;
   updated_at: string;
   target_content_ref: string | null;
@@ -220,6 +220,7 @@ export default function SeoResearchWorkspace() {
       primaryKeyword: selectedProject.primary_keyword,
       locale: selectedProject.locale,
       language: selectedProject.language,
+      targetMarket: selectedProject.target_market,
       device: selectedProject.device,
       contentType: selectedProject.content_type,
     })
@@ -914,9 +915,6 @@ ${source.title || source.url}`)) return;
                           <ul className="mt-1 list-disc space-y-1 pl-4 text-xs leading-relaxed text-amber-950/80">
                             {searchContextAssessment.errors.map((error) => <li key={error}>{error}</li>)}
                           </ul>
-                          <p className="mt-2 text-xs leading-relaxed text-amber-950/80">
-                            Target market is not a saved field on this project. HaGeez will not infer it from locale or language, and this panel does not create temporary or unsaved market scope.
-                          </p>
                         </div>
                       )}
                     </>
