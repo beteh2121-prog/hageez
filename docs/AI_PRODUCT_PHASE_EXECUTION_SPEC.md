@@ -719,3 +719,23 @@ P2.8 durable decision-history integration is automated-CI verified, but PR accep
 5. Keep Phase 1A authenticated-browser acceptance and production schema/migration provenance as independent release gates.
 
 **Phase 2 remains In progress.** PR #137 and PR #139 remain open/unmerged; no production SQL, merge, deployment or paid provider selection occurred.
+
+
+## 2026-12-31 — P2.10 intent and keyword-planning acceptance coverage
+
+PR #141 adds direct tests for the existing provider-neutral domain contracts without changing runtime behavior.
+
+- Intent tests cover empty/punctuation-only queries, each supported English intent category, mixed intent, whole-phrase boundaries, explicit brand signals, Unicode compatibility normalization, locale normalization, unsupported locales and the no-invented-metrics limitation.
+- Keyword-planning tests cover empty/invalid candidates, normalized duplicate handling, stable representative selection, lexical grouping versus distinct terms, threshold bounds and provenance preservation.
+- Content-type fit tests assert the full matrix for all six HaGeez catalog types across informational, navigational, commercial-investigation, transactional, mixed and unclear intent states.
+- Exact-head CI run [#52980486308](https://github.com/beteh2121-prog/hageez/actions/runs/52980486308) passed all five jobs at head `475c91904b47bf153446472d64277364ee265e12`. Full unit suite: 33 test files / 218 tests passed.
+- PR #141 remains open/unmerged and is stacked on PR #139. Temporary validation PR #142 targets main only and must not be merged.
+
+### Remaining Phase 2 integration acceptance
+1. Exercise all six catalog content types through the full existing workspace, including intent, fit, evidence readiness, decision save/reload and candidate capture.
+2. Verify project/evidence changes invalidate stale prepared decisions and candidate state; test refresh/reload and asynchronous request boundaries.
+3. Test unsupported locales and manual-only behavior at the component/integration layer, not only in domain functions.
+4. Keep automated keyword autocomplete, SERP metrics, search volume, difficulty and provider-generated question suggestions unavailable until a provider and provenance contract are explicitly selected.
+5. Keep Phase 1A authenticated-browser acceptance and production schema/migration provenance as independent release gates.
+
+**Phase 2 remains In progress.** No PR was merged and no production database, migration, deployment or paid provider was used.
