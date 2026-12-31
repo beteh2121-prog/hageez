@@ -1533,3 +1533,12 @@ Some files do contain ALTER statements for `downloads` and `merch`, and `profile
 - No source file was applied and no database was modified in this investigation.
 
 This matrix supersedes any earlier broad implication that the existing SQL files might be sufficient after only reconstructing the missing Storage migration. They are not sufficient on the evidence currently available.
+
+
+## 2026-12-31 — Read-only privilege reconciliation for tables lacking CREATE source
+
+For the eight production tables whose CREATE TABLE SQL was not found in tracked sources, a second read-only catalog check captured columns, defaults, nullability, constraints, indexes, RLS policies, triggers and role grants. This establishes a current-state snapshot for future provenance work; it does not reconstruct historical SQL.
+
+The live effective privilege checks show both `anon` and `authenticated` have table-level SELECT, INSERT, UPDATE and DELETE privileges on each of these eight tables. All 19 public tables have RLS enabled. Current policies are therefore essential to enforcement, and the grants alone do not establish that anonymous/authenticated requests can perform every operation. Do not remove grants or alter policies without a full policy/role behavior review and explicit authorization.
+
+This is an additional least-privilege review item: compare table-level grants across all 19 tables with intended access paths and RLS policies, then test representative anon/authenticated/editor/admin roles in the isolated environment. Keep it separate from the already identified profile column-update and owner-rights view findings. No grants, policies, tables or data were changed.
