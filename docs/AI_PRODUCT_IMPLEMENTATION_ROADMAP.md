@@ -761,3 +761,13 @@ PR #143 adds test-only integration coverage through the existing research worksp
 - The isolated test DB still has five test migration records and zero project/source/candidate/decision-history rows after rollback tests. Production remains untouched.
 
 **Next action:** finish exact-head run #52982982279, review the final test diff and update this handover with the final CI result. Phase 2 remains In progress.
+
+
+## 2026-12-31 — P2.11 exact-head integration acceptance completed
+
+- PR #143 head `716d8a9540066351a431bf293fc47f24c06facb4` passed exact-head CI run [#52982982279](https://github.com/beteh2121-prog/hageez/actions/runs/52982982279): **5/5 jobs passed**, including application build and Cloudflare Worker build verification.
+- Unit suite: 33 test files / 219 tests.
+- The only changed file is `src/components/admin/SeoResearchWorkspace.test.tsx`. Coverage exercises all six catalog content types through project creation, intent/fit display, evidence readiness, durable decision save, manual related-term capture, unmount/remount and saved-state reload. Focused cases confirm that adding evidence or switching projects invalidates a prepared decision and resets evidence readiness.
+- PR #143 remains open/draft/unmerged. PR #144 is a temporary validation-only PR against main and remains unmerged. PR #120 documentation head `d5cbe8c752953266b23e7266108aace7f97856b6` passed run [#52983431705](https://github.com/beteh2121-prog/hageez/actions/runs/52983431705), 5/5; its PR description now reflects the current head and CI.
+
+**Phase 2 remains In progress.** P2.11 automated integration coverage is complete, but the phase exit review must still verify all explicit requirements and identify any missing acceptance cases. In particular, confirm unsupported-locale behavior, mixed/unclear intent, evidence-readiness transitions and manual-only behavior are covered before declaring Phase 2 complete. Provider outage/quota/partial-response cases remain conditional on selecting a real provider. Phase 1A authenticated browser acceptance and production schema/migration provenance remain separate release gates. No merge, production SQL, migration or deployment occurred.
