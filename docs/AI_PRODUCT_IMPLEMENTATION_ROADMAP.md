@@ -662,7 +662,7 @@ The append-only decision-history SQL received a second defensive review after th
 
 ### P2.8 editor persistence integration
 - PR #137 is open/draft/unmerged on branch `feat/phase-2-prewriting-decision-history-persistence`, based on PR #133 head `eae17f3a16f8747f6982d9917fc3c658e009fe8a`.
-- Current head: `12cc74fb0161f98f9d8f856503c61740f0880086`. Temporary validation PR #138 targets main to execute the complete CI workflow; exact-head run #52965026654 is still in progress at the latest poll (Blog CMS RLS passed; lint/TypeScript and isolated B2 Worker build pending).
+- Current head: `419fe0b91ead1ec2d28f3cd36b35ca70c5e6b718`. Temporary validation PR #138 targets main to execute the complete CI workflow; exact-head run [#52965671902](https://github.com/beteh2121-prog/hageez/actions/runs/52965671902) is still in progress (Blog CMS RLS, lint/TypeScript and isolated B2 Worker build passed; Unit tests running; Build verification pending). The previous exact-head run exposed TypeScript test-indexing errors, which were corrected in this head.
 - The branch adds the serializer, database insert, newest-first history query/display, DB-returned actor/time, and unique submission-key retry recovery. Tests cover snapshot serialization, whole-catalog content types, save/reload and duplicate recovery.
 - No PR has been merged. The exact-head CI result and final diff review are required before treating this integration as verified.
 
