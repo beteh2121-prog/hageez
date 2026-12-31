@@ -1170,3 +1170,8 @@ A prior clarification in this file was too broad and could be read as denying th
 - The later `docs/AI_PRODUCT_IMPLEMENTATION_ROADMAP.md` and `docs/AI_PRODUCT_PHASE_EXECUTION_SPEC.md` define the broader AI SEO & AI-Search Assistant as **Phase 0 through Phase 12**. Within that separate roadmap, Phase 1 is the manual-first research workspace, historically called the Phase 1A implementation slice in the handover/PR sequence. This naming does not supersede or cancel the earlier 1A–1D work.
 
 Therefore, the statement that “Phase 1B/1C are not defined” applies only to separately subdividing the AI-assistant roadmap's Phase 1; it must not be applied to the historical technical SEO roadmap. All future status reports must name which roadmap they discuss. The earlier roadmap's 1A–1D progress and the AI assistant's Phase 1/Phase 2 status must be tracked separately.
+
+
+### Additional naming note — original blueprint's Phase A/B/C
+
+The original blueprint itself also uses **Phase A, Phase B and Phase C** as product/workspace sections: A is the five-step project-creation wizard, B is the main content-editor workspace, and C is the five sidebar modules. These are product experience sections, not numbered roadmap phases 1A/1B/1C. Future reports must distinguish all three naming systems: (1) blueprint UX sections A–C, (2) historical technical SEO roadmap Phase 1A–1D, and (3) AI assistant delivery roadmap Phase 0–12.
