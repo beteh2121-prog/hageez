@@ -852,7 +852,6 @@ ${source.title || source.url}`)) return;
                             <label className="block text-xs text-charcoal/70">
                               Override reason (required)
                               <textarea
-                                required
                                 maxLength={2000}
                                 rows={2}
                                 value={overrideReason}
@@ -884,7 +883,7 @@ ${source.title || source.url}`)) return;
                       <textarea rows={3} maxLength={3000} value={brief.searchIntent} onChange={(event) => setBrief((current) => ({ ...current, searchIntent: event.target.value }))} className="mt-1 w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal" />
                     </label>
                     <label className="block text-xs text-charcoal/60">
-                      Editor confidence (brief)
+                      Editor Confidence (brief)
                       <select value={brief.confidence} onChange={(event) => setBrief((current) => ({ ...current, confidence: event.target.value as ContentBrief['intent_confidence'] }))} className="mt-1 w-full rounded-brand border border-gold/20 bg-white px-3 py-2 text-sm text-charcoal">
                         <option value="not_assessed">Not assessed</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
                       </select>
