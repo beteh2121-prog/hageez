@@ -573,3 +573,20 @@ The Phase 2 execution specification requires more than this domain record. Still
 Related-term/question presentation, durable decision history, provider error/quota/partial-response handling if/when a provider is selected, and the full phase acceptance matrix remain outstanding. Manual mode works without a provider; unsupported locales remain explicitly unclear. Phase 2 is not complete.
 
 No production Supabase changes, merges, deployments, or paid provider integrations occurred.
+
+
+## 20. Append-only pre-writing decision-history contract (2026-12-31)
+
+**Status:** Design documented; no SQL or client persistence implemented.
+
+- Contract: [AI_PRODUCT_DECISION_HISTORY_DATA_CONTRACT.md](./AI_PRODUCT_DECISION_HISTORY_DATA_CONTRACT.md).
+- Preserve Phase 1A `seo_content_briefs.intent_confidence` as the editor's brief assessment. Phase 2 analyzer confidence remains a separate enum and is not translated into that column.
+- Proposed separate `seo_prewrite_decisions` event table with project and evidence snapshots, analyzer version, intent/fit/evidence assessments, recommended/selected actions, rationale and override reason.
+- Actor and timestamp are assigned by database trigger from `auth.uid()` and `clock_timestamp()`. Authenticated editor/admin SELECT/INSERT only; no UPDATE/DELETE/TRUNCATE app grants or policies; defensive mutation trigger.
+- Project UUID is a snapshot identifier without an FK so project deletion cannot erase decision history. Project and source metadata are snapshotted.
+- Read-only isolated test-project review confirms the existing three test-only migrations, SEO tables, RLS policies, audit triggers and grants. The minimal test `profiles` table is synthetic and must not be treated as production baseline.
+- Repository delivery convention is `supabase/sql/` plus SQL tests included from `supabase/tests/blog_cms_rls.sql`; no `supabase/migrations/` baseline is assumed.
+- PR #133 test correction head: `7142089febf3618e500e94b7c4a1eb87b8f1f618`; exact-head run #52960724257 pending at checkpoint. Prior run #52960251765 failed due to label casing and native required-field blocking of the custom override validation; both are corrected.
+- PR #131 adapter branch has all five CI jobs passing on head `a71d595323c9fb3d3606ef3cdaf273f0194b8085`, run #52959941683.
+
+**Next:** exact-head CI for PR #133, then implement/test the additive append-only SQL contract against isolated test only. No production migration, merge or deployment.
