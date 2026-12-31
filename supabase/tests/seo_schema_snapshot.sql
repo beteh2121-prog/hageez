@@ -126,7 +126,8 @@ select jsonb_pretty(jsonb_build_object(
       and p.proname in (
         'seo_research_set_audit_fields',
         'set_seo_research_candidate_audit_fields',
-        'seo_prewrite_decisions_guard'
+        'seo_prewrite_decisions_guard',
+        'set_seo_search_observation_audit_fields'
       )
   ), '[]'::jsonb),
   'triggers', coalesce((
