@@ -942,3 +942,28 @@ The Supabase advisor findings are separate from PR #119's current scope: public 
 
 ### Next action
 Continue read-only reconciliation of function definitions/ACLs, all table grants and policies, view ownership/security options, extension requirements, and Storage object policies. Then assemble a single reproducible baseline dossier and only afterward design the additive target-market/tablet migration. No production/test DB writes, PR merges or deployments were performed.
+
+
+## 2026-12-31 — Function ACL, Storage and source-gap policy reconciliation
+
+### Extensions and Storage
+The five installed extensions are `pg_stat_statements 1.11`, `pgcrypto 1.3`, `plpgsql 1.0`, `supabase_vault 0.3.1` and `uuid-ossp 1.1`. This is an inventory only; a fresh bootstrap still needs dependency/usage analysis and platform-managed extension handling.
+
+Storage object policies currently include only three `storage.objects` policies for authenticated blog editors: SELECT/list, INSERT/upload and DELETE on bucket `blog-media`. No Storage UPDATE policy was observed in this policy set. The `blog-media` bucket is public with a 5 MiB object limit and an image MIME allowlist; `downloads` is private, while `avatars` and `covers` are public and have no configured size/MIME restrictions in the observed bucket metadata. These are current settings, not historical migration provenance. The public bucket flag affects object retrieval semantics; it does not grant general Storage object listing or mutation.
+
+### Function execution ACL review
+The 19 public functions were inventoried with effective EXECUTE checks for anon, authenticated and service_role. Findings:
+- `handle_new_user()` is SECURITY DEFINER, has no fixed search_path, and is currently executable by anon and authenticated. It is attached to `auth.users` as an AFTER INSERT trigger. Do not remove EXECUTE or alter its security context without confirming trigger execution semantics and the Auth-managed role path in a controlled isolated test.
+- `is_blog_editor()` is SECURITY DEFINER, has fixed `search_path=pg_catalog, public`, and is executable by authenticated (not anon); it is referenced by editorial RLS and Storage policies. Preserve this dependency.
+- Media lifecycle RPCs are SECURITY INVOKER, use empty search_path, and have service_role-only EXECUTE. `hageez_keepalive()` uses empty search_path and anon-only EXECUTE.
+- Nine functions have no explicit function-level search_path configuration: `category_before_delete`, `check_category_tree`, `custom_access_token_hook`, `default_product_category`, `handle_new_user`, `propagate_category_rename`, `sync_category_name`, `update_site_pages_updated_at` and `update_updated_at`. Several are trigger functions; `custom_access_token_hook` is an Auth hook. Any hardening must schema-qualify all referenced objects, preserve trigger/hook behavior and be regression-tested. Do not mechanically revoke EXECUTE from trigger functions.
+- Supabase Auth leaked-password protection is reported disabled. This is an Auth configuration review item, not a SQL migration. No Auth configuration was changed.
+
+### Source-gap table policies
+The eight tables without tracked base CREATE TABLE source currently have RLS policies for their intended public/client operations (e.g. public catalog reads, owner-scoped purchase/order/click reads and admin operations). The live policies are not source provenance. Effective grants and RLS must be reviewed together: table ACLs can permit an operation that RLS subsequently filters, while RLS alone does not revoke a table privilege. The profiles update policy remains part of PR #119's profile-field privilege review.
+
+### Current CI state
+After the last documentation update, PR #120 head `ddba3058cc3c2d85004cec9b8c50059ce7bb6306` has CI run [#53003450359](https://github.com/beteh2121-prog/hageez/actions/runs/53003450359) in progress. Do not call this head green until all five exact-head jobs complete successfully.
+
+### Next action
+Complete the current exact-head CI check, then continue the baseline dossier with view owner/ACL/dependency review and effective privileges for all 19 tables. Keep all DB and Auth operations read-only until the baseline is complete and separately reviewed.
