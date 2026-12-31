@@ -1175,3 +1175,24 @@ Therefore, the statement that “Phase 1B/1C are not defined” applies only to 
 ### Additional naming note — original blueprint's Phase A/B/C
 
 The original blueprint itself also uses **Phase A, Phase B and Phase C** as product/workspace sections: A is the five-step project-creation wizard, B is the main content-editor workspace, and C is the five sidebar modules. These are product experience sections, not numbered roadmap phases 1A/1B/1C. Future reports must distinguish all three naming systems: (1) blueprint UX sections A–C, (2) historical technical SEO roadmap Phase 1A–1D, and (3) AI assistant delivery roadmap Phase 0–12.
+
+
+## 2026-12-31 — Phase 2 exit review and next task
+
+A requirement-by-requirement review of Phase 2 found that the deterministic manual-first core is substantially implemented and exact-head CI-verified, but **Phase 2 is not complete**.
+
+Verified implemented areas: intent taxonomy and mixed/unclear handling; unsupported locale fallback; six-type content fit; lexical keyword clustering; editor-entered related terms/questions with provenance and review state; explicit evidence readiness; recommendation/decision record validation and all four editor actions; durable decision history; stale-decision invalidation after source addition/project switch; manual-only UI and explicit no-metrics/no-live-SERP disclosures.
+
+Concrete gaps:
+- No dedicated target-market field exists in the research project form/schema. Locale, language, device, audience and editorial context exist, but target market is a distinct search context and must not be silently conflated with audience or locale.
+- No provider-neutral SERP observation/result-format contract or keyword-suggestion adapter exists yet.
+- No provider has been evaluated/selected. Live SERP, volume/KD and provider outage/quota/partial-response behavior are not implemented; do not imply otherwise.
+- Authenticated non-production browser acceptance remains outstanding.
+
+Exact-head CI:
+- PR #143 head `bca438c589c611090758629435c3d6463bee92c2`, run [#52985037299](https://github.com/beteh2121-prog/hageez/actions/runs/52985037299): 5/5.
+- PR #120 prior head `b4cf0d3bfcaae99d994d9ae4434ce344aac8ded9`, run [#52987836962](https://github.com/beteh2121-prog/hageez/actions/runs/52987836962): 5/5. New documentation changes in this commit require a new exact-head run.
+
+### Exact next task
+
+Implement the **provider-neutral Phase 2 search-context and observation contracts** as pure TypeScript types/validation plus unit tests, with no provider calls and no DB schema change. Include separate target market, locale, language, device, content type, query, retrieval time, sample size, result format, canonical URL and provenance. After that, design persistence only when migration provenance permits. Do not use production Supabase or add a paid/provider integration.
