@@ -1,7 +1,6 @@
 -- RLS, provenance, validation and lifecycle tests for SEO research candidates.
 \set ON_ERROR_STOP on
 
-\i supabase/sql/seo_research_candidates.sql
 
 do $candidate_privileges$
 begin

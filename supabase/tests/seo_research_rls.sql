@@ -1,8 +1,7 @@
 -- Isolated RLS coverage for the unified SEO research workspace.
--- Included from blog_cms_rls.sql after the shared auth/profile fixtures exist.
+-- Included after seo_workspace_clean_replay.sql and shared auth/profile fixtures.
 \set ON_ERROR_STOP on
 
-\i supabase/sql/seo_research_assistant_foundation.sql
 
 -- Anonymous users must not even have table privileges.
 do $$
@@ -318,8 +317,6 @@ $$;
 reset role;
 
 \echo 'SEO research workspace RLS and lifecycle tests passed.'
-\i supabase/tests/seo_research_candidates.sql
-\i supabase/tests/seo_prewrite_decision_history.sql
 
 -- Deleting a profile must not be blocked by audit-field immutability, and
 -- historical actor UUIDs must remain available after the profile is removed.
