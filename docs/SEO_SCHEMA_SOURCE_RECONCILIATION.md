@@ -142,3 +142,14 @@ This is an ordering contract for a future reviewed migration set, **not executab
 ## Safety boundary
 
 No SQL writes, DDL, migrations, RLS/grant changes, production/test data changes, PR merges or deployments were performed for this reconciliation. Keep both Supabase projects read-only until explicit authorization.
+
+
+## 8. Pull-request history cross-check (2026-12-31)
+
+The migration-ledger gap can be narrowed using the contemporaneous PR descriptions, but it cannot be converted into a recorded migration event:
+
+- PR [#137 — persist pre-writing decisions](https://github.com/beteh2121-prog/hageez/pull/137) states that `seo_prewrite_decisions` was applied only to isolated test project `bqqyypubmndfvonortbr`, and that snapshot/immutability/idempotency checks ran in rollback transactions. Its SQL artifact was introduced in commit `7e0c0d64b6808e96d7254170a7d744b6788d8bf7` at 2026-12-31 12:28:20 UTC. The test migration ledger still has no matching create-table row. This is contemporaneous evidence of an isolated-test application, but the application event was not recorded as a migration; exact execution time and exact applied bytes remain unproven by the ledger.
+- PR [#139 — related-term and question candidates](https://github.com/beteh2121-prog/hageez/pull/139) states that the candidate table, policies, trigger and grants were inspected on the isolated test project before tests and that the table pre-existed without a corresponding recorded migration entry. Its create-table artifact was introduced in commit `1d041ab5645a0e2bc57a684a67c32d1ac32a9623` at 2026-12-31 13:42:40 UTC. The two ledgered migrations at 13:47:17 and 13:55:26 UTC alter that existing table; neither creates it.
+- The candidate creation artifact's Git commit and the decision-history artifact's Git commit prove when their source files entered Git history. The PR descriptions support that both schemas were present/applied in the isolated test project. Neither source proves a ledgered migration event, nor the exact SQL bytes executed against the persistent project.
+
+**Updated classification:** these two table-creation events are best described as **reported isolated-test SQL applications without matching migration-ledger entries** (out-of-band/untracked setup), not as absent schemas. The test project is not a clean replay of its recorded migration ledger. Preserve this distinction in any future baseline and rollout documentation. Do not fabricate migration rows, rewrite historical migrations, or repair the project in place.
