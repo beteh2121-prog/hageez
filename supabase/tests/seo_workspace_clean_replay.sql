@@ -6,6 +6,7 @@
 
 -- Canonical artifact dependency order: foundation -> candidates -> decisions.
 \i supabase/sql/seo_research_assistant_foundation.sql
+\i supabase/sql/seo_research_project_search_scope.sql
 \i supabase/sql/seo_research_candidates.sql
 \i supabase/sql/seo_prewrite_decision_history.sql
 
