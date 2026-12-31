@@ -307,7 +307,7 @@ export default function SeoSearchObservationsPanel({
                   </div>
                 )}
                 {item.verification_status === 'verified' && item.verified_by && (
-                  <p className="mt-1 text-[10px] text-charcoal/40">Verified by editor account {item.verified_by.slice(0, 8)}…</p>
+                  <p className="mt-1 text-[10px] text-charcoal/40">Verified by an editor account.</p>
                 )}
               </li>
             ))}
