@@ -566,8 +566,8 @@ The existing Phase 1A research workspace has a new Phase 2 pre-writing decision 
 
 An editor must provide rationale; an override also requires a reason. The current UI prepares a session-local decision record only and clearly states that it is not saved to audit history. Durable persistence is intentionally deferred pending a separate append-only schema/RLS design and isolated database tests.
 
-- PR #133 head: `2032aaca0f9313e157c19358ba4a6a64411623cb`, stacked on PR #118.
-- Exact-head CI run #52960139664 (temporary validation PR #134) was queued at the checkpoint. Run #52960098696 is for the prior head and does not validate this revision.
+- PR #133 head: `60a3e516d04c98f3cd593b683bcf8a2a1c574d79`, stacked on PR #118.
+- Exact-head CI run #52960251765 (temporary validation PR #134) was queued at the checkpoint. Run #52960098696 is for the prior head and does not validate this revision.
 - Previous adapter test run #52959513775 failed because one test expected `high` while the deterministic analyzer correctly returned `moderate`; the assertion was corrected and a new adapter run #52959941683 is in progress.
 
 The UI is manual-first and makes no live SERP or metric claims. Related-term/question UI, durable decision history, provider failure states and complete Phase 2 exit acceptance remain unfinished. Phase 1A acceptance and production migration provenance are still separate release gates. No production SQL, merge or deployment occurred.
