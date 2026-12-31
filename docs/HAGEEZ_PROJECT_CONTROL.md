@@ -2230,3 +2230,21 @@ Current catalog confirms `seo_prewrite_decisions` and `seo_research_candidates` 
 - Existing workspace and panel tests use Vitest/Testing Library with a mocked Supabase client. They cover project create/edit/reload, brief reload, source lifecycle, intent/prewriting decision persistence, saved search scope, SERP capture/review, metric capture, and admin-layout redirect/role behavior.
 - The repository package currently has no Playwright dependency and the CI workflow has no browser/E2E job. Existing ephemeral PostgreSQL RLS tests plus mocked UI tests do not equal authenticated end-to-end browser acceptance.
 - Next engineering task: define a disposable authenticated browser test environment and add a real browser acceptance suite without writing to either persistent Supabase project. Do not add a persistent test account, use production credentials, or modify persistent schemas as a shortcut. If a local Supabase stack is chosen, first establish a reproducible local config/schema baseline rather than assuming the existing project has one.
+
+
+## 2027-01-01 — accelerated delivery operating model and new-chat continuity
+
+Adopted the mandatory [AI Product Delivery Operating Model](AI_PRODUCT_DELIVERY_OPERATING_MODEL.md) to address delivery speed without reducing quality.
+
+- Default to complete, user-visible vertical slices rather than prolonged preparation or documentation-only cycles.
+- Use a flexible planning guide of roughly 70% build/integration, 20% verification/review and 10% documentation; this is not a time quota and never overrides security or acceptance gates.
+- Preserve the 13-phase roadmap and coordinate work through Tracks A–D. Phase 2 remains In Progress until its acceptance criteria are met.
+- Parallelize only independent work behind explicit contracts; reduce overlapping branches, validation-only PRs, repeated CI polling and duplicated status reports.
+- Keep security/RLS, authorization, provenance, migration reproducibility, regression tests and exact-head CI mandatory.
+- ChatGPT remains the default lead. Recommend Claude, Codex or another AI only for a bounded, task-specific advantage with a verified free path; retain integration and verification ownership.
+- The operating model includes a copy/paste new-chat starter prompt. New sessions must read this document plus the listed live specifications and verify GitHub/PR/CI state before continuing.
+- This is a delivery-process decision only. It does not change phase definitions, product scope, production release gates or the no-production-write/no-merge/no-deploy authorization rules.
+
+Canonical operating model: [docs/AI_PRODUCT_DELIVERY_OPERATING_MODEL.md](AI_PRODUCT_DELIVERY_OPERATING_MODEL.md).  
+New-chat bootstrap: Section 9 of that document.
+
