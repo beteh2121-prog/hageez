@@ -35,6 +35,8 @@ begin
     or has_table_privilege('authenticated', 'public.seo_search_result_observations', 'UPDATE')
     or has_column_privilege('authenticated', 'public.seo_search_result_observations', 'created_by', 'INSERT')
     or has_column_privilege('authenticated', 'public.seo_search_result_observations', 'updated_by', 'INSERT')
+    or has_column_privilege('authenticated', 'public.seo_search_result_observations', 'verified_by', 'INSERT')
+    or has_column_privilege('authenticated', 'public.seo_search_result_observations', 'verified_by', 'UPDATE')
     or has_column_privilege('authenticated', 'public.seo_search_result_observations', 'query', 'UPDATE')
     or has_column_privilege('authenticated', 'public.seo_search_result_observations', 'position', 'UPDATE')
     or not has_column_privilege('authenticated', 'public.seo_search_result_observations', 'verification_status', 'UPDATE') then
@@ -99,17 +101,23 @@ begin
   exception when check_violation then null;
   end;
 
-  begin
-    insert into public.seo_search_result_observations (
-      project_id, query, locale, market, device, observed_at, source_type,
-      position, result_type, title, verification_status
-    ) values (
-      v_project_id, 'Orthodox study books', 'en-US', 'United States', 'mobile',
-      now(), 'editor_entered', 1, 'organic', 'Invalid verified row', 'verified'
-    );
-    raise exception 'A verified row without a reviewer unexpectedly passed validation';
-  exception when check_violation then null;
-  end;
+  insert into public.seo_search_result_observations (
+    project_id, query, locale, market, device, observed_at, source_type,
+    position, result_type, title, verification_status
+  ) values (
+    v_project_id, 'Orthodox study books', 'en-US', 'United States', 'mobile',
+    now(), 'editor_entered', 1, 'organic', 'Client attempted pre-verification', 'verified'
+  );
+
+  if not exists (
+    select 1 from public.seo_search_result_observations
+    where project_id = v_project_id
+      and title = 'Client attempted pre-verification'
+      and verification_status = 'unverified'
+      and verified_by is null
+  ) then
+    raise exception 'The database did not force new observations to unverified state';
+  end if;
 end;
 $seo_serp_observation_constraints$;
 rollback;
