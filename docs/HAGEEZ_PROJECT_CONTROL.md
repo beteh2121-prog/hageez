@@ -2271,3 +2271,16 @@ New-chat bootstrap: Section 9 of that document.
 4. Keep Phase 2 In Progress until every required acceptance criterion is evidenced.
 
 No merge, deployment, production SQL, persistent test-database write, migration, secrets change or publishing action occurred.
+
+## Superseding browser acceptance status — 2027-01-01
+
+- PR [#153](https://github.com/beteh2121-prog/hageez/pull/153) remains open, draft and unmerged. Latest head: `80da7cbc3a4fbf719ff59a77add4f9ed1daa2c92`.
+- Exact-head CI run [#53041960171](https://github.com/beteh2121-prog/hageez/actions/runs/53041960171) was queued at this update. It is the run to verify; older-head results must not be treated as evidence for this commit.
+- The isolated local Supabase stack started successfully. The test-only profile/auth bootstrap, replay of all six tracked SEO SQL artifacts, and local editor/admin/customer account provisioning succeeded in the initial browser run.
+- Initial browser result: 3 tests passed (unauthenticated redirect, editor create/source/brief/edit/reload workflow, admin access); the customer-denial test correctly reached the homepage but failed because the assertion expected host `127.0.0.1` while the browser resolved the same homepage path as `localhost`. The latest code asserts the pathname, not the hostname.
+- A subsequent strict TypeScript check exposed a possibly-undefined test password type. The latest code normalizes the environment value to a string before the guard. Playwright types are installed in the lint/typecheck job and E2E files are excluded from Vitest's unit-test discovery.
+- Supabase CLI v3.5.0 reported the old `auth.email.enable_signup` setting as deprecated; the local test config now uses `auth.email.enabled`.
+- Exact-head CI remains pending. Do not mark authenticated browser acceptance complete until run #53041960171 (or a later exact-head run) passes and the remaining source lifecycle, SERP, and metric browser acceptance paths are added and verified.
+- No hosted Supabase project was linked or written. No production SQL, persistent test-project changes, merge, deployment, secret change, or publishing action occurred.
+
+**Next task:** verify the exact-head CI for `80da7cbc3a4fbf719ff59a77add4f9ed1daa2c92`, fix any remaining test failures, then expand the browser suite to source edit/delete, SERP capture/review, keyword metric provenance, and role boundaries. Keep Phase 2 In Progress.
