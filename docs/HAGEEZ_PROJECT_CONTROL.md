@@ -134,8 +134,8 @@ Never treat historical values in this document as current without checking.
 - Title: `docs: establish AI product continuity and detailed roadmap`.
 - Branch: `docs/ai-product-continuity-system`.
 - Live state verified 2026-12-31: open, unmerged, not draft.
-- Exact head: `5df71705293478d559e6977cf2923800fda4eb4d`; base: `ca257b7721a91335a05c830a0720cd9487bac4ab`.
-- Exact-head CI run [#52963716681](https://github.com/beteh2121-prog/hageez/actions/runs/52963716681) completed successfully across all five jobs.
+- Current exact head: `8bccfc16ba7b5e04a4e0cb4eeaa271f0590038ed`; base: `ca257b7721a91335a05c830a0720cd9487bac4ab`.
+- Exact-head CI run [#52965347881](https://github.com/beteh2121-prog/hageez/actions/runs/52965347881) is in progress; Blog CMS RLS, lint/TypeScript, isolated B2 build and unit tests have passed; Build verification remains in progress.
 - Changed files: `docs/AI_PRODUCT_MASTER_SPEC.md`, `docs/AI_PRODUCT_IMPLEMENTATION_ROADMAP.md`, `docs/AI_PRODUCT_PHASE_EXECUTION_SPEC.md`, `docs/HAGEEZ_PROJECT_CONTROL.md`, and `docs/AI_PRODUCT_DECISION_HISTORY_DATA_CONTRACT.md`.
 - The docs branch is a working source of truth until merged. It does not change application code, production SQL, or deployment state.
 - User review/authorization is required before merge. Do not merge automatically.
@@ -157,7 +157,7 @@ The uploaded original AI blueprint (236 lines) was compared directly with the Gi
 2. After CI, review the exact diff and add any missing failure/reload/authorization acceptance cases. PR #137 is stacked on PR #133; PR #138 is temporary validation against main and must not be merged.
 3. Continue the Phase 2 exit matrix: related terms/questions, unsupported locales, mixed/unclear intent, all six content types, manual-only operation, and failure behavior conditional on a selected provider. Phase 2 is not complete.
 4. Keep hosted authenticated browser E2E explicitly unverified. The isolated test project has synthetic role fixtures but no verified browser login session. Do not invent credentials or weaken authentication.
-5. Keep PRs #118, #119, #120, #133, #135 and #137 open/unmerged pending review and required authorization. PR #120 exact-head run [#52963716681](https://github.com/beteh2121-prog/hageez/actions/runs/52963716681) passed 5/5; PR #135 exact-head run [#52963340983](https://github.com/beteh2121-prog/hageez/actions/runs/52963340983) passed 5/5.
+5. Keep PRs #118, #119, #120, #133, #135 and #137 open/unmerged pending review and required authorization. PR #120 latest exact-head run [#52965347881](https://github.com/beteh2121-prog/hageez/actions/runs/52965347881) has passed four jobs, with Build verification still running; PR #135 exact-head run [#52963340983](https://github.com/beteh2121-prog/hageez/actions/runs/52963340983) passed 5/5.
 6. Production schema/migration provenance remains a separate gate. No production SQL/DDL, data, grants/policies, migration, secrets, environment variables, merge or deployment is authorized by this checkpoint.
 
 **Environment status:** only isolated test project `bqqyypubmndfvonortbr` was changed, solely for P2.8 test-artifact validation. The decision-history table has zero rows and no migration-history record. Production project `ppyvxclxdyyvtrmeklqq` was not accessed or changed.
@@ -949,7 +949,7 @@ The append-only decision-history SQL received a second defensive review after th
 ### Verified Phase 2 position
 - PR #133 (P2.7 editor workflow) remains open/draft/unmerged at `eae17f3a16f8747f6982d9917fc3c658e009fe8a`; exact-head CI run [#52961125458](https://github.com/beteh2121-prog/hageez/actions/runs/52961125458) passed 5/5.
 - PR #135 (P2.8 append-only schema/tests) remains open/draft/unmerged at `74b1ff5b0485eb305c8deb9215f452f50f96f191`; exact-head CI run [#52963340983](https://github.com/beteh2121-prog/hageez/actions/runs/52963340983) passed 5/5.
-- PR #137 adds durable decision save, reload/history display and duplicate-request recovery. It is open/draft/unmerged, stacked on PR #133, at exact head `12cc74fb0161f98f9d8f856503c61740f0880086`. Temporary validation PR #138 targets main only to run CI; its exact-head run [#52965026654](https://github.com/beteh2121-prog/hageez/actions/runs/52965026654) is still in progress (Blog CMS RLS passed; lint/TypeScript and isolated B2 Worker build pending at latest poll).
+- PR #137 adds durable decision save, reload/history display and duplicate-request recovery. It is open/draft/unmerged, stacked on PR #133, at exact head `419fe0b91ead1ec2d28f3cd36b35ca70c5e6b718`. Temporary validation PR #138 targets main only to run CI; its exact-head run [#52965671902](https://github.com/beteh2121-prog/hageez/actions/runs/52965671902) is still in progress (Blog CMS RLS, lint/TypeScript and isolated B2 Worker build passed; Unit tests running; Build verification pending).
 - PR #120 documentation branch is open/unmerged at `5df71705293478d559e6977cf2923800fda4eb4d`; exact-head run [#52963716681](https://github.com/beteh2121-prog/hageez/actions/runs/52963716681) passed 5/5.
 
 ### P2.8 isolated test-project evidence
