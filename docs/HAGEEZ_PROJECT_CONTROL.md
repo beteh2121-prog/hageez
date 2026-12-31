@@ -1542,3 +1542,39 @@ For the eight production tables whose CREATE TABLE SQL was not found in tracked 
 The live effective privilege checks show both `anon` and `authenticated` have table-level SELECT, INSERT, UPDATE and DELETE privileges on each of these eight tables. All 19 public tables have RLS enabled. Current policies are therefore essential to enforcement, and the grants alone do not establish that anonymous/authenticated requests can perform every operation. Do not remove grants or alter policies without a full policy/role behavior review and explicit authorization.
 
 This is an additional least-privilege review item: compare table-level grants across all 19 tables with intended access paths and RLS policies, then test representative anon/authenticated/editor/admin roles in the isolated environment. Keep it separate from the already identified profile column-update and owner-rights view findings. No grants, policies, tables or data were changed.
+
+
+## 2026-12-31 — Superseding live checkpoint: exact CI and migration-source reconciliation
+
+This section supersedes older status, CI and “next action” statements above wherever they conflict.
+
+### Current documentation PR verification
+- PR #120 remains open, unmerged and non-draft; branch `docs/ai-product-continuity-system`; base `main`.
+- Exact head: `09db5a6c4909a18ed1a915fbbcfeca863dcd626e`.
+- Exact-head CI run [#53001071828](https://github.com/beteh2121-prog/hageez/actions/runs/53001071828) completed successfully: **5/5** jobs (Lint & TypeScript, Blog CMS RLS tests, isolated B2 diagnostic Worker build, unit tests, Build verification including Cloudflare Worker verification).
+- This verifies documentation-branch CI only. It does not authorize merge or deployment.
+
+### Current Phase 2 integration state
+- PR #147 remains open/draft/unmerged at `334bc38d550117e85c2eee78722c3f04d37efd4f`, stacked on PR #145. It composes existing P2.3/P2.4/P2.5 evidence and snapshot contracts with the shared search context; it adds no workspace UI, database field, provider call or migration.
+- Validation-only PR #148 run [#52996513051](https://github.com/beteh2121-prog/hageez/actions/runs/52996513051) passed 5/5 at that exact head. PR #148 must not be merged.
+- PR #145 remains open/draft/unmerged at `e99b51e528e62b614cfc2575c1301ad2ad8eb6fc`. Its shared context is not yet wired into the workspace or persisted.
+- Phase 2 remains **In progress**. The next product integration is workspace composition of the existing evidence/observation/context contracts, but target-market persistence is gated on a reviewed reproducible database baseline. No provider is selected; manual-first behavior remains the valid mode.
+- Phase 1 remains **In progress**, not accepted: credential-safe authenticated non-production browser acceptance and production baseline/security review remain open.
+- AI-assistant roadmap is Phase 0–12 (13 phases). The separate historical technical SEO roadmap retains its own Phase 1A–1D milestones. No AI-assistant Phase 1B/1C scopes are defined.
+
+### Additional read-only production catalog reconciliation
+Correct production project `ppyvxclxdyyvtrmeklqq` was queried read-only. Current catalog counts reconfirm:
+- 19 public base tables; all 19 have RLS enabled.
+- 2 public views; 19 public functions; 68 public indexes; 39 public policies; 18 non-internal public triggers; 84 constraints; 5 installed extensions.
+- Storage currently lists buckets `avatars`, `blog-media`, `covers` and `downloads`. This proves the bucket exists now, not how or when it was created.
+- `categories` currently has `parent_id` and does not have the legacy `kind` column. The two tracked scripts `categories.sql` and `categories_tree.sql` represent different schema generations: the latter conditionally migrates the former shape and drops `kind`. Their exact execution order and equivalence to the deployed object state remain unverified.
+- The two views `affiliate_stats` and `featured_content` have no `security_invoker=true` reloption. Existing view-security and profile-update findings remain separate release/security-review items.
+- Read-only privilege review previously found table-level CRUD grants to `anon` and `authenticated` on the eight source-gap tables; RLS still applies. Do not change grants or policies without the complete effective-role review and explicit authorization.
+
+### Tracked SQL source coverage — not a bootstrap
+The 11 tracked `supabase/sql/*.sql` files were enumerated and reviewed at source level. Existing table-creation SQL is present for 11 of 19 production tables. No exact-name base-table CREATE source was found for these eight live tables: `affiliate_clicks`, `download_purchases`, `downloads`, `kdp_books`, `merch`, `orders`, `profiles` and `webhook_logs`. Some of these have later ALTER/trigger references, which do not recover their base definitions. The categories scripts overlap and are not a single proven ordered migration chain. The original SQL body for production migration `20261224153134_create_blog_media_storage_bucket` remains unrecovered even though the `blog-media` bucket exists today.
+
+The current SQL set therefore cannot be called a complete or reproducible fresh-database bootstrap. The live catalog inventory is a snapshot, not historical migration provenance. A safe baseline still requires object-by-object reconciliation of all columns/defaults, constraints, indexes, RLS policies, grants, functions, trigger definitions, views and security options, extensions, Storage buckets/policies, and auth assumptions. Do not synthesize missing SQL or run a remote `db pull`/migration as a substitute for provenance.
+
+### Exact next engineering action
+Continue read-only, object-level source-to-live reconciliation, starting with the 11 tables that have tracked CREATE TABLE sources and then their dependent functions/triggers/policies/indexes. Record source-only and live-only differences separately. Do not modify either production or isolated test schemas until a reviewed reproducible baseline and additive migration plan exist. No production/test DB writes, PR merges or deployments were made in this checkpoint.
