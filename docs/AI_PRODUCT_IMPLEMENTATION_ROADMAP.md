@@ -1,7 +1,7 @@
 # HaGeez AI SEO & AI-Search Assistant — Detailed Implementation Roadmap
 
 **Status:** Planning/control document. Phase status must be updated only from verified repository, test, PR, database and deployment evidence.  
-**Last reconciled:** 2026-12-30  
+**Last reconciled:** 2026-12-31  
 **Master specification:** [AI_PRODUCT_MASTER_SPEC.md](AI_PRODUCT_MASTER_SPEC.md)  
 **Detailed phase execution specification:** [AI_PRODUCT_PHASE_EXECUTION_SPEC.md](AI_PRODUCT_PHASE_EXECUTION_SPEC.md)  
 **Existing historical roadmap:** [SEO & AI-Search Implementation Roadmap](seo-ai-search-implementation-roadmap.md)
@@ -30,7 +30,7 @@ Execution rules:
 
 - **Phase 0:** baseline and product scope are documented; historical database/migration provenance and several operational acceptance claims remain evidence-gated.
 - **Phase 1:** manual-first research workspace implementation exists in the active PR stack, but authenticated non-production browser acceptance and migration/security provenance gates remain open. Do not mark Phase 1 complete.
-- **Phase 2:** active. The current implementation stack contains intent/content-type decision workflows, persisted decision history, related-term/question candidates, whole-workspace acceptance coverage, shared SearchContext and keyword/SERP evidence-scope validators. These changes are open/unmerged and are not on `main`.
+- **Phase 2:** active. Draft PR #153 now contains an integrated acceptance candidate combining the shared SearchContext, keyword/SERP evidence-scope validators, workspace readiness, explicit persisted target-market and tablet support, related-term/question candidates, and deterministic schema-drift checks. It remains open/unmerged and is not on `main`.
 - **Phase 3–12:** not started. Preserve their full scope; do not begin provider-dependent work ahead of Phase 2 evidence and acquisition controls.
 
 Current Phase 2 evidence:
@@ -39,13 +39,15 @@ Current Phase 2 evidence:
 - PR #143 adds full-workspace acceptance tests; open/draft and unmerged.
 - PR #145 defines the shared search context; open/draft and unmerged.
 - PR #147 integrates keyword metrics, SERP observations and snapshots with that shared context; open/draft and unmerged.
-- PR #149 adds a read-only workspace SearchContext readiness panel and tests; open/draft and unmerged. The saved project has no target-market field, so evidence validation remains blocked rather than inferring market or using temporary UI-only state.
-- PR #150 is validation-only for PR #149 at exact head `f51b64e86e6cb02be0bdefcb88e72649f47b52b0`; CI run #53009516332 was pending at the checkpoint. Do not merge PR #150.
-- PR #148 is validation-only and must not be merged. Exact head `334bc38d550117e85c2eee78722c3f04d37efd4f` passed all five CI jobs in run [#52996513051](https://github.com/beteh2121-prog/hageez/actions/runs/52996513051): lint/TypeScript, isolated B2 diagnostic Worker build, Blog CMS RLS tests, unit tests and application/Cloudflare Worker build verification.
+- PR #149 adds the workspace SearchContext readiness panel; open/draft and unmerged. Its UI/domain code is incorporated into the integrated PR #153 candidate.
+- PR #151 adds the deterministic PostgreSQL catalog exporter, semantic diff helper and pinned snapshot gate; open/draft and unmerged. Its code is included in PR #153's integrated stack.
+- PR #153 is the current integrated acceptance candidate, draft/open/unmerged. Exact head `7ca4a53d1b34d565405114e5a14e0baa35b3425a`; CI run [#53026910555](https://github.com/beteh2121-prog/hageez/actions/runs/53026910555) has passed lint/TypeScript, isolated PostgreSQL RLS + clean replay + scope acceptance + schema manifest + snapshot diff/hash, and isolated B2 Worker build. Unit tests and the dependent application/Cloudflare build were still running at this checkpoint.
+- The reviewed snapshot pin is `4663d79aba44b2d39e86e33189dddf7691be4b506b334f2605fdf489e97ccc80`. The only catalog differences from the prior baseline are the appended nullable `target_market` field, its validation constraint, tablet added to the device check, and expected column grants.
+- PR #152 remains validation-only and must not be merged. PR #153 is a draft integration candidate, not authorization to merge or deploy.
 
-**Remaining Phase 2 integration gap:** the shared SearchContext and evidence validators are domain contracts, not yet wired into the research workspace UI. The current project record has no persisted target-market field and its stored device constraint does not include tablet. Do not infer a market from locale or audience, add an ephemeral UI-only substitute, alter the database, or claim persistence. First resolve the reviewed migration-baseline/provenance gate and define an approved additive persistence contract; meanwhile continue only UI/domain work that does not pretend the missing scope is durable.
+**Remaining Phase 2 gates:** complete exact-head CI and authenticated non-production browser acceptance; finish historical migration-ledger/provenance reconciliation; review the candidate forward-only SQL against the complete persistent-schema baseline; then obtain explicit authorization before any write to either Supabase project. The migration artifact is executed only in ephemeral CI PostgreSQL. Production `ppyvxclxdyyvtrmeklqq` and isolated Supabase project `bqqyypubmndfvonortbr` remain untouched. Do not infer target market from locale/language/audience or display unsaved values as persisted.
 
-**Next critical-path task:** implement the workspace-facing integration for the shared context and evidence contracts using explicit user-supplied scope, with clear missing-market/unavailable-evidence states and no fabricated metrics. Keep target-market persistence/tablet support as a separately gated schema change. Add tests for project switching, scope mismatch, missing scope, empty evidence, invalid evidence and recoverable failures; then validate the exact combined stack against `main`.
+**Next critical-path task:** finish PR #153 exact-head CI, review project create/edit/reload behavior and the integrated acceptance matrix, then continue credential-safe authenticated non-production browser acceptance only after the migration/provenance gate. Phase 2 remains In Progress.
 
 
 ### Work lifecycle required in every phase
