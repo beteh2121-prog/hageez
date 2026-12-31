@@ -116,6 +116,22 @@ describe('prewriting decision records', () => {
     })).toContain('An editor override must include a 1–2000 character reason.');
   });
 
+  it.each(['proceed', 'revise_target', 'gather_more_evidence', 'stop'] as const)(
+    'accepts editor-selected action %s with explicit rationale and override reason when required',
+    (selectedAction) => {
+      const isOverride = selectedAction !== 'proceed';
+      const record = makeDecision({
+        selectedAction,
+        rationale: 'The editor reviewed the evidence and selected this action.',
+        overrideReason: isOverride ? 'The editor has a documented reason to differ from the recommendation.' : null,
+      });
+
+      expect(record.selectedAction).toBe(selectedAction);
+      expect(record.isOverride).toBe(isOverride);
+      expect(validatePrewritingDecisionRecord(record)).toEqual([]);
+    },
+  );
+
   it('normalizes surrounding whitespace but does not invent rationale', () => {
     const record = makeDecision({
       query: '  best Ethiopian Orthodox study book  ',

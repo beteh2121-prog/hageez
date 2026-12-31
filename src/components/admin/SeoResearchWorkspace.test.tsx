@@ -33,6 +33,10 @@ function createQueryClient(options?: {
   let decisionInsertCalls = 0;
   let lastDecisionPayload: Record<string, unknown> | null = null;
   const decisionHistoryRows = [...(options?.decisionHistory ?? [])];
+  let candidateRows: Array<Record<string, unknown>> = [];
+  let candidateInsertCalls = 0;
+  let lastCandidatePayload: Record<string, unknown> | null = null;
+  let candidateSequence = 0;
   const project = {
     id: 'project-test-1',
     title: 'Orthodox book SEO',
@@ -50,10 +54,16 @@ function createQueryClient(options?: {
   const from = vi.fn((table: string) => {
     let operation = 'select';
     let inserted: Record<string, unknown> | null = null;
+    let candidateProjectFilter = '';
+    let candidateIdFilter = '';
     const builder: Record<string, unknown> = {};
 
     for (const method of ['select', 'order', 'eq', 'insert', 'update', 'delete', 'upsert']) {
-      builder[method] = vi.fn((value?: unknown) => {
+      builder[method] = vi.fn((value?: unknown, second?: unknown) => {
+        if (table === 'seo_research_candidates' && method === 'eq') {
+          if (value === 'project_id') candidateProjectFilter = String(second ?? '');
+          if (value === 'id') candidateIdFilter = String(second ?? '');
+        }
         if (table === 'seo_research_sources' && method === 'insert') sourceInsertCalls += 1;
         if (table === 'seo_research_sources' && method === 'update') sourceUpdateCalls += 1;
         if (table === 'seo_prewrite_decisions' && method === 'insert') decisionInsertCalls += 1;
@@ -77,6 +87,19 @@ function createQueryClient(options?: {
     }
 
     builder.single = vi.fn(async () => {
+      if (table === 'seo_research_candidates' && operation === 'insert') {
+        candidateInsertCalls += 1;
+        lastCandidatePayload = inserted;
+        const row = {
+          id: `candidate-test-${++candidateSequence}`,
+          ...(inserted ?? {}),
+          normalized_text: String(inserted?.candidate_text ?? '').toLowerCase().trim(),
+          created_at: '2026-12-31T10:00:00.000Z',
+          updated_at: '2026-12-31T10:00:00.000Z',
+        };
+        candidateRows = [row, ...candidateRows];
+        return { data: row, error: null };
+      }
       if (table === 'seo_research_projects' && operation === 'update' && options?.projectUpdateError) {
         return { data: null, error: { message: options.projectUpdateError } };
       }
@@ -149,6 +172,16 @@ function createQueryClient(options?: {
         result = { data: insertedProjects.length ? insertedProjects : [], error: null };
       } else if (table === 'seo_prewrite_decisions') {
         result = { data: decisionHistoryRows, error: null };
+      } else if (table === 'seo_research_candidates') {
+        if (operation === 'delete') {
+          candidateRows = candidateRows.filter((row) =>
+            row.id !== candidateIdFilter || row.project_id !== candidateProjectFilter
+          );
+        }
+        result = {
+          data: candidateRows.filter((row) => !candidateProjectFilter || row.project_id === candidateProjectFilter),
+          error: null,
+        };
       } else {
         result = { data: [], error: null };
       }
@@ -168,6 +201,9 @@ function createQueryClient(options?: {
     getProjectListReads: () => projectListReads,
     getDecisionInsertCalls: () => decisionInsertCalls,
     getLastDecisionPayload: () => lastDecisionPayload,
+    getCandidateInsertCalls: () => candidateInsertCalls,
+    getLastCandidatePayload: () => lastCandidatePayload,
+    getCandidateRows: () => candidateRows,
   };
 }
 
@@ -280,6 +316,13 @@ describe('SEO research workspace UI', () => {
     fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
     expect(await screen.findByRole('heading', { name: 'Source lifecycle test' })).toBeTruthy();
 
+    fireEvent.change(screen.getByLabelText('Evidence readiness'), { target: { value: 'adequate' } });
+    fireEvent.change(screen.getByLabelText('Decision rationale'), {
+      target: { value: 'Prepared before adding a new evidence source.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
+    expect(await screen.findByRole('button', { name: 'Save decision to history' })).toBeTruthy();
+
     const sourceSection = screen.getByRole('heading', { name: 'Source references' }).closest('section');
     if (!sourceSection) throw new Error('Source references section was not rendered.');
 
@@ -294,6 +337,8 @@ describe('SEO research workspace UI', () => {
     expect(await within(sourceSection).findByRole('link', { name: 'Reference source' })).toBeTruthy();
     expect(mock.from).toHaveBeenCalledWith('seo_research_sources');
     expect(mockToast.success).toHaveBeenCalledWith('Source reference saved. HaGeez did not fetch the URL.');
+    expect(screen.queryByRole('button', { name: 'Save decision to history' })).toBeNull();
+    expect(screen.getByLabelText('Evidence readiness')).toHaveProperty('value', 'not_reviewed');
 
     fireEvent.click(within(sourceSection).getByRole('button', { name: 'Edit' }));
     fireEvent.change(within(sourceSection).getByPlaceholderText('Source title'), {
@@ -355,6 +400,13 @@ describe('SEO research workspace UI', () => {
     expect(await screen.findByRole('heading', { name: 'Second project' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /First project/ }));
+    fireEvent.change(screen.getByLabelText('Evidence readiness'), { target: { value: 'adequate' } });
+    fireEvent.change(screen.getByLabelText('Decision rationale'), {
+      target: { value: 'Prepared before switching projects.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
+    expect(await screen.findByRole('button', { name: 'Save decision to history' })).toBeTruthy();
+
     fireEvent.click(screen.getByRole('button', { name: 'Edit project' }));
     expect(screen.getByRole('button', { name: 'Save project changes' })).toBeTruthy();
 
@@ -366,6 +418,8 @@ describe('SEO research workspace UI', () => {
     fireEvent.click(secondProjectButton);
     await screen.findByText('No related terms or questions saved for this project.');
     expect(screen.queryByRole('button', { name: 'Save project changes' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Save decision to history' })).toBeNull();
+    expect(screen.getByLabelText('Evidence readiness')).toHaveProperty('value', 'not_reviewed');
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit project' }));
     expect(screen.getByLabelText('Project name')).toHaveProperty('value', 'Second project');
@@ -807,5 +861,74 @@ describe('SEO research workspace UI', () => {
     expect(screen.getByText('No saved decisions for this project yet.')).toBeTruthy();
     expect(mock.getDecisionInsertCalls()).toBe(1);
   });
+
+  it('runs the full manual-first workspace flow for all six catalog types and reloads saved state', async () => {
+    const contentTypes = [
+      'blog_article',
+      'merchandise',
+      'book',
+      'ebook',
+      'digital_download',
+      'collection_category',
+    ] as const;
+
+    for (const contentType of contentTypes) {
+      const mock = createQueryClient();
+      mockCreateClient.mockReturnValue(mock.client);
+
+      const firstView = render(<SeoResearchWorkspace />);
+      fireEvent.change(screen.getByLabelText(/Project name/), {
+        target: { value: `Acceptance ${contentType}` },
+      });
+      fireEvent.change(screen.getByLabelText(/Topic/), {
+        target: { value: 'best Ethiopian Orthodox study books' },
+      });
+      fireEvent.change(screen.getByLabelText(/Content type/), { target: { value: contentType } });
+      fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+
+      expect(await screen.findByRole('heading', { name: `Acceptance ${contentType}` })).toBeTruthy();
+      expect(await screen.findByRole('heading', { name: 'Search intent & pre-writing decision' })).toBeTruthy();
+      expect(screen.getByText('commercial investigation')).toBeTruthy();
+      expect(screen.getByText('Content-type fit: aligned')).toBeTruthy();
+      expect(screen.getByText(/not a live SERP result/)).toBeTruthy();
+
+      fireEvent.change(screen.getByLabelText('Evidence readiness'), { target: { value: 'adequate' } });
+      fireEvent.change(screen.getByLabelText('Decision rationale'), {
+        target: { value: `Editor-reviewed decision for ${contentType}.` },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Save decision to history' }));
+
+      expect(await screen.findByText('Saved by editor account editor-t…')).toBeTruthy();
+      expect(mock.getLastDecisionPayload()).toMatchObject({
+        project_id: 'project-test-1',
+        project_snapshot: { content_type: contentType },
+        intent: 'commercial-investigation',
+        evidence_readiness: 'adequate',
+      });
+
+      fireEvent.change(screen.getByLabelText('Related term'), {
+        target: { value: `Manual candidate for ${contentType}` },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Add candidate' }));
+      expect(await screen.findByText(`Manual candidate for ${contentType}`)).toBeTruthy();
+      expect(mock.getCandidateInsertCalls()).toBe(1);
+      expect(mock.getLastCandidatePayload()).toMatchObject({
+        project_id: 'project-test-1',
+        candidate_type: 'related_term',
+        candidate_text: `Manual candidate for ${contentType}`,
+        source_type: 'editor_entered',
+        verification_status: 'unverified',
+      });
+
+      firstView.unmount();
+      mockCreateClient.mockReturnValue(mock.client);
+      const refreshedView = render(<SeoResearchWorkspace />);
+      expect(await screen.findByRole('heading', { name: `Acceptance ${contentType}` })).toBeTruthy();
+      expect(await screen.findByText(`Editor-reviewed decision for ${contentType}.`)).toBeTruthy();
+      expect(await screen.findByText(`Manual candidate for ${contentType}`)).toBeTruthy();
+      refreshedView.unmount();
+    }
+  }, 20000);
 
 });
