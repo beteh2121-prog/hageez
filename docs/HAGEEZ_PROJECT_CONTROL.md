@@ -1293,7 +1293,7 @@ PR #147 (`feat/phase-2-evidence-context-integration`) is a draft implementation 
 
 PR #147 adds a pure integration module and focused tests that validate keyword metrics, individual SERP observations and snapshots against shared search context. It keeps keyword terms distinct from search queries, treats `device: all` as a context scope that accepts concrete capture devices, and does not infer or populate unavailable metrics. No workspace UI or database schema is changed.
 
-PR #148 is the validation-only mirror of the exact PR #147 head `334bc38d550117e85c2eee78722c3f04d37efd4f` against main. Exact-head run #52996513051 has started; at this checkpoint Lint & TypeScript is in progress and the other jobs are queued. Do not claim CI passed until all five jobs complete. PR #148 must never be merged; PR #147 is the implementation review record.
+PR #148 is the validation-only mirror of the exact PR #147 head `334bc38d550117e85c2eee78722c3f04d37efd4f` against main. Exact-head run [#52996513051](https://github.com/beteh2121-prog/hageez/actions/runs/52996513051) subsequently completed successfully with all five jobs passed. This supersedes the earlier pending-status sentence in this historical checkpoint. PR #148 must never be merged; PR #147 is the implementation review record.
 
 ### Next integration gates
 
@@ -1337,3 +1337,26 @@ This evidence makes it less likely that the missing `20261224153134_create_blog_
 1. Continue read-only migration provenance reconciliation, beginning with the unrecovered `20261224153134_create_blog_media_storage_bucket` source and the existing SQL/PR history. Keep evidence levels explicit; do not synthesize historical migration bodies or claim an ordered bootstrap chain without proof.
 2. Once the baseline is reproducible and separately reviewed, design a test-only migration and authenticated non-production acceptance for persisted target market; then wire the existing workspace to the shared search-context/evidence contracts.
 3. Keep Phase 1 browser acceptance and Phase 2 workspace integration/exit review open. Do not merge PRs or deploy.
+
+
+## 2026-12-31 — Migration provenance investigation follow-up and current CI
+
+### Native blog-media migration source search
+- Rechecked the original native-CMS PR history directly, including PRs #21, #28, #29, #30, #31 and #36.
+- PR #21's `supabase/sql/blog_cms_initial_schema.sql` creates the `blog_media` metadata table; its diff contains no `storage.buckets`, `storage.objects` or Storage bucket creation statement.
+- PR #28 adds the browser image upload path and explicitly relies on a pre-existing Supabase Storage bucket named `blog-media`. Its PR description says no database schema migration and no changes to existing storage buckets; its diff contains no bucket DDL.
+- PRs #29 and #30 are alternate application-side media storage implementations (Cloudflare R2 and Google Drive); neither supplies the missing Supabase Storage bucket migration.
+- PR #31 and PR #36 concern Backblaze B2 object storage, capacity accounting and deletion lifecycle; neither supplies Supabase Storage bucket DDL.
+- Repository code search for the exact migration name, `create_blog_media_storage_bucket`, `blog-media` and related bucket phrases returned no matching source. GitHub issue/PR search also returned no additional storage-migration record.
+- Finding: the body of migration `20261224153134_create_blog_media_storage_bucket` remains **unrecovered**. Evidence points to a pre-existing bucket dependency in PR #28, but does not establish whether the bucket was created manually in the dashboard, by a separate SQL editor execution, or through an unlocated source. Do not recreate or synthesize its historical SQL. Preserve this as a migration-provenance gap.
+
+### Latest documentation CI
+- PR #120 remains open, non-draft, unmerged, targeting `main`; branch `docs/ai-product-continuity-system`.
+- Newest observed exact-branch run [#52998410766](https://github.com/beteh2121-prog/hageez/actions/runs/52998410766) was **in progress** at this checkpoint. The previous run #52996513051 is not the documentation run and must not be used to certify this revision.
+- PR #147 remains the Phase 2 evidence-context implementation (draft/open); PR #148 remains validation-only (draft/open, never merge). PR #148's exact-head run #52996513051 passed 5/5 for PR #147 head `334bc38d550117e85c2eee78722c3f04d37efd4f`.
+
+### Exact next task
+- The historical source search is now exhausted across the identified native-CMS PR history and repository search. Keep the migration source marked unrecovered unless a new primary source is found.
+- Do not infer a full production bootstrap sequence from current schema state. Continue the baseline as a separately documented reconstruction using live read-only catalog inventory and only individually verified SQL sources; record the missing bucket provenance as an explicit exception.
+- Before target-market persistence or workspace wiring, require a reviewed, test-only migration plan and credential-safe authenticated acceptance against the isolated test environment.
+- Phase 1 acceptance and Phase 2 workspace integration/exit remain open. No production database changes, merges, deployments, secret changes or provider integrations occurred.
