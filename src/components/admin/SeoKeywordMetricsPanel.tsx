@@ -50,7 +50,7 @@ export default function SeoKeywordMetricsPanel({
   const [keyword, setKeyword] = useState(context.query);
   const [metricType, setMetricType] = useState<KeywordMetricType>('search_volume');
   const [value, setValue] = useState('');
-  const [unit, setUnit] = useState('searches/month');
+  const [unit, setUnit] = useState('');
   const [status, setStatus] = useState<KeywordMetricStatus>('unavailable');
   const [device, setDevice] = useState<'all' | 'desktop' | 'mobile' | 'tablet' | ''>(
     context.device === 'all' ? '' : context.device,
@@ -83,7 +83,7 @@ export default function SeoKeywordMetricsPanel({
     setKeyword(context.query);
     setMetricType('search_volume');
     setValue('');
-    setUnit('searches/month');
+    setUnit('');
     setStatus('unavailable');
     setDevice(context.device === 'all' ? '' : context.device);
     setEvidenceSourceId('');
@@ -203,7 +203,7 @@ export default function SeoKeywordMetricsPanel({
         </label>
         <label className="text-xs text-charcoal/65">
           Unit *
-          <input required maxLength={80} value={unit} onChange={(event) => setUnit(event.target.value)} className={INPUT_CLASS} placeholder="searches/month, %, USD…" />
+          <input required maxLength={80} value={unit} onChange={(event) => setUnit(event.target.value)} className={INPUT_CLASS} placeholder="e.g. searches/month, score/scale, USD/click" />
         </label>
         <label className="text-xs text-charcoal/65">
           Metric device scope *
