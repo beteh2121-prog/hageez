@@ -780,3 +780,17 @@ The AI product roadmap currently defines one Phase 1, “Product architecture an
 Phase 1A PR #118 remains open/unmerged. Its current implementation head `72fe2d86320f3d1958b72dac3ee9f775fe763359` passed exact-head CI run [#52687119927](https://github.com/beteh2121-prog/hageez/actions/runs/52687119927), 5/5. However, Phase 1A is **not complete**: credential-safe authenticated non-production browser acceptance remains unverified, and the production schema/migration baseline and historical provenance—including the original Storage bucket-creation migration—remain unresolved. PR #119 is a separate draft security-hardening proposal and does not close these gates. No production migration or deployment is authorized.
 
 Phase 2 continues independently where dependencies permit. PR #143 head `bca438c589c611090758629435c3d6463bee92c2` passed exact-head CI run [#52985037299](https://github.com/beteh2121-prog/hageez/actions/runs/52985037299), 5/5. Phase 2 remains In progress pending its explicit exit review.
+
+
+## 2026-12-31 — Important distinction: historical SEO Phase 1A–1D vs AI Assistant phases
+
+The repository contains two related but distinct roadmaps. They must never be conflated:
+
+1. `docs/seo-ai-search-implementation-roadmap.md` is the earlier **technical SEO implementation roadmap**. It explicitly defines:
+   - **Phase 1A — shared technical SEO foundation** (complete/deployed).
+   - **Phase 1B — product SEO** (technical layer complete for merchandise, KDP books, downloads/eBooks and public collection/category pages).
+   - **Phase 1C — blog SEO** (technical layer complete for public articles).
+   - **Phase 1D — SEO quality dashboard** (implemented/deployed; editorial metadata completion and authenticated visual acceptance still have separate outstanding work).
+2. This document is the later **HaGeez AI SEO & AI-Search Assistant product roadmap**, with Phase 0 through Phase 12 (13 numbered phases). It defines a single Phase 1, “Product architecture and manual-first technical foundation.” Its implementation was informally tracked as Phase 1A in project-control history, but that label is not a claim that the earlier technical roadmap's 1A, 1B or 1C are the same work. Do not use the AI roadmap's single Phase 1 to erase or rename the historical 1A–1D milestones.
+
+For clarity, future status reports must identify the roadmap by its full name. The earlier technical SEO milestones A–D have their own completion evidence; the later AI assistant Phase 1 research-workspace package remains open pending its acceptance gates. The AI assistant's Phase 2 is the current active development lane. No AI assistant Phase 1B or Phase 1C work packages have yet been formally approved in its 13-phase specification; do not infer their completion from the historical technical SEO 1B/1C milestones.
