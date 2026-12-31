@@ -95,15 +95,18 @@ Never treat historical values in this document as current without checking.
 ### Supabase and migrations
 - Production project: `ppyvxclxdyyvtrmeklqq`. It was not accessed or changed during this Phase 2 work.
 - Dedicated test project: `bqqyypubmndfvonortbr`, project name `Hageez test`, region `us-east-1`, PostgreSQL `17.12.0.012`, verified ACTIVE_HEALTHY on 2026-12-31.
-- The isolated test project still records exactly three test migrations:
+- The isolated test project currently records five test migrations:
   - `20261229092445_test_editor_identity_baseline`
   - `20261229092456_seo_research_workspace_foundation`
   - `20261229092850_test_auth_profile_bootstrap`
+  - `20261231134717_seo_research_candidate_normalization_trim`
+  - `20261231135526_seo_research_candidate_evidence_host_validation`
+- The `seo_research_candidates` table was already present in the isolated test project before this work but had no corresponding migration-history entry. Its columns, RLS, policies, trigger, grants and empty state were inspected; the table was not recreated. The two new test migrations only tightened candidate normalization and evidence URL host validation.
 - Phase 1A research tables and their RLS policies remain present. The three synthetic editor/customer/admin profile fixtures remain.
 - The P2.8 test-only SQL artifact from PR #135 was applied to this isolated project with `execute_sql`; it was not recorded as a migration. The table `public.seo_prewrite_decisions` now exists with RLS enabled, editor/admin SELECT/INSERT policies, column-scoped insert grants, DB-assigned actor/time triggers, UPDATE/DELETE/TRUNCATE guards and project/actor history indexes.
 - A later isolated-test-only DDL adjustment added `submission_key` with a per-project unique constraint and authenticated column INSERT grant to validate safe retry/idempotency. The repository integration branch contains this final form. No production schema or migration history was touched.
 - Transactional acceptance checks passed customer SELECT/INSERT denial, editor insert, admin history visibility, malformed JSON/evidence rejection, DB actor/timestamp assignment, decision retention after project deletion, UPDATE/DELETE/TRUNCATE rejection and duplicate submission-key rejection. The transactions were rolled back; the decision-history table and all Phase 1A research tables contain zero rows afterward.
-- The isolated test project has exactly the three original test migration-history records; no migration record was added for the decision-history test artifact.
+- The isolated test project has the five migration-history records listed above. The decision-history SQL artifact and original candidate table were not recorded as migrations; only the two candidate hardening adjustments were.
 - Supabase security advisor still reports the existing warning that authenticated users can call `public.is_blog_editor()`, a SECURITY DEFINER helper with fixed `pg_catalog, public` search path. This shared helper was not changed by P2.8 and remains a separate security-review item.
 - The isolated test project's minimal `profiles` table is a synthetic test fixture, not the production profile schema. No real authenticated browser E2E has been completed; simulated JWT-role SQL and mocked UI tests do not prove browser authentication.
 - Production schema/migration provenance remains a separate release gate. No production SQL/DDL, data, grants, policies, migration, credentials, deployment or configuration changes occurred.
@@ -114,7 +117,7 @@ Never treat historical values in this document as current without checking.
 |---|---|---|
 | 0 | Project recovery, original vision and engineering baseline | Baseline and original-source traceability documented; continuity PR #120 open |
 | 1 | Product architecture and manual-first foundation | Architecture audited; PR #118 open with CI green; authenticated browser and production-baseline gates remain |
-| 2 | Search-intent validator and keyword intelligence | Active — P2.1–P2.6 domain slices CI-verified; P2.7 editor workflow CI-verified; P2.8 schema CI-verified and isolated-test validated; durable save/reload integration PR #137 is in CI |
+| 2 | Search-intent validator and keyword intelligence | Active — P2.1–P2.6 domain slices, P2.7 editor workflow and P2.8 durable decision history are exact-head CI-verified; P2.9 manual related-term/question capture is in PR #139 with exact-head CI green; full Phase 2 acceptance remains open |
 | 3 | Deep analysis and research intelligence | Not started |
 | 4 | Competitor research, outline and content strategy | Not started |
 | 5 | Existing-editor writing assistance | Not started |
@@ -1016,3 +1019,39 @@ Finish exact-head PR #137 CI. If green, complete focused diff review and move to
 
 ### Current Phase 2 next action
 P2.8 durable decision-history integration is automated-CI verified, but PR acceptance and release gates remain open. The next feature work is the remaining Phase 2 related-term/question presentation and complete acceptance matrix, using existing manual-first keyword-planning/evidence domain contracts. Do not fabricate search-volume, difficulty, SERP, competitor or provider data. Keep Phase 1A authenticated-browser acceptance and production schema/migration provenance separate. Phase 2 remains In progress.
+
+
+## 2026-12-31 — P2.9 related-term/question capture and Phase 2 handover (current checkpoint)
+
+### Live repository position
+- `main`: `ca257b7721a91335a05c830a0720cd9487bac4ab`.
+- PR #118: open, not draft, mergeable; head `72fe2d86320f3d1958b72dac3ee9f775fe763359`; exact-head CI [#52687119927](https://github.com/beteh2121-prog/hageez/actions/runs/52687119927) passed 5/5.
+- PR #119: open/draft, mergeable; head `37b12bd62f2a3889809f43a00455a7f7b6156aeb`; exact-head CI [#52700544901](https://github.com/beteh2121-prog/hageez/actions/runs/52700544901) passed 5/5. It remains separate security work.
+- PR #120: open, not draft, mergeable; docs branch head `0cec8bc344024dc0737dc4340838018d797b6eb8`; exact-head CI [#52974870072](https://github.com/beteh2121-prog/hageez/actions/runs/52974870072) passed 5/5 before this checkpoint update.
+- PR #133: open/draft; head `eae17f3a16f8747f6982d9917fc3c658e009fe8a`; exact-head CI [#52961125458](https://github.com/beteh2121-prog/hageez/actions/runs/52961125458) passed 5/5.
+- PR #135: open/draft; head `74b1ff5b0485eb305c8deb9215f452f50f96f191`; exact-head CI [#52963340983](https://github.com/beteh2121-prog/hageez/actions/runs/52963340983) passed 5/5.
+- PR #137: open/draft, stacked on PR #133; head `bf242d2b92e03a094947394b00251045cff7722f`; exact-head validation [#52973901861](https://github.com/beteh2121-prog/hageez/actions/runs/52973901861) passed all five jobs. It implements durable decision save/reload/history and idempotent retry recovery.
+- PR #139: open, not draft, mergeable, stacked on PR #137; head `406bf6272f584d412c710664c5954d4e4a65cd5b`. Exact-head validation [#52978624721](https://github.com/beteh2121-prog/hageez/actions/runs/52978624721) passed all five jobs: Blog CMS RLS, lint/TypeScript, isolated B2 diagnostic Worker build, unit tests and application/Cloudflare Worker build. Changed files are the new candidate panel and tests, its existing-workspace integration, candidate SQL and RLS test harness. PR comments/reviews/inline threads are empty at this checkpoint.
+- PR #140 is a temporary validation-only PR targeting main at the same head. It must not be merged.
+
+### P2.9 behavior and boundaries
+- The existing research workspace now supports manually entered related-term and question candidates, optional evidence URL/title snapshots, review status, removal and project-scoped load/save.
+- Database rules provide editor/admin RLS, narrow client grants, DB-owned actor/time fields, normalized-text uniqueness, evidence URL validation and project cascade behavior. UI state is cleared when switching projects; async responses are guarded against stale project updates.
+- CI component coverage includes create, review-status update, removal, save failure and project-switch reset. The complete repository unit suite passed: 31 test files / 204 tests on the exact head.
+- Manual entries are not presented as verified search intent or provider-generated suggestions. No keyword volume, difficulty, ranking, SERP or competitor data is fabricated. Automated keyword autocomplete and provider-powered related questions remain future work requiring a separately approved provider choice and evidence contract.
+
+### Isolated Supabase test project
+- Correct isolated project: `bqqyypubmndfvonortbr`; production project `ppyvxclxdyyvtrmeklqq` was not accessed.
+- Current migration history contains five entries: the original three test fixtures plus `20261231134717_seo_research_candidate_normalization_trim` and `20261231135526_seo_research_candidate_evidence_host_validation`.
+- The candidate table pre-existed without a migration-history entry; it was inspected, not recreated. Two isolated test migrations corrected its normalization function and tightened evidence URL host validation.
+- Candidate SQL acceptance passed editor/customer/admin RLS, narrow grants, DB-assigned actor/time, normalization/duplicate rejection, invalid provider metadata, malformed/unsafe evidence URL rejection, update audit preservation and project-cascade behavior. All checks ran in rollback transactions; project/source/candidate/decision test rows are zero afterward.
+- No production SQL/DDL, data, grants, policies, migration, secret, deployment, merge or configuration changes occurred.
+
+### Current Phase 2 position and next task
+- P2.1–P2.6 domain slices: CI-verified.
+- P2.7 pre-writing editor workflow: CI-verified; analyzer confidence remains separate from editor-entered brief confidence.
+- P2.8 append-only decision history and durable editor integration: CI-verified; PR #137 remains open and unmerged.
+- P2.9 manual related-term/question capture: exact-head CI-verified in PR #139; PR remains open and unmerged.
+- Phase 2 is **not complete**. The next work package is the remaining Phase 2 acceptance matrix: all six catalog content types, unsupported locales, ambiguous/mixed intent, missing metrics, evidence-readiness behavior and manual-only operation. Do not add provider outage/quota tests until a real provider is selected. Keep authenticated-browser acceptance and production schema/migration provenance as separate Phase 1A release gates.
+
+**Single next engineering action:** implement and run the remaining Phase 2 acceptance matrix against the existing domain contracts, without inventing provider metrics or changing production systems.
