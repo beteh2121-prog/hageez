@@ -962,3 +962,31 @@ The append-only decision-history SQL received a second defensive review after th
 
 ### Current next action
 Finish exact-head CI and review PR #137. Then close the remaining P2.8 UI acceptance gaps (refresh/reload, duplicate retry, authorization/failure paths, stale project/evidence state), continue related-term/question requirements and the Phase 2 exit matrix. Phase 2 is not complete; no merge, production migration or deployment has occurred.
+
+
+
+## 2026-12-31 — P2.8 durable decision-history integration CI closure (supersedes prior next-action notes)
+
+### Live repository checkpoint
+- `main` remains `ca257b7721a91335a05c830a0720cd9487bac4ab`; no merge or deployment occurred.
+- PR #133 remains open/draft/unmerged at `eae17f3a16f8747f6982d9917fc3c658e009fe8a`; its exact-head CI passed 5/5 (run #52961125458).
+- PR #135 remains open/draft/unmerged at `74b1ff5b0485eb305c8deb9215f452f50f96f191`; exact-head CI passed 5/5 (run #52963340983). Its branch contains the original append-only schema foundation. The idempotent submission-key extension is included in PR #137's SQL artifact; keep the branch relationship explicit and avoid assuming PR #135 already contains that extension.
+- PR #137 is open/draft/unmerged at `419fe0b91ead1ec2d28f3cd36b35ca70c5e6b718`, based on PR #133. Changed files: decision-history serializer and unit test; existing workspace component and component tests; append-only SQL and RLS test harness. Review threads, review submissions and PR conversation comments are currently empty.
+- Temporary validation PR #138 targets `main` only and is not a merge target. Exact-head Actions run [#52965671902](https://github.com/beteh2121-prog/hageez/actions/runs/52965671902) completed successfully, all five jobs passed: lint/TypeScript, Blog CMS RLS, isolated B2 diagnostic Worker build, unit tests and build verification.
+- PR #120 remains open/unmerged at `1878e76ecc27ae98babea511f558b87446458735`; exact-head Actions run [#52966028899](https://github.com/beteh2121-prog/hageez/actions/runs/52966028899) passed 5/5.
+
+### P2.8 integration behavior now implemented and CI-verified
+- Existing pre-writing UI now has an explicit Save decision action, durable insert, newest-first decision-history loading and display, and database-returned actor/timestamp.
+- Each prepared draft receives a UUID submission key. A duplicate-key response recovers the already-committed event for the same project/key, avoiding a duplicate history event after an uncertain response.
+- Client insert payload excludes database-owned ID, actor and timestamp. Analyzer confidence remains separate from editor-entered brief confidence. No brief, project, catalog record or publishing state is mutated.
+- Unit/component tests cover snapshot serialization for all six catalog content types, explicit save/reload, and duplicate-response recovery. Exact-head CI passed 5/5.
+- The PR #137 SQL artifact includes `submission_key` and unique `(project_id, submission_key)`; the isolated test project has the matching column/constraint added and the transactional duplicate-key acceptance test passed. PR #135's earlier schema-only branch does not yet include that extension; do not describe it as if it does.
+
+### Remaining P2.8 / Phase 2 work
+- PR #137 still needs human code review and branch integration decisions; CI success does not mean merged or production-ready.
+- Add/verify explicit stale project/evidence-state reset, database authorization denial and transient network/database failure/retry component tests. Confirm the save UI prevents stale drafts from crossing project/evidence changes.
+- Finish related-term/question behavior and the complete Phase 2 acceptance matrix (unsupported locales, ambiguous/mixed intent, all six content types, missing metrics, manual-only operation).
+- Phase 1A authenticated-browser acceptance and production migration/schema provenance remain separate release gates. Production project `ppyvxclxdyyvtrmeklqq` was not accessed or changed; no production migration, merge or deployment occurred.
+
+### Single next engineering action
+Perform a focused code review of PR #137's state-reset and save/retry paths, add any missing stale-context/failure/authorization tests, then rerun exact-head CI. Phase 2 remains In progress.
