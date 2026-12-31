@@ -36,6 +36,7 @@ begin
     or has_column_privilege('authenticated', 'public.seo_search_result_observations', 'created_by', 'INSERT')
     or has_column_privilege('authenticated', 'public.seo_search_result_observations', 'updated_by', 'INSERT')
     or has_column_privilege('authenticated', 'public.seo_search_result_observations', 'verified_by', 'INSERT')
+    or has_column_privilege('authenticated', 'public.seo_search_result_observations', 'verification_status', 'INSERT')
     or has_column_privilege('authenticated', 'public.seo_search_result_observations', 'verified_by', 'UPDATE')
     or has_column_privilege('authenticated', 'public.seo_search_result_observations', 'query', 'UPDATE')
     or has_column_privilege('authenticated', 'public.seo_search_result_observations', 'position', 'UPDATE')
