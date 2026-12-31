@@ -52,7 +52,7 @@ describe('validateSearchContext', () => {
   });
 
   it('rejects duplicate BCP-47 variants', () => {
-    expect(validateSearchContext({ ...context, locale: 'en-US-abc-abc' }))
+    expect(validateSearchContext({ ...context, locale: 'en-US-abcde-abcde' }))
       .toContain('Locale must be a valid BCP-47-style language tag.');
   });
 
