@@ -584,3 +584,25 @@ The isolated test project has been inspected read-only: three known test migrati
 PR #133's first exact-head run failed because of a backward-incompatible label casing change and native required-field validation preventing the custom override handler from running. Both were corrected in head `7142089febf3618e500e94b7c4a1eb87b8f1f618`; run #52960724257 is the next exact-head validation. PR #131's adapter slice passed all five CI jobs at head `a71d595323c9fb3d3606ef3cdaf273f0194b8085` in run #52959941683.
 
 **Next implementation unit:** add the decision table SQL and comprehensive RLS/immutability/snapshot tests to the existing `supabase/sql/` and `supabase/tests/` convention. First run in CI's disposable PostgreSQL fixture, then validate in the isolated Supabase test project. No production SQL or migration-history reconstruction.
+
+
+## 2026-12-31 — P2.7 CI closure and P2.8 persistence test foundation
+
+### P2.7 editor workflow — exact-head CI verified
+PR #133 is open/draft/unmerged at `eae17f3a16f8747f6982d9917fc3c658e009fe8a`. Exact-head run [#52961125458](https://github.com/beteh2121-prog/hageez/actions/runs/52961125458) passed all five required jobs, including the full application/Cloudflare Worker build. The panel remains manual-first and session-local; it does not yet persist a decision. The existing editor confidence field remains semantically separate from heuristic analyzer confidence.
+
+### P2.8 append-only decision-history foundation — CI pending final build
+PR #135 is open/draft/unmerged at `2535fb9f231db1488e688a9a6788d918347b1ec4`. Exact-head run [#52961346402](https://github.com/beteh2121-prog/hageez/actions/runs/52961346402) has passed RLS, lint/TypeScript, unit tests and isolated B2 Worker build. Full Build verification remains in progress; do not mark the work package CI-verified until completion.
+
+The test-only SQL artifact defines `seo_prewrite_decisions` as an append-only event record with project/intent/evidence snapshots, analyzer version, recommendation, selected action, rationale and override reason. Actor and timestamp are database-assigned. RLS restricts SELECT/INSERT to editorial users; app roles receive no update/delete/truncate grants, and a defensive trigger rejects mutation. Project deletion does not cascade into history.
+
+The disposable PostgreSQL CI suite passed the new RLS/immutability tests. This is not yet validation against the connected isolated Supabase test project. Do not apply the artifact to production or treat it as a production migration.
+
+### Next acceptance sequence
+1. Finish exact-head PR #135 build verification.
+2. Review and apply the SQL only to isolated test project `bqqyypubmndfvonortbr`; inspect effective grants, RLS policies, trigger behavior, indexes and deletion retention.
+3. Add durable save/reload to the existing editor panel, with explicit pending/success/error states and visible decision history; do not silently save or publish content.
+4. Test duplicate submissions, retry behavior, stale project/evidence context, authorization denial, database failure and refresh/reload.
+5. Continue the Phase 2 exit matrix, including all six content types, unsupported locales, ambiguous intent, related terms/questions, missing metrics and manual-only operation. Provider outage/quota/partial-response tests apply only after a real provider is selected.
+
+Phase 2 remains incomplete. Phase 1A authenticated non-production browser acceptance and production schema/migration provenance remain separate release gates.
