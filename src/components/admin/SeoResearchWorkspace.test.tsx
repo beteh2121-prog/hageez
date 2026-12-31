@@ -963,8 +963,13 @@ describe('SEO research workspace UI', () => {
     fireEvent.click(screen.getByRole('button', { name: /Edit project/ }));
     const marketInputs = screen.getAllByLabelText(/Target market/);
     const deviceInputs = screen.getAllByLabelText(/Device focus/);
-    fireEvent.change(marketInputs[marketInputs.length - 1], { target: { value: 'Ethiopia' } });
-    fireEvent.change(deviceInputs[deviceInputs.length - 1], { target: { value: 'mobile' } });
+    const editMarketInput = marketInputs[marketInputs.length - 1];
+    const editDeviceInput = deviceInputs[deviceInputs.length - 1];
+    if (!editMarketInput || !editDeviceInput) {
+      throw new Error('Expected project edit market and device inputs.');
+    }
+    fireEvent.change(editMarketInput, { target: { value: 'Ethiopia' } });
+    fireEvent.change(editDeviceInput, { target: { value: 'mobile' } });
     fireEvent.click(screen.getByRole('button', { name: /Save project changes/ }));
 
     expect(await within(contextRegion).findByText('Ethiopia')).toBeTruthy();
