@@ -74,7 +74,7 @@ declare
   ];
   -- Clean replay intentionally excludes the five historical profile FKs
   -- found in the persistent test project's older foundation migration.
-  v_expected_constraint_counts integer[] := array[12, 10, 10, 13, 17];
+  v_expected_constraint_counts integer[] := array[13, 10, 10, 13, 17];
   v_actual_count integer;
   i integer;
 begin
@@ -100,6 +100,23 @@ begin
       raise exception 'SEO schema manifest: anon has unexpected privileges on %', v_table;
     end if;
   end loop;
+
+  -- Search scope is a durable, nullable market and a four-value device contract.
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.seo_research_projects'::regclass
+      and conname = 'seo_research_projects_target_market_check'
+  ) then
+    raise exception 'SEO schema manifest: target-market validation constraint is missing';
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.seo_research_projects'::regclass
+      and conname = 'seo_research_projects_device_check'
+  ) then
+    raise exception 'SEO schema manifest: persisted device-scope constraint is missing';
+  end if;
 
   -- The tracked foundation deliberately keeps actor UUIDs independent of
   -- profiles. Decision history is a durable snapshot, not a cascading child.
@@ -341,6 +358,7 @@ begin
         'locale|text|NO|''en-US''::text',
         'language|text|NO|''English''::text',
         'device|text|NO|''all''::text',
+        'target_market|text|YES|',
         'audience|text|YES|',
         'target_content_ref|text|YES|',
         'editorial_context|text|YES|',
