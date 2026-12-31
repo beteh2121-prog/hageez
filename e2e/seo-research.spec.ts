@@ -134,12 +134,23 @@ test('editors can create, edit, and reload a persisted whole-catalog research pr
   await expect(metrics.getByText('No keyword metrics have been recorded for this project.')).toBeVisible();
   await expect(observations.getByText('No SERP observations have been recorded for this project.')).toBeVisible();
   await expect(observations.getByText('3. E2E observed search result')).toHaveCount(0);
+  await expect(page.getByLabel('Search intent notes')).toHaveValue('');
 
-  // Returning to the original project restores only its own saved evidence.
+  // Add evidence to the second project so switching back proves sources are scoped too.
+  await page.getByPlaceholder('https://example.com/source').fill('https://example.org/second-project-source');
+  await page.getByPlaceholder('Source title (optional)').fill('Second project source');
+  await page.getByRole('button', { name: 'Save source' }).click();
+  await expect(page.getByText('Second project source')).toBeVisible();
+
+  // Returning to the original project restores only its own saved evidence and brief.
   await page.getByRole('button', { name: new RegExp(projectTitle) }).click();
   await expect(page.getByRole('heading', { name: projectTitle })).toBeVisible();
   await expect(metrics.getByText('1200 searches/month')).toBeVisible();
   await expect(observations.getByText('3. E2E observed search result')).toBeVisible();
+  await expect(page.getByLabel('Search intent notes')).toHaveValue(
+    'Readers are researching reliable study resources.'
+  );
+  await expect(page.getByText('Second project source')).toHaveCount(0);
 });
 
 test('admins can enter the same editorial research workspace', async ({ page }) => {
