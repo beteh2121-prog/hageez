@@ -43,6 +43,15 @@ const CANDIDATE_COLUMNS = [
   'updated_at',
 ].join(',');
 
+
+function errorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error) return error.message;
+  if (error && typeof error === 'object' && 'message' in error && typeof error.message === 'string') {
+    return error.message;
+  }
+  return fallback;
+}
+
 const VERIFICATION_LABELS: Record<VerificationStatus, string> = {
   unverified: 'Unverified',
   editor_verified: 'Editor verified',
@@ -81,20 +90,28 @@ export default function SeoResearchCandidatesPanel({
 
     async function loadCandidates() {
       setLoading(true);
-      const { data, error } = await supabase
-        .from('seo_research_candidates')
-        .select(CANDIDATE_COLUMNS)
-        .eq('project_id', projectId)
-        .order('created_at', { ascending: false });
+      try {
+        const { data, error } = await supabase
+          .from('seo_research_candidates')
+          .select(CANDIDATE_COLUMNS)
+          .eq('project_id', projectId)
+          .order('created_at', { ascending: false });
 
-      if (cancelled) return;
-      if (error) {
-        toast.error(error.message || 'Could not load related terms and questions.');
-        setCandidates([]);
-      } else {
-        setCandidates((data ?? []) as ResearchCandidate[]);
+        if (cancelled) return;
+        if (error) {
+          toast.error(errorMessage(error, 'Could not load related terms and questions.'));
+          setCandidates([]);
+        } else {
+          setCandidates((data ?? []) as ResearchCandidate[]);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          toast.error(errorMessage(error, 'Could not load related terms and questions.'));
+          setCandidates([]);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-      setLoading(false);
     }
 
     void loadCandidates();
@@ -108,78 +125,93 @@ export default function SeoResearchCandidatesPanel({
 
     const targetProjectId = projectId;
     setSaving(true);
-    const { data, error } = await supabase
-      .from('seo_research_candidates')
-      .insert({
-        project_id: targetProjectId,
-        candidate_type: candidateType,
-        candidate_text: text,
-        source_type: 'editor_entered',
-        evidence_url: evidenceUrl.trim() || null,
-        evidence_title: evidenceTitle.trim() || null,
-        verification_status: 'unverified',
-      })
-      .select(CANDIDATE_COLUMNS)
-      .single();
+    try {
+      const { data, error } = await supabase
+        .from('seo_research_candidates')
+        .insert({
+          project_id: targetProjectId,
+          candidate_type: candidateType,
+          candidate_text: text,
+          source_type: 'editor_entered',
+          evidence_url: evidenceUrl.trim() || null,
+          evidence_title: evidenceTitle.trim() || null,
+          verification_status: 'unverified',
+        })
+        .select(CANDIDATE_COLUMNS)
+        .single();
 
-    if (error) {
-      toast.error(error.message || 'Could not save this research candidate.');
-    } else if (data) {
-      if (activeProjectId.current === targetProjectId) {
-        setCandidates((current) => [data as ResearchCandidate, ...current]);
-        setCandidateText('');
-        setEvidenceUrl('');
-        setEvidenceTitle('');
+      if (error) {
+        toast.error(errorMessage(error, 'Could not save this research candidate.'));
+      } else if (data) {
+        if (activeProjectId.current === targetProjectId) {
+          setCandidates((current) => [data as ResearchCandidate, ...current]);
+          setCandidateText('');
+          setEvidenceUrl('');
+          setEvidenceTitle('');
+        }
+        toast.success('Research candidate saved.');
       }
-      toast.success('Research candidate saved.');
+    } catch (error) {
+      toast.error(errorMessage(error, 'Could not save this research candidate.'));
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   }
 
   async function updateVerification(candidate: ResearchCandidate, status: VerificationStatus) {
     if (updatingId) return;
     const targetProjectId = projectId;
     setUpdatingId(candidate.id);
-    const { data, error } = await supabase
-      .from('seo_research_candidates')
-      .update({ verification_status: status })
-      .eq('id', candidate.id)
-      .eq('project_id', targetProjectId)
-      .select(CANDIDATE_COLUMNS)
-      .single();
+    try {
+      const { data, error } = await supabase
+        .from('seo_research_candidates')
+        .update({ verification_status: status })
+        .eq('id', candidate.id)
+        .eq('project_id', targetProjectId)
+        .select(CANDIDATE_COLUMNS)
+        .single();
 
-    if (error) {
-      toast.error(error.message || 'Could not update candidate verification.');
-    } else if (data) {
-      if (activeProjectId.current === targetProjectId) {
-        setCandidates((current) => current.map((item) =>
-          item.id === candidate.id ? data as ResearchCandidate : item
-        ));
+      if (error) {
+        toast.error(errorMessage(error, 'Could not update candidate verification.'));
+      } else if (data) {
+        if (activeProjectId.current === targetProjectId) {
+          setCandidates((current) => current.map((item) =>
+            item.id === candidate.id ? data as ResearchCandidate : item
+          ));
+        }
+        toast.success('Candidate review status updated.');
       }
-      toast.success('Candidate review status updated.');
+    } catch (error) {
+      toast.error(errorMessage(error, 'Could not update candidate verification.'));
+    } finally {
+      setUpdatingId(null);
     }
-    setUpdatingId(null);
   }
 
   async function removeCandidate(candidate: ResearchCandidate) {
     if (removingId || !window.confirm(`Remove this ${candidate.candidate_type === 'question' ? 'question' : 'related term'}?`)) return;
     const targetProjectId = projectId;
     setRemovingId(candidate.id);
-    const { error } = await supabase
-      .from('seo_research_candidates')
-      .delete()
-      .eq('id', candidate.id)
-      .eq('project_id', targetProjectId);
+    try {
+      const { error } = await supabase
+        .from('seo_research_candidates')
+        .delete()
+        .eq('id', candidate.id)
+        .eq('project_id', targetProjectId);
 
-    if (error) {
-      toast.error(error.message || 'Could not remove this research candidate.');
-    } else {
-      if (activeProjectId.current === targetProjectId) {
-        setCandidates((current) => current.filter((item) => item.id !== candidate.id));
+      if (error) {
+        toast.error(errorMessage(error, 'Could not remove this research candidate.'));
+      } else {
+        if (activeProjectId.current === targetProjectId) {
+          setCandidates((current) => current.filter((item) => item.id !== candidate.id));
+        }
+        toast.success('Research candidate removed.');
       }
-      toast.success('Research candidate removed.');
+    } catch (error) {
+      toast.error(errorMessage(error, 'Could not remove this research candidate.'));
+    } finally {
+      setRemovingId(null);
     }
-    setRemovingId(null);
   }
 
   return (
