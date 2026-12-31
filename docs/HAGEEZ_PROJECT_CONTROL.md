@@ -1184,9 +1184,9 @@ A requirement-by-requirement review of Phase 2 found that the deterministic manu
 Verified implemented areas: intent taxonomy and mixed/unclear handling; unsupported locale fallback; six-type content fit; lexical keyword clustering; editor-entered related terms/questions with provenance and review state; explicit evidence readiness; recommendation/decision record validation and all four editor actions; durable decision history; stale-decision invalidation after source addition/project switch; manual-only UI and explicit no-metrics/no-live-SERP disclosures.
 
 Concrete gaps:
-- No dedicated target-market field exists in the research project form/schema. Locale, language, device, audience and editorial context exist, but target market is a distinct search context and must not be silently conflated with audience or locale.
+- PR #145 defines a shared `SearchContext.market` domain field, but it is not wired to the research workspace or persistence. The project schema still has no dedicated target-market field. Locale, language, device, audience and editorial context are not substitutes.
 - Manual-first SERP result observations already exist in PR #125 (search-result-observation.ts), with snapshot validation/comparison in PR #127 (search-result-snapshot.ts). Both are separate open, CI-green PRs and are not yet integrated into the PR #143 workspace stack. No live provider acquisition adapter or automated keyword-suggestion adapter exists yet.
-- No provider has been evaluated/selected. Live SERP, volume/KD and provider outage/quota/partial-response behavior are not implemented; do not imply otherwise.
+- Preliminary free-first provider research is now recorded in the execution spec. No provider is approved or integrated; SearchApi.io is only a no-card POC candidate pending data-rights, retention and Ethiopia/Amharic/Ge'ez quality review. Live SERP and volume/KD remain unavailable; provider outage/quota tests remain conditional.
 - Authenticated non-production browser acceptance remains outstanding.
 
 Exact-head CI:
@@ -1195,7 +1195,7 @@ Exact-head CI:
 
 ### Exact next task
 
-Implement the **provider-neutral Phase 2 search-context and observation contracts** as pure TypeScript types/validation plus unit tests, with no provider calls and no DB schema change. Include separate target market, locale, language, device, content type, query, retrieval time, sample size, result format, canonical URL and provenance. After that, design persistence only when migration provenance permits. Do not use production Supabase or add a paid/provider integration.
+Do not create another observation model. PR #145 now provides the shared search context; PR #124/#125/#127 provide keyword evidence, SERP observations and snapshot comparison. The next implementation step is to plan their composition into the workspace only after a persisted target-market field can be added through a verified migration path. First finish the read-only migration-source/provenance reconciliation and credential-safe authenticated test plan. No production SQL or provider integration.
 
 
 ## 2026-12-31 — Search-context contract post-CI review
@@ -1271,3 +1271,10 @@ The production migration history is visible, but it does not contain SQL bodies 
 2. Target-market persistence must wait until a complete, reproducible migration baseline and historical provenance are established. Do not add an ephemeral UI-only field or silently map market to locale/audience.
 3. Phase 1A remains **not complete** until credential-safe authenticated non-production browser acceptance is performed and the production schema/migration provenance and security gates are resolved.
 4. The next engineering task is read-only migration-source reconciliation and a safe test-only/authenticated acceptance plan. No provider is selected; manual-first remains the supported mode.
+
+
+## 2026-12-31 — Storage-bucket migration source search refinement
+
+PR #28 (`Add native blog image uploads`) explicitly states **no database schema migration** and its diff contains only editor/component code; it uploads into the pre-existing `blog-media` bucket. It therefore does not contain the source for migration `20261224153134_create_blog_media_storage_bucket`. Current repository commit search for the exact migration name, `storage.buckets` and storage-bucket creation terms found no matching source commit; PR #28's file list likewise contains no SQL. This narrows the evidence but does not prove the original SQL never existed outside the current repository/PR history. The original migration body remains unrecovered. Keep the bootstrap/provenance gate open.
+
+The B2 multi-account source chronology is stronger than current-main file history alone: PR #31's path history records the SQL source from 12:52:39 UTC through its final SQL revision at 15:34:45 UTC, before production migration `20261225170526` at 17:05:26 UTC. Its blob matches the current main file. This is strong chronological/blob corroboration, not execution-checksum proof. B2 deletion migration source was in PR #36's patch before its 22:13:04 UTC migration record; featured-image metadata SQL was in PR #50's patch before the 13:31:18 UTC migration record. Keep their evidence levels distinct; no migration runner checksum is available.
