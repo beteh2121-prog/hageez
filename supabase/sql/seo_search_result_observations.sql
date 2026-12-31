@@ -69,6 +69,9 @@ begin
   end if;
 
   if tg_op = 'INSERT' then
+    -- A client cannot create a pre-verified observation or nominate a reviewer.
+    new.verification_status := 'unverified';
+    new.verified_by := null;
     new.created_by := (select auth.uid());
     new.updated_by := (select auth.uid());
     new.created_at := clock_timestamp();
@@ -78,6 +81,12 @@ begin
     new.created_at := old.created_at;
     new.updated_by := (select auth.uid());
     new.updated_at := clock_timestamp();
+    -- Reviewer identity is assigned by the database, never trusted from the client.
+    if new.verification_status = 'verified' then
+      new.verified_by := (select auth.uid());
+    else
+      new.verified_by := null;
+    end if;
   end if;
   return new;
 end;
@@ -97,11 +106,11 @@ grant select on public.seo_search_result_observations to authenticated;
 grant insert (
   project_id, query, locale, market, device, observed_at, source_type,
   provider_name, position, result_type, title, result_url, domain, snippet,
-  verification_status, verified_by, editorial_note
+  editorial_note
 ) on public.seo_search_result_observations to authenticated;
 -- Editors may review verification metadata only; captured observation facts
 -- and original source provenance remain immutable after insertion.
-grant update (verification_status, verified_by, editorial_note)
+grant update (verification_status, editorial_note)
   on public.seo_search_result_observations to authenticated;
 
 create policy "Editorial users read SERP observations"
