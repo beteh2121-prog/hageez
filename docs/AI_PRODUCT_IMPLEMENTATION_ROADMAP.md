@@ -39,6 +39,8 @@ Current Phase 2 evidence:
 - PR #143 adds full-workspace acceptance tests; open/draft and unmerged.
 - PR #145 defines the shared search context; open/draft and unmerged.
 - PR #147 integrates keyword metrics, SERP observations and snapshots with that shared context; open/draft and unmerged.
+- PR #149 adds a read-only workspace SearchContext readiness panel and tests; open/draft and unmerged. The saved project has no target-market field, so evidence validation remains blocked rather than inferring market or using temporary UI-only state.
+- PR #150 is validation-only for PR #149 at exact head `f51b64e86e6cb02be0bdefcb88e72649f47b52b0`; CI run #53009516332 was pending at the checkpoint. Do not merge PR #150.
 - PR #148 is validation-only and must not be merged. Exact head `334bc38d550117e85c2eee78722c3f04d37efd4f` passed all five CI jobs in run [#52996513051](https://github.com/beteh2121-prog/hageez/actions/runs/52996513051): lint/TypeScript, isolated B2 diagnostic Worker build, Blog CMS RLS tests, unit tests and application/Cloudflare Worker build verification.
 
 **Remaining Phase 2 integration gap:** the shared SearchContext and evidence validators are domain contracts, not yet wired into the research workspace UI. The current project record has no persisted target-market field and its stored device constraint does not include tablet. Do not infer a market from locale or audience, add an ephemeral UI-only substitute, alter the database, or claim persistence. First resolve the reviewed migration-baseline/provenance gate and define an approved additive persistence contract; meanwhile continue only UI/domain work that does not pretend the missing scope is durable.
