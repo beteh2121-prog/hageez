@@ -358,7 +358,7 @@ The live repository already contains a Phase 0 read-only audit and Phase 1 archi
 
 Update the current task and evidence in [HAGEEZ_PROJECT_CONTROL.md](HAGEEZ_PROJECT_CONTROL.md). Do not change status based only on a previous chat summary.
 
-**Live status — 2026-12-31:** Phase 2 remains **In progress**. P2.1–P2.6 domain slices and P2.7 editor workflow have exact-head CI evidence. P2.8 schema/tests have passed exact-head CI and isolated test-project acceptance. Durable save/reload/history integration is in PR #137 (stacked on PR #133); its exact-head validation run is still in progress. Phase 2 must not be marked complete until the remaining acceptance matrix is satisfied.
+**Live status — 2026-12-31:** Phase 2 remains **In progress**. P2.1–P2.6 domain slices, P2.7 editor workflow and P2.8 durable decision-history integration are exact-head CI-verified. P2.9 manual related-term/question capture is implemented in PR #139 (stacked on PR #137) and exact-head CI run [#52978624721](https://github.com/beteh2121-prog/hageez/actions/runs/52978624721) passed all five jobs. This milestone provides manual candidate capture and provenance; it does not provide automated keyword autocomplete, search-volume/difficulty metrics or provider-generated suggestions. Complete the remaining Phase 2 acceptance matrix before marking Phase 2 complete.
 
 
 ## 16. Revised delivery sequencing — quality-preserving parallel milestones
@@ -717,3 +717,12 @@ Finish exact-head PR #137 CI. If green, complete focused diff review and move to
 
 ### Current Phase 2 next action
 P2.8 durable decision-history integration is automated-CI verified, but PR acceptance and release gates remain open. The next feature work is the remaining Phase 2 related-term/question presentation and complete acceptance matrix, using existing manual-first keyword-planning/evidence domain contracts. Do not fabricate search-volume, difficulty, SERP, competitor or provider data. Keep Phase 1A authenticated-browser acceptance and production schema/migration provenance separate. Phase 2 remains In progress.
+
+
+## 2026-12-31 — P2.9 manual related-term/question capture checkpoint
+
+PR #139 adds a manual-first candidate panel to the existing research workspace, backed by project-scoped persistence, provenance snapshots, editor/admin RLS, DB-owned audit fields, normalized duplicate protection and review status. Exact-head validation run [#52978624721](https://github.com/beteh2121-prog/hageez/actions/runs/52978624721) passed all five CI jobs at `406bf6272f584d412c710664c5954d4e4a65cd5b`. PR #139 remains open/unmerged and is stacked on PR #137. Temporary validation PR #140 is validation-only and must not be merged.
+
+This is not automated keyword discovery: manual notes are explicitly distinguished from provider results and verified search intent. Do not fabricate keyword volume, difficulty, SERP, ranking or competitor data. Automated autocomplete and provider-powered suggestions remain deferred pending provider selection, free-tier review and a provenance contract.
+
+**Next work package:** finish the Phase 2 acceptance matrix across all six HaGeez catalog content types, unsupported locales, ambiguous/mixed intent, missing metrics, evidence readiness and manual-only behavior. Keep Phase 1A authenticated-browser acceptance and production migration provenance as separate release gates. Production remains untouched.
