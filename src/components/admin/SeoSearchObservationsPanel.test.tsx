@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import SeoSearchObservationsPanel from '@/components/admin/SeoSearchObservationsPanel';
 
-const mockCreateClient = vi.fn();
-const mockToast = { error: vi.fn(), success: vi.fn() };
+const { mockCreateClient, mockToast } = vi.hoisted(() => ({
+  mockCreateClient: vi.fn(),
+  mockToast: { error: vi.fn(), success: vi.fn() },
+}));
 
 vi.mock('@/lib/supabase/client', () => ({ createClient: () => mockCreateClient() }));
 vi.mock('sonner', () => ({ toast: mockToast }));
+
+import SeoSearchObservationsPanel from '@/components/admin/SeoSearchObservationsPanel';
 
 type Row = {
   id: string;
