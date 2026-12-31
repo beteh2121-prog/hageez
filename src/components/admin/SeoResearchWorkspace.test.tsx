@@ -22,12 +22,17 @@ function createQueryClient(options?: {
   projectUpdateError?: string;
   sourceInsertError?: QueryError;
   sourceUpdateError?: QueryError;
+  decisionInsertError?: QueryError;
+  decisionHistory?: Array<Record<string, unknown>>;
 }) {
   const insertedProjects: Array<Record<string, unknown>> = [];
   let savedBrief: Record<string, unknown> | null = null;
   let sourceInsertCalls = 0;
   let sourceUpdateCalls = 0;
   let projectListReads = 0;
+  let decisionInsertCalls = 0;
+  let lastDecisionPayload: Record<string, unknown> | null = null;
+  const decisionHistoryRows = [...(options?.decisionHistory ?? [])];
   const project = {
     id: 'project-test-1',
     title: 'Orthodox book SEO',
@@ -39,6 +44,7 @@ function createQueryClient(options?: {
     device: 'all',
     status: 'draft',
     updated_at: '2026-12-29T00:00:00.000Z',
+    target_content_ref: null,
   };
 
   const from = vi.fn((table: string) => {
@@ -50,7 +56,9 @@ function createQueryClient(options?: {
       builder[method] = vi.fn((value?: unknown) => {
         if (table === 'seo_research_sources' && method === 'insert') sourceInsertCalls += 1;
         if (table === 'seo_research_sources' && method === 'update') sourceUpdateCalls += 1;
+        if (table === 'seo_prewrite_decisions' && method === 'insert') decisionInsertCalls += 1;
         if ((method === 'insert' || method === 'upsert') && value && typeof value === 'object') {
+          if (table === 'seo_prewrite_decisions' && method === 'insert') lastDecisionPayload = value as Record<string, unknown>;
           operation = method;
           inserted = value as Record<string, unknown>;
           if (table === 'seo_content_briefs' && method === 'upsert') {
@@ -87,6 +95,19 @@ function createQueryClient(options?: {
       if (table === 'seo_content_briefs' && operation === 'upsert') {
         return { data: { id: 'brief-test-1', ...(inserted ?? {}) }, error: null };
       }
+      if (table === 'seo_prewrite_decisions' && operation === 'insert' && options?.decisionInsertError) {
+        return { data: null, error: options.decisionInsertError };
+      }
+      if (table === 'seo_prewrite_decisions' && operation === 'insert') {
+        const saved = {
+          id: 'decision-test-1',
+          ...(inserted ?? {}),
+          decided_by: 'editor-test',
+          decided_at: '2026-12-31T10:00:00.000Z',
+        };
+        decisionHistoryRows.unshift(saved);
+        return { data: saved, error: null };
+      }
       if (table === 'seo_research_sources' && operation === 'insert' && options?.sourceInsertError) {
         return { data: null, error: options.sourceInsertError };
       }
@@ -112,7 +133,11 @@ function createQueryClient(options?: {
       return { data: null, error: null };
     });
     builder.maybeSingle = vi.fn(async () => ({
-      data: table === 'seo_content_briefs' ? savedBrief : null,
+      data: table === 'seo_content_briefs'
+        ? savedBrief
+        : table === 'seo_prewrite_decisions'
+          ? decisionHistoryRows.find((row) => row.submission_key === lastDecisionPayload?.submission_key) ?? null
+          : null,
       error: null,
     }));
     builder.then = (resolve: (result: QueryResult) => unknown, reject?: (reason: unknown) => unknown) => {
@@ -122,6 +147,8 @@ function createQueryClient(options?: {
       } else if (table === 'seo_research_projects') {
         projectListReads += 1;
         result = { data: insertedProjects.length ? insertedProjects : [], error: null };
+      } else if (table === 'seo_prewrite_decisions') {
+        result = { data: decisionHistoryRows, error: null };
       } else {
         result = { data: [], error: null };
       }
@@ -139,6 +166,8 @@ function createQueryClient(options?: {
     getSourceInsertCalls: () => sourceInsertCalls,
     getSourceUpdateCalls: () => sourceUpdateCalls,
     getProjectListReads: () => projectListReads,
+    getDecisionInsertCalls: () => decisionInsertCalls,
+    getLastDecisionPayload: () => lastDecisionPayload,
   };
 }
 
@@ -583,10 +612,199 @@ describe('SEO research workspace UI', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
 
-    expect((await screen.findByRole('status')).textContent).toContain('held only in this browser session');
+    expect((await screen.findByRole('status')).textContent).toContain('not saved until you choose the action below');
     expect(mockToast.success).toHaveBeenCalledWith(
-      'Decision draft prepared in this session. Audit-history saving is not enabled yet.',
+      'Decision draft prepared. Save it to the project history when ready.',
     );
+  });
+
+  it('saves a prewriting decision and reloads its immutable history entry', async () => {
+    const mock = createQueryClient();
+    mockCreateClient.mockReturnValue(mock.client);
+
+    const firstRender = render(<SeoResearchWorkspace />);
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Decision history persistence test' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Ethiopian Orthodox study book' } });
+    fireEvent.change(screen.getByLabelText(/Content type/), { target: { value: 'book' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'Decision history persistence test' })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Evidence readiness'), { target: { value: 'adequate' } });
+    fireEvent.change(screen.getByLabelText('Decision rationale'), {
+      target: { value: 'The editor reviewed the available references and project context.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
+    expect(await screen.findByRole('button', { name: 'Save decision to history' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save decision to history' }));
+    expect(await screen.findByText('Saved by editor account editor-t…')).toBeTruthy();
+    expect(mock.getDecisionInsertCalls()).toBe(1);
+
+    const payload = mock.getLastDecisionPayload();
+    expect(payload).toMatchObject({
+      project_id: 'project-test-1',
+      record_schema_version: 1,
+      analyzer_version: 'intent-rules-v1',
+      project_snapshot: {
+        title: 'Decision history persistence test',
+        content_type: 'book',
+        target_content_ref: null,
+      },
+    });
+    expect(payload).not.toHaveProperty('id');
+    expect(payload).not.toHaveProperty('decided_by');
+    expect(payload).not.toHaveProperty('decided_at');
+    expect(payload).toHaveProperty('submission_key');
+
+    firstRender.unmount();
+    render(<SeoResearchWorkspace />);
+    expect(await screen.findByRole('heading', { name: 'Decision history persistence test' })).toBeTruthy();
+    expect(await screen.findByText('The editor reviewed the available references and project context.')).toBeTruthy();
+  });
+
+  it('recovers an already-saved decision after a duplicate submission response', async () => {
+    const submissionKey = '30000000-0000-0000-0000-000000000001';
+    vi.stubGlobal('crypto', { randomUUID: vi.fn(() => submissionKey) });
+    const existingDecision = {
+      id: 'decision-existing',
+      project_id: 'project-test-1',
+      submission_key: submissionKey,
+      project_snapshot: {
+        title: 'Duplicate retry test',
+        topic: 'Ethiopian Orthodox study book',
+        primary_keyword: null,
+        locale: 'en-US',
+        content_type: 'book',
+        target_content_ref: null,
+      },
+      record_schema_version: 1,
+      analyzer_version: 'intent-rules-v1',
+      intent: 'unclear',
+      intent_confidence: 'none',
+      intent_analysis_snapshot: {
+        query: 'Ethiopian Orthodox study book',
+        normalized_query: 'ethiopian orthodox study book',
+        signals: [],
+        explanation: 'No supported signal.',
+        limitations: [],
+      },
+      content_type_fit: 'unclear',
+      content_type_fit_rationale: 'Manual review is required.',
+      evidence_readiness: 'adequate',
+      evidence_snapshot: [],
+      recommended_action: 'gather_more_evidence',
+      selected_action: 'gather_more_evidence',
+      rationale: 'The editor reviewed the available evidence.',
+      override_reason: null,
+      decided_by: 'editor-test',
+      decided_at: '2026-12-31T10:00:00.000Z',
+    };
+    const mock = createQueryClient({
+      decisionInsertError: { message: 'duplicate key value violates unique constraint', code: '23505' },
+      decisionHistory: [existingDecision],
+    });
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Duplicate retry test' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Ethiopian Orthodox study book' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'Duplicate retry test' })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Evidence readiness'), { target: { value: 'adequate' } });
+    fireEvent.change(screen.getByLabelText('Decision rationale'), {
+      target: { value: 'The editor reviewed the available evidence.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save decision to history' }));
+
+    expect(await screen.findByText('Saved by editor account editor-t…')).toBeTruthy();
+    expect(mockToast.success).toHaveBeenCalledWith(
+      'This decision was already saved. The existing history entry has been restored.',
+    );
+    expect(mock.getDecisionInsertCalls()).toBe(1);
+  });
+
+  it('invalidates a prepared decision when its evidence-readiness context changes', async () => {
+    const mock = createQueryClient();
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Stale evidence context test' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Ethiopian Orthodox study book' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'Stale evidence context test' })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Evidence readiness'), { target: { value: 'adequate' } });
+    fireEvent.change(screen.getByLabelText('Decision rationale'), {
+      target: { value: 'The editor reviewed the available evidence.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
+    expect(await screen.findByRole('button', { name: 'Save decision to history' })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Evidence readiness'), { target: { value: 'insufficient' } });
+    expect(screen.queryByRole('button', { name: 'Save decision to history' })).toBeNull();
+    expect(mock.getDecisionInsertCalls()).toBe(0);
+  });
+
+  it('keeps the prepared decision available after a transient save failure', async () => {
+    const options: { decisionInsertError?: QueryError } = {
+      decisionInsertError: { message: 'Temporary database connection failure', code: '08006' },
+    };
+    const mock = createQueryClient(options);
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Decision retry test' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Ethiopian Orthodox study book' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'Decision retry test' })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Evidence readiness'), { target: { value: 'adequate' } });
+    fireEvent.change(screen.getByLabelText('Decision rationale'), {
+      target: { value: 'The editor reviewed the available evidence.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
+    const saveButton = await screen.findByRole('button', { name: 'Save decision to history' });
+    fireEvent.click(saveButton);
+
+    await waitFor(() => {
+      expect(mockToast.error).toHaveBeenCalledWith('Temporary database connection failure');
+      expect(screen.getByRole('button', { name: 'Save decision to history' })).toBeTruthy();
+    });
+    expect(mock.getDecisionInsertCalls()).toBe(1);
+
+    options.decisionInsertError = undefined;
+    fireEvent.click(screen.getByRole('button', { name: 'Save decision to history' }));
+    expect(await screen.findByText('Saved by editor account editor-t…')).toBeTruthy();
+    expect(mock.getDecisionInsertCalls()).toBe(2);
+  });
+
+  it('retains an unsaved decision draft when database authorization denies the insert', async () => {
+    const mock = createQueryClient({
+      decisionInsertError: { message: 'new row violates row-level security policy', code: '42501' },
+    });
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Decision authorization test' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Ethiopian Orthodox study book' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'Decision authorization test' })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Evidence readiness'), { target: { value: 'adequate' } });
+    fireEvent.change(screen.getByLabelText('Decision rationale'), {
+      target: { value: 'The editor reviewed the available evidence.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save decision to history' }));
+
+    await waitFor(() => {
+      expect(mockToast.error).toHaveBeenCalledWith('new row violates row-level security policy');
+      expect(screen.getByRole('button', { name: 'Save decision to history' })).toBeTruthy();
+    });
+    expect(screen.getByText('No saved decisions for this project yet.')).toBeTruthy();
+    expect(mock.getDecisionInsertCalls()).toBe(1);
   });
 
 });
