@@ -1866,3 +1866,17 @@ PR #120 head c7acdf54dcfa50e549434d15f80ca1c1d69dc7fd passed exact-head run #530
 PR #149 implementation head beec41cb596cfc3d0dc4b25fdec5adff09288927 remains open/draft/unmerged with exact-head CI run #53010774773, 5/5. PR #150 remains validation-only and must not be merged. Production project ppyvxclxdyyvtrmeklqq still has no SEO workspace tables.
 
 **Next action:** build a deterministic source reconciliation package from (1) recorded migration statements, (2) current tracked SQL artifacts on the integration branch, and (3) live catalog definitions. Keep the persistent test and production databases read-only. Do not mark the isolated project as a reproducible clean baseline until the candidate/decision table creation provenance and the historical foundation divergence are resolved.
+## 2026-12-31 — Canonical SEO schema source map added
+
+Added `docs/SEO_SCHEMA_SOURCE_RECONCILIATION.md` to consolidate the isolated-test migration ledger, SQL artifact history, live catalog inventory, security/grant observations, target-market/device gap and proposed clean-replay/rollout order.
+
+Newly verified details:
+- The recorded `20261229092456_seo_research_workspace_foundation` migration itself contains the five `profiles(id) ON DELETE SET NULL` FKs and the weaker source URL checks. `test_auth_profile_bootstrap` does not create those FKs.
+- The recorded candidate migrations `20261231134717` and `20261231135526` alter an already-existing candidate table; neither creates it.
+- Candidate table creation artifact entered Git history at `1d041ab5645a0e2bc57a684a67c32d1ac32a9623`; decision-history artifact entered at `7e0c0d64b6808e96d7254170a7d744b6788d8bf7`. These Git commits do not prove application to the persistent test DB; neither table-creation event has a migration-ledger row.
+- Live isolated test inventory: all five SEO tables RLS-enabled; 18 indexes, 18 policies, six non-internal triggers and 67 constraints. Candidate and decision tables have column-scoped authenticated write privileges; decision history has append-only and TRUNCATE guards.
+- Persisted target market is absent and device validation omits tablet. This must be addressed in the canonical foundation contract, not UI-only state.
+
+PR #120 exact head `b079163b4492657251c1a245db996b093ef707bf` passed run #53013567750, all 5/5 jobs. The new reconciliation document creates a subsequent commit; verify CI against the resulting exact head before calling PR #120 green at its latest revision.
+
+**Next action:** run a clean, isolated migration replay from the proposed canonical source and produce a deterministic catalog manifest/diff. First recover the exact source for candidate and decision table creation and reconcile historical foundation SQL without rewriting applied history. Keep both persistent Supabase projects read-only. Do not merge PR #120/#149/#150 or deploy without explicit authorization.
