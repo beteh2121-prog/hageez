@@ -2026,3 +2026,35 @@ Both persistent Supabase projects remain read-only. No persistent database write
 2. Review the final PR #151 diff and retain PR #152 as validation-only.
 3. Continue historical schema provenance reconciliation and the SearchContext/evidence workflow. Do not add target-market UI-only state or infer market from locale/language.
 4. Keep Phase 2 **In Progress** until the full acceptance matrix and independent Phase 1A release gates are satisfied.
+
+
+## 2026-12-31 — Integrated Phase 2 SearchContext and persisted search-scope candidate
+
+### Integrated implementation candidate
+
+- Opened draft PR [#153](https://github.com/beteh2121-prog/hageez), branch `feat/phase-2-persisted-search-scope`, against `main`. It consolidates the shared SearchContext, keyword/SERP evidence validators, workspace readiness, whole-catalog related-term/question workflow and the persisted search-scope extension into one integrated acceptance candidate. It remains draft/open/unmerged.
+- Exact PR #153 head: `7ca4a53d1b34d565405114e5a14e0baa35b3425a`.
+- The existing workspace create/edit/load/select paths now include `target_market` and the four-value device union `all | desktop | mobile | tablet`. The shared adapter reads only the saved project target-market field; NULL remains unknown and is not inferred from locale, language, audience or user location.
+- The new SQL artifact `supabase/sql/seo_research_project_search_scope.sql` is a forward-only candidate. The clean replay executes it only in ephemeral PostgreSQL 16 CI. It has **not** been applied to either persistent Supabase project and is not authorized for production or isolated-project execution.
+- Focused CI acceptance verifies existing-project NULL-market compatibility, explicit market/tablet persistence, invalid market lengths and unsupported devices. Workspace tests cover creating a project with explicit market/tablet and displaying the validated saved SearchContext.
+- The deterministic catalog diff was reviewed against the previous pinned baseline. Exactly four expected change groups were found: appended nullable `target_market` column; validated market length check; device constraint expanded to include `tablet`; seven new column-grant entries matching the existing project-column grant pattern. No other tables, indexes, policies, table grants, functions, triggers, views or extension dependencies changed.
+- Updated reviewed snapshot SHA-256: `4663d79aba44b2d39e86e33189dddf7691be4b506b334f2605fdf489e97ccc80`. Guide: `docs/SEO_SCHEMA_CATALOG_SNAPSHOT.md`.
+
+### Exact-head CI status
+
+- Run [#53026910555](https://github.com/beteh2121-prog/hageez/actions/runs/53026910555), exact head `7ca4a53d1b34d565405114e5a14e0baa35b3425a`: lint/TypeScript passed; isolated PostgreSQL RLS/clean replay/market-tablet acceptance/schema manifest/snapshot diff/hash passed; isolated B2 Worker build passed. Unit tests and the dependent application/Cloudflare build were still in progress at this checkpoint.
+- The earlier run #53026697029 on pre-pin head `52ee24a05ed7a1a0660aed188c74b751674da6a8` passed lint/TypeScript, the full database lane and isolated B2 build; its only completed failure was the intentionally stale snapshot hash before semantic review. The reviewed hash was then pinned and the current run verifies it.
+
+### Gates still open
+
+- Historical persistent-schema/migration-ledger provenance is not fully reconciled. A deterministic clean replay is not proof that either persistent Supabase project matches it.
+- Authenticated non-production browser acceptance, including create/edit/reload and editor-role restrictions, remains outstanding.
+- No persistent database writes, migrations, RLS/grant/policy changes, secrets changes, PR merges, deployments or publishing actions occurred. Phase 2 remains **In Progress**.
+
+### Exact next actions
+
+1. Complete all five exact-head CI jobs for PR #153; fix only evidence-backed failures and rerun the new exact head.
+2. Independently review the integrated UI and database artifact diff; keep PR #153 draft/unmerged.
+3. Continue the read-only historical schema provenance dossier. Only after that gate is satisfied should a separately reviewed, explicitly authorized test-project migration be considered.
+4. Perform credential-safe authenticated non-production browser acceptance when authorized. Do not substitute mocked tests for this gate.
+5. Keep Phase 2 **In Progress** until all phase exit criteria are evidenced.
