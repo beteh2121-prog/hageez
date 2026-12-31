@@ -536,3 +536,21 @@ The CI suite comprises Blog CMS RLS tests, lint/TypeScript, isolated B2 diagnost
 P2.1–P2.5 establish deterministic/manual-first domain foundations. No live SERP provider, crawler, arbitrary URL fetching, paid API, database persistence, production schema or editor UI has been added by these work packages. The next design checkpoint is the explicit pre-writing editor decision required by the Phase 2 execution spec: proceed, revise target/content type, gather more evidence or stop, with an override and rationale. Before coding it, verify whether existing Phase 1A project/brief contracts already represent this decision; avoid duplicating fields or workflows. Phase 1A acceptance remains a separate gate.
 
 PR #127 is stacked on PR #125 and must be reviewed as part of that dependency chain. Temporary validation PR #128 has been closed unmerged after exact-head CI passed. PR #120's prior exact-head run #52724072125 passed 5/5; this documentation commit requires a new exact-head run.
+
+## 18. P2.6 — editor-controlled pre-writing decision domain (2026-12-31)
+
+**Status:** pure domain implementation exact-head CI passed; PR open/draft/unmerged. This is a domain milestone, not Phase 2 exit acceptance.
+
+- PR: [#129](https://github.com/beteh2121-prog/hageez/pull/129)
+- Branch/head: `feat/phase-2-prewriting-decision` / `be064a0ca63c9339994b93de35c7d48906d0827d`
+- Base: PR #123 branch at `de6fcb4e257de67b267e41f290cfd99b85f751f1`.
+- Exact-head CI: [run #52950430365](https://github.com/beteh2121-prog/hageez/actions/runs/52950430365), 5/5 jobs passed.
+- Scope: deterministic recommendation from intent, confidence, content-type fit and explicit evidence-readiness assessment; editor-selected proceed/revise/gather-more-evidence/stop; required rationale and override reason; actor/time attribution; defensive runtime validation.
+- Tests cover recommendation paths, no automatic stop, editor override, malformed enums, non-string timestamps, non-object records and tampered override fields.
+- No UI, persistence, provider, crawler, database, production change or deployment.
+
+### Remaining Phase 2 exit requirements
+
+The Phase 2 execution specification requires more than this domain record. Still outstanding: integrate the workflow into the existing editor/research workspace; show explainable intent/confidence and evidence provenance; surface related terms/questions where supported by existing data; preserve a useful manual-only path; and exercise missing metrics, unsupported locale, provider outage/quota exhaustion and partial/malformed provider responses. Do not claim Phase 2 complete until those requirements and full phase exit tests are met.
+
+**Next work package:** inspect existing Phase 1A UI and Phase 2 domain interfaces, then implement a minimal editor-facing integration using the existing workspace and content contracts. Keep provider selection/integration and persistence separate until their architecture and free-tier/terms/security gates are reviewed.
