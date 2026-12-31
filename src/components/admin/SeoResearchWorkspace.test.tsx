@@ -938,12 +938,13 @@ describe('SEO research workspace UI', () => {
     render(<SeoResearchWorkspace />);
 
     expect(await screen.findByRole('heading', { name: 'Shared search context' })).toBeTruthy();
-    expect(screen.getByRole('status').textContent).toBe('Scope incomplete');
-    expect(screen.getByText('Orthodox study book')).toBeTruthy();
-    expect(screen.getByText('Not configured')).toBeTruthy();
-    expect(screen.getByText(/Target market must contain 2–120 characters/)).toBeTruthy();
-    expect(screen.getByText(/will not infer it from locale or language/)).toBeTruthy();
-    expect(screen.getByText(/not verified SERP observations/)).toBeTruthy();
+    const contextRegion = screen.getByRole('region', { name: 'Shared search context' });
+    expect(within(contextRegion).getByRole('status').textContent).toBe('Scope incomplete');
+    expect(within(contextRegion).getByText('Orthodox study book')).toBeTruthy();
+    expect(within(contextRegion).getByText('Not configured')).toBeTruthy();
+    expect(within(contextRegion).getByText(/Target market must contain 2–120 characters/)).toBeTruthy();
+    expect(within(contextRegion).getByText(/will not infer it from locale or language/)).toBeTruthy();
+    expect(within(contextRegion).getByText(/not verified SERP observations/)).toBeTruthy();
   });
 
 });
