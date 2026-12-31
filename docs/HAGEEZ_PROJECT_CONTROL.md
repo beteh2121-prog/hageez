@@ -1160,3 +1160,13 @@ The current HaGeez AI product roadmap and execution specification define **one P
 - Phase 2 remains In progress until the full requirement-by-requirement exit review and remaining release/acceptance criteria are resolved.
 
 **Exact next action:** keep Phase 1A formally open; pursue only a credential-safe authenticated non-production browser acceptance path and evidence-backed read-only migration-baseline/provenance reconciliation. In parallel, finish the Phase 2 exit review. Do not invent Phase 1B/1C milestones without an approved scope change.
+
+
+## 2026-12-31 — Superseding correction: two different Phase 1 naming systems
+
+A prior clarification in this file was too broad and could be read as denying the existence of Phase 1B and Phase 1C. That is incorrect across the full HaGeez project history. The repository has **two related roadmaps**:
+
+- The earlier `docs/seo-ai-search-implementation-roadmap.md` explicitly defines technical SEO **Phase 1A, 1B, 1C and 1D**. It records 1A shared technical SEO foundation, 1B product SEO, 1C blog SEO, and 1D SEO quality dashboard. Their implementation/completion statuses are specific to that roadmap.
+- The later `docs/AI_PRODUCT_IMPLEMENTATION_ROADMAP.md` and `docs/AI_PRODUCT_PHASE_EXECUTION_SPEC.md` define the broader AI SEO & AI-Search Assistant as **Phase 0 through Phase 12**. Within that separate roadmap, Phase 1 is the manual-first research workspace, historically called the Phase 1A implementation slice in the handover/PR sequence. This naming does not supersede or cancel the earlier 1A–1D work.
+
+Therefore, the statement that “Phase 1B/1C are not defined” applies only to separately subdividing the AI-assistant roadmap's Phase 1; it must not be applied to the historical technical SEO roadmap. All future status reports must name which roadmap they discuss. The earlier roadmap's 1A–1D progress and the AI assistant's Phase 1/Phase 2 status must be tracked separately.
