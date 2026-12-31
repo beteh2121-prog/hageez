@@ -931,4 +931,19 @@ describe('SEO research workspace UI', () => {
     }
   }, 20000);
 
+  it('shows the shared project scope and blocks evidence validation when target market is not persisted', async () => {
+    const mock = createQueryClient();
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+
+    expect(await screen.findByRole('heading', { name: 'Shared search context' })).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('Scope incomplete');
+    expect(screen.getByText('Orthodox study book')).toBeTruthy();
+    expect(screen.getByText('Not configured')).toBeTruthy();
+    expect(screen.getByText(/Target market must contain 2–120 characters/)).toBeTruthy();
+    expect(screen.getByText(/will not infer it from locale or language/)).toBeTruthy();
+    expect(screen.getByText(/not verified SERP observations/)).toBeTruthy();
+  });
+
 });
