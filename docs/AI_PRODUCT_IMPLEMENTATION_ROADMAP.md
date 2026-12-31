@@ -358,7 +358,7 @@ The live repository already contains a Phase 0 read-only audit and Phase 1 archi
 
 Update the current task and evidence in [HAGEEZ_PROJECT_CONTROL.md](HAGEEZ_PROJECT_CONTROL.md). Do not change status based only on a previous chat summary.
 
-**Live status — 2026-12-31:** Phase 2 remains **In progress**. P2.1–P2.6 domain slices, P2.7 editor workflow and P2.8 durable decision-history integration are exact-head CI-verified. P2.9 manual related-term/question capture is implemented in PR #139 (stacked on PR #137) and exact-head CI run [#52978624721](https://github.com/beteh2121-prog/hageez/actions/runs/52978624721) passed all five jobs. This milestone provides manual candidate capture and provenance; it does not provide automated keyword autocomplete, search-volume/difficulty metrics or provider-generated suggestions. Complete the remaining Phase 2 acceptance matrix before marking Phase 2 complete.
+**Live status — 2026-12-31:** Phase 2 remains **In progress**. P2.1–P2.6 domain slices, P2.7 editor workflow, P2.8 durable decision history, P2.9 manual related-term/question capture and P2.10 intent/keyword-planning acceptance tests are exact-head CI-verified. P2.10 run [#52980486308](https://github.com/beteh2121-prog/hageez/actions/runs/52980486308) passed all five jobs at head `475c91904b47bf153446472d64277364ee265e12`. Automated keyword autocomplete, search-volume/difficulty metrics and provider-generated suggestions remain unavailable. Integration-level acceptance across all six catalog types and project/evidence refresh behavior remains open.
 
 
 ## 16. Revised delivery sequencing — quality-preserving parallel milestones
@@ -726,3 +726,12 @@ PR #139 adds a manual-first candidate panel to the existing research workspace, 
 This is not automated keyword discovery: manual notes are explicitly distinguished from provider results and verified search intent. Do not fabricate keyword volume, difficulty, SERP, ranking or competitor data. Automated autocomplete and provider-powered suggestions remain deferred pending provider selection, free-tier review and a provenance contract.
 
 **Next work package:** finish the Phase 2 acceptance matrix across all six HaGeez catalog content types, unsupported locales, ambiguous/mixed intent, missing metrics, evidence readiness and manual-only behavior. Keep Phase 1A authenticated-browser acceptance and production migration provenance as separate release gates. Production remains untouched.
+
+
+## 2026-12-31 — P2.10 intent and keyword-planning acceptance tests
+
+PR #141 adds direct unit coverage for the deterministic intent classifier and provider-neutral keyword-planning domain. The suite tests supported English intent categories, mixed/unclear/empty intent, whole-phrase boundaries, explicit brand signals, normalization, unsupported locales and the no-fabricated-metrics contract. Keyword-planning tests cover lexical deduplication/grouping, thresholds and the full six-content-type fit matrix across all six intent states.
+
+Exact-head validation run [#52980486308](https://github.com/beteh2121-prog/hageez/actions/runs/52980486308) passed all five CI jobs at `475c91904b47bf153446472d64277364ee265e12`; the full suite passed 33 test files / 218 tests. PR #141 remains open/unmerged and is stacked on PR #139. Temporary PR #142 is validation-only and must not be merged.
+
+**Remaining Phase 2 work:** integration-level acceptance of all six catalog types through the full workspace, project/evidence change invalidation and refresh/reload, unsupported locales and manual-only operation. Provider outage/quota/partial-response behavior remains conditional on selecting an actual provider. No production changes occurred.
