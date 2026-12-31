@@ -618,4 +618,111 @@ describe('SEO research workspace UI', () => {
     );
   });
 
+  it('saves a prewriting decision and reloads its immutable history entry', async () => {
+    const mock = createQueryClient();
+    mockCreateClient.mockReturnValue(mock.client);
+
+    const firstRender = render(<SeoResearchWorkspace />);
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Decision history persistence test' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Ethiopian Orthodox study book' } });
+    fireEvent.change(screen.getByLabelText(/Content type/), { target: { value: 'book' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'Decision history persistence test' })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Evidence readiness'), { target: { value: 'adequate' } });
+    fireEvent.change(screen.getByLabelText('Decision rationale'), {
+      target: { value: 'The editor reviewed the available references and project context.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
+    expect(await screen.findByRole('button', { name: 'Save decision to history' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save decision to history' }));
+    expect(await screen.findByText('Saved by editor account editor-t…')).toBeTruthy();
+    expect(mock.getDecisionInsertCalls()).toBe(1);
+
+    const payload = mock.getLastDecisionPayload();
+    expect(payload).toMatchObject({
+      project_id: 'project-test-1',
+      record_schema_version: 1,
+      analyzer_version: 'intent-rules-v1',
+      project_snapshot: {
+        title: 'Decision history persistence test',
+        content_type: 'book',
+        target_content_ref: null,
+      },
+    });
+    expect(payload).not.toHaveProperty('id');
+    expect(payload).not.toHaveProperty('decided_by');
+    expect(payload).not.toHaveProperty('decided_at');
+    expect(payload).toHaveProperty('submission_key');
+
+    firstRender.unmount();
+    render(<SeoResearchWorkspace />);
+    expect(await screen.findByRole('heading', { name: 'Decision history persistence test' })).toBeTruthy();
+    expect(await screen.findByText('The editor reviewed the available references and project context.')).toBeTruthy();
+  });
+
+  it('recovers an already-saved decision after a duplicate submission response', async () => {
+    const submissionKey = '30000000-0000-0000-0000-000000000001';
+    vi.stubGlobal('crypto', { randomUUID: vi.fn(() => submissionKey) });
+    const existingDecision = {
+      id: 'decision-existing',
+      project_id: 'project-test-1',
+      submission_key: submissionKey,
+      project_snapshot: {
+        title: 'Duplicate retry test',
+        topic: 'Ethiopian Orthodox study book',
+        primary_keyword: null,
+        locale: 'en-US',
+        content_type: 'book',
+        target_content_ref: null,
+      },
+      record_schema_version: 1,
+      analyzer_version: 'intent-rules-v1',
+      intent: 'unclear',
+      intent_confidence: 'none',
+      intent_analysis_snapshot: {
+        query: 'Ethiopian Orthodox study book',
+        normalized_query: 'ethiopian orthodox study book',
+        signals: [],
+        explanation: 'No supported signal.',
+        limitations: [],
+      },
+      content_type_fit: 'unclear',
+      content_type_fit_rationale: 'Manual review is required.',
+      evidence_readiness: 'adequate',
+      evidence_snapshot: [],
+      recommended_action: 'gather_more_evidence',
+      selected_action: 'gather_more_evidence',
+      rationale: 'The editor reviewed the available evidence.',
+      override_reason: null,
+      decided_by: 'editor-test',
+      decided_at: '2026-12-31T10:00:00.000Z',
+    };
+    const mock = createQueryClient({
+      decisionInsertError: { message: 'duplicate key value violates unique constraint', code: '23505' },
+      decisionHistory: [existingDecision],
+    });
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Duplicate retry test' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Ethiopian Orthodox study book' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'Duplicate retry test' })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Evidence readiness'), { target: { value: 'adequate' } });
+    fireEvent.change(screen.getByLabelText('Decision rationale'), {
+      target: { value: 'The editor reviewed the available evidence.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save decision to history' }));
+
+    expect(await screen.findByText('Saved by editor account editor-t…')).toBeTruthy();
+    expect(mockToast.success).toHaveBeenCalledWith(
+      'This decision was already saved. The existing history entry has been restored.',
+    );
+    expect(mock.getDecisionInsertCalls()).toBe(1);
+  });
+
 });
