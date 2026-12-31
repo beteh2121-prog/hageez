@@ -35,7 +35,10 @@ begin
     or has_table_privilege('authenticated', 'public.seo_keyword_metrics', 'UPDATE')
     or has_table_privilege('authenticated', 'public.seo_keyword_metrics', 'DELETE')
     or has_column_privilege('authenticated', 'public.seo_keyword_metrics', 'created_by', 'INSERT')
+    or has_column_privilege('authenticated', 'public.seo_keyword_metrics', 'created_at', 'INSERT')
     or has_column_privilege('authenticated', 'public.seo_keyword_metrics', 'captured_at', 'INSERT')
+    or has_column_privilege('authenticated', 'public.seo_keyword_metrics', 'evidence_source_url', 'INSERT')
+    or has_column_privilege('authenticated', 'public.seo_keyword_metrics', 'evidence_source_captured_at', 'INSERT')
     or has_column_privilege('authenticated', 'public.seo_keyword_metrics', 'value', 'UPDATE')
     or not has_column_privilege('authenticated', 'public.seo_keyword_metrics', 'value', 'INSERT') then
     raise exception 'Keyword metric privilege boundary differs';
