@@ -573,3 +573,14 @@ An editor must provide rationale; an override also requires a reason. The curren
 The UI is manual-first and makes no live SERP or metric claims. Related-term/question UI, durable decision history, provider failure states and complete Phase 2 exit acceptance remain unfinished. Phase 1A acceptance and production migration provenance are still separate release gates. No production SQL, merge or deployment occurred.
 
 **Next:** verify exact-head CI, then proceed to a separately reviewed append-only persistence design and isolated test-project validation. Do not add production database changes.
+
+
+## 2026-12-31 — Decision-history design checkpoint
+
+The separate persistence contract is documented in [AI_PRODUCT_DECISION_HISTORY_DATA_CONTRACT.md](./AI_PRODUCT_DECISION_HISTORY_DATA_CONTRACT.md). It preserves the existing brief confidence semantics and proposes a separate append-only decision table. Actor/time are database-owned; project and evidence context are immutable snapshots; app roles receive SELECT/INSERT only; editor/admin access is controlled by existing editorial RLS helper. No migration has been executed.
+
+The isolated test project has been inspected read-only: three known test migrations, three SEO workspace tables with RLS, expected policies/triggers/grants, and no decision table. Its minimal profiles schema is a test fixture, not the production profile contract. The existing authenticated-executable `is_blog_editor()` advisor warning is unchanged.
+
+PR #133's first exact-head run failed because of a backward-incompatible label casing change and native required-field validation preventing the custom override handler from running. Both were corrected in head `7142089febf3618e500e94b7c4a1eb87b8f1f618`; run #52960724257 is the next exact-head validation. PR #131's adapter slice passed all five CI jobs at head `a71d595323c9fb3d3606ef3cdaf273f0194b8085` in run #52959941683.
+
+**Next implementation unit:** add the decision table SQL and comprehensive RLS/immutability/snapshot tests to the existing `supabase/sql/` and `supabase/tests/` convention. First run in CI's disposable PostgreSQL fixture, then validate in the isolated Supabase test project. No production SQL or migration-history reconstruction.
