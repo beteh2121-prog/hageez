@@ -844,4 +844,73 @@ describe('SEO research workspace UI', () => {
     expect(mock.getDecisionInsertCalls()).toBe(1);
   });
 
+  it('runs the full manual-first workspace flow for all six catalog types and reloads saved state', async () => {
+    const contentTypes = [
+      'blog_article',
+      'merchandise',
+      'book',
+      'ebook',
+      'digital_download',
+      'collection_category',
+    ] as const;
+
+    for (const contentType of contentTypes) {
+      const mock = createQueryClient();
+      mockCreateClient.mockReturnValue(mock.client);
+
+      const firstView = render(<SeoResearchWorkspace />);
+      fireEvent.change(screen.getByLabelText(/Project name/), {
+        target: { value: `Acceptance ${contentType}` },
+      });
+      fireEvent.change(screen.getByLabelText(/Topic/), {
+        target: { value: 'best Ethiopian Orthodox study books' },
+      });
+      fireEvent.change(screen.getByLabelText(/Content type/), { target: { value: contentType } });
+      fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+
+      expect(await screen.findByRole('heading', { name: `Acceptance ${contentType}` })).toBeTruthy();
+      expect(await screen.findByRole('heading', { name: 'Search intent & pre-writing decision' })).toBeTruthy();
+      expect(screen.getByText('commercial investigation')).toBeTruthy();
+      expect(screen.getByText('Content-type fit: aligned')).toBeTruthy();
+      expect(screen.getByText(/not a live SERP result/)).toBeTruthy();
+
+      fireEvent.change(screen.getByLabelText('Evidence readiness'), { target: { value: 'adequate' } });
+      fireEvent.change(screen.getByLabelText('Decision rationale'), {
+        target: { value: `Editor-reviewed decision for ${contentType}.` },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Save decision to history' }));
+
+      expect(await screen.findByText('Saved by editor account editor-t…')).toBeTruthy();
+      expect(mock.getLastDecisionPayload()).toMatchObject({
+        project_id: 'project-test-1',
+        project_snapshot: { content_type: contentType },
+        intent: 'commercial-investigation',
+        evidence_readiness: 'adequate',
+      });
+
+      fireEvent.change(screen.getByLabelText('Related term'), {
+        target: { value: `Manual candidate for ${contentType}` },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Add candidate' }));
+      expect(await screen.findByText(`Manual candidate for ${contentType}`)).toBeTruthy();
+      expect(mock.getCandidateInsertCalls()).toBe(1);
+      expect(mock.getLastCandidatePayload()).toMatchObject({
+        project_id: 'project-test-1',
+        candidate_type: 'related_term',
+        candidate_text: `Manual candidate for ${contentType}`,
+        source_type: 'editor_entered',
+        verification_status: 'unverified',
+      });
+
+      firstView.unmount();
+      mockCreateClient.mockReturnValue(mock.client);
+      const refreshedView = render(<SeoResearchWorkspace />);
+      expect(await screen.findByRole('heading', { name: `Acceptance ${contentType}` })).toBeTruthy();
+      expect(await screen.findByText(`Editor-reviewed decision for ${contentType}.`)).toBeTruthy();
+      expect(await screen.findByText(`Manual candidate for ${contentType}`)).toBeTruthy();
+      refreshedView.unmount();
+    }
+  }, 20000);
+
 });
