@@ -70,3 +70,41 @@ Therefore, the exact persistent creation events for the decision-history and can
 - Continue the research-to-content-brief vertical integration after the above acceptance planning.
 
 **Phase 2 remains In Progress.** Passing CI validates the tracked candidate in ephemeral CI; it does not complete authenticated browser acceptance or historical migration provenance.
+
+
+## Fresh read-only Supabase inventory — 2026-12-31
+
+The connected Supabase project metadata tools were used to re-read the live migration ledgers and public table/column catalogs. These were read-only operations; no SQL was executed and no persistent object was changed.
+
+### Isolated test project `bqqyypubmndfvonortbr`
+
+Migration ledger currently returns exactly:
+- `20261229092445 test_editor_identity_baseline`
+- `20261229092456 seo_research_workspace_foundation`
+- `20261229092850 test_auth_profile_bootstrap`
+- `20261231134717 seo_research_candidate_normalization_trim`
+- `20261231135526 seo_research_candidate_evidence_host_validation`
+
+The live public catalog currently contains six public tables, five of which are SEO workspace tables. All five report RLS enabled:
+- `seo_research_projects`: does **not** contain `target_market`; device constraint is still `all/desktop/mobile` (no tablet).
+- `seo_research_sources`
+- `seo_content_briefs`
+- `seo_prewrite_decisions`
+- `seo_research_candidates`
+
+The test project does **not** currently contain `seo_search_result_observations` or `seo_keyword_metrics`. This confirms the integrated PR #153 candidate (market/tablet, SERP observation and keyword metric SQL) has not been applied to this persistent test project. The candidate and decision-history tables are present despite no matching creation migrations in the current ledger, consistent with the unresolved out-of-band provenance described above.
+
+### Production project `ppyvxclxdyyvtrmeklqq`
+
+Migration ledger currently returns exactly:
+- `20261224142457 native_blog_cms_initial_schema`
+- `20261224153134 create_blog_media_storage_bucket`
+- `20261225170526 blog_media_b2_multi_account`
+- `20261225221304 blog_media_b2_deletion`
+- `20261226133118 blog_featured_image_metadata`
+
+The public catalog currently contains 19 tables and **no SEO workspace tables**.
+
+### Consequence
+
+The persistent test project is a partial historical Phase 1/early Phase 2 environment, not a deployed copy of the current PR #153 candidate. The clean CI replay is the only environment where the integrated candidate has currently been verified end-to-end. Preserve the persistent projects as read-only until the full baseline, unrecorded creation events, and a forward-only migration plan are reconciled and explicitly authorized.
