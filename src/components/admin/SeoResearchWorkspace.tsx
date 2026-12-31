@@ -39,7 +39,8 @@ interface ResearchProject {
   primary_keyword: string | null;
   locale: string;
   language: string;
-  device: 'all' | 'desktop' | 'mobile';
+  target_market: string | null;
+  device: 'all' | 'desktop' | 'mobile' | 'tablet';
   status: ProjectStatus;
   updated_at: string;
   target_content_ref: string | null;
@@ -106,7 +107,7 @@ export default function SeoResearchWorkspace() {
   const [loading, setLoading] = useState(true);
   const [savingProject, setSavingProject] = useState(false);
   const [editingProject, setEditingProject] = useState(false);
-  const [projectEdit, setProjectEdit] = useState({ title: '', topic: '', keyword: '' });
+  const [projectEdit, setProjectEdit] = useState({ title: '', topic: '', keyword: '', targetMarket: '', device: 'all' as ResearchProject['device'] });
   const [savingProjectEdit, setSavingProjectEdit] = useState(false);
   const [pageError, setPageError] = useState('');
   const [search, setSearch] = useState('');
@@ -136,7 +137,8 @@ export default function SeoResearchWorkspace() {
   const [contentType, setContentType] = useState<ContentType>('blog_article');
   const [locale, setLocale] = useState('en-US');
   const [language, setLanguage] = useState('English');
-  const [device, setDevice] = useState<'all' | 'desktop' | 'mobile'>('all');
+  const [targetMarket, setTargetMarket] = useState('');
+  const [device, setDevice] = useState<ResearchProject['device']>('all');
   const [audience, setAudience] = useState('');
   const [targetRef, setTargetRef] = useState('');
   const [editorialContext, setEditorialContext] = useState('');
@@ -183,7 +185,7 @@ export default function SeoResearchWorkspace() {
     setPageError('');
     const { data, error } = await supabase
       .from('seo_research_projects')
-      .select('id,title,content_type,topic,primary_keyword,locale,language,device,status,updated_at,target_content_ref')
+      .select('id,title,content_type,topic,primary_keyword,locale,language,target_market,device,status,updated_at,target_content_ref')
       .order('updated_at', { ascending: false });
 
     if (error) {
@@ -332,6 +334,7 @@ export default function SeoResearchWorkspace() {
         primary_keyword: keyword.trim() || null,
         locale: locale.trim(),
         language: language.trim(),
+        target_market: targetMarket.trim() || null,
         device,
         audience: audience.trim() || null,
         target_content_ref: targetRef.trim() || null,
@@ -349,6 +352,8 @@ export default function SeoResearchWorkspace() {
       setTitle('');
       setTopic('');
       setKeyword('');
+      setTargetMarket('');
+      setDevice('all');
       setAudience('');
       setTargetRef('');
       setEditorialContext('');
@@ -358,7 +363,7 @@ export default function SeoResearchWorkspace() {
   }
 
   function beginProjectEdit(project: ResearchProject) {
-    setProjectEdit({ title: project.title, topic: project.topic, keyword: project.primary_keyword ?? '' });
+    setProjectEdit({ title: project.title, topic: project.topic, keyword: project.primary_keyword ?? '', targetMarket: project.target_market ?? '', device: project.device });
     setEditingProject(true);
   }
 
@@ -372,6 +377,8 @@ export default function SeoResearchWorkspace() {
         title: projectEdit.title.trim(),
         topic: projectEdit.topic.trim(),
         primary_keyword: projectEdit.keyword.trim() || null,
+        target_market: projectEdit.targetMarket.trim() || null,
+        device: projectEdit.device,
         updated_at: new Date().toISOString(),
         updated_by: (await supabase.auth.getUser()).data.user?.id ?? null,
       })
@@ -712,6 +719,10 @@ ${source.title || source.url}`)) return;
             <input maxLength={200} value={keyword} onChange={(event) => setKeyword(event.target.value)} className="mt-1 w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal" placeholder="Optional target phrase" />
           </label>
           <label className="text-sm text-charcoal/70">
+            Target market
+            <input maxLength={120} value={targetMarket} onChange={(event) => setTargetMarket(event.target.value)} className="mt-1 w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal" placeholder="e.g. United States (leave blank if unknown)" />
+          </label>
+          <label className="text-sm text-charcoal/70">
             Locale
             <input required maxLength={35} value={locale} onChange={(event) => setLocale(event.target.value)} className="mt-1 w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal" />
           </label>
@@ -721,10 +732,11 @@ ${source.title || source.url}`)) return;
           </label>
           <label className="text-sm text-charcoal/70">
             Device focus
-            <select value={device} onChange={(event) => setDevice(event.target.value as 'all' | 'desktop' | 'mobile')} className="mt-1 w-full rounded-brand border border-gold/20 bg-white px-3 py-2 text-sm text-charcoal">
+            <select value={device} onChange={(event) => setDevice(event.target.value as ResearchProject['device'])} className="mt-1 w-full rounded-brand border border-gold/20 bg-white px-3 py-2 text-sm text-charcoal">
               <option value="all">All devices</option>
               <option value="desktop">Desktop</option>
               <option value="mobile">Mobile</option>
+              <option value="tablet">Tablet</option>
             </select>
           </label>
           <label className="text-sm text-charcoal/70">
@@ -806,6 +818,8 @@ ${source.title || source.url}`)) return;
                   <form onSubmit={saveProjectEdit} className="mt-4 grid gap-2 border-t border-gold/10 pt-4 md:grid-cols-2">
                     <label className="text-xs text-charcoal/60">Project name<input required maxLength={180} value={projectEdit.title} onChange={(event) => setProjectEdit((v) => ({ ...v, title: event.target.value }))} className="mt-1 w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal" /></label>
                     <label className="text-xs text-charcoal/60">Primary keyword<input maxLength={200} value={projectEdit.keyword} onChange={(event) => setProjectEdit((v) => ({ ...v, keyword: event.target.value }))} className="mt-1 w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal" /></label>
+                    <label className="text-xs text-charcoal/60">Target market<input maxLength={120} value={projectEdit.targetMarket} onChange={(event) => setProjectEdit((v) => ({ ...v, targetMarket: event.target.value }))} className="mt-1 w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal" placeholder="Leave blank if unknown" /></label>
+                    <label className="text-xs text-charcoal/60">Device focus<select value={projectEdit.device} onChange={(event) => setProjectEdit((v) => ({ ...v, device: event.target.value as ResearchProject['device'] }))} className="mt-1 w-full rounded-brand border border-gold/20 bg-white px-3 py-2 text-sm text-charcoal"><option value="all">All devices</option><option value="desktop">Desktop</option><option value="mobile">Mobile</option><option value="tablet">Tablet</option></select></label>
                     <label className="text-xs text-charcoal/60 md:col-span-2">Topic<input required maxLength={500} value={projectEdit.topic} onChange={(event) => setProjectEdit((v) => ({ ...v, topic: event.target.value }))} className="mt-1 w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal" /></label>
                     <div className="md:col-span-2"><button type="submit" disabled={savingProjectEdit} className="btn-primary text-sm disabled:opacity-50">{savingProjectEdit ? 'Saving…' : 'Save project changes'}</button></div>
                   </form>
