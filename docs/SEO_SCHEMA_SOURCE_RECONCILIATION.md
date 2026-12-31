@@ -105,7 +105,16 @@ Required next schema contract must explicitly decide and persist:
 - defaults, validation, indexes if justified, and backward-compatible behavior for existing projects;
 - how old records are classified when market is unknown (unknown must remain unknown, not inferred from locale/language).
 
-Do not add temporary UI-only market state or silently infer market.
+### Recommended backward-compatible contract (proposal; not applied)
+
+- Add nullable `target_market` with a bounded text length consistent with the shared SearchContext validator (2–120 characters when present). Do not default it from locale, language, site origin or user location.
+- `NULL` means **market not yet specified**. Keep existing project rows NULL rather than inventing a country/region. The workspace readiness gate must request an explicit market before constructing a complete SearchContext or collecting scoped evidence.
+- Keep market as provider-neutral text rather than a hard-coded country enum; later provider adapters can map the editor's market label to provider-specific identifiers without changing the core record.
+- Extend the existing device check to accept `all`, `desktop`, `mobile` and `tablet`. Preserve `all` as the default scope for existing projects. It means a project can accept an explicitly recorded concrete capture device; it must not be written as the device of an individual observation.
+- Do not add a market index until a real query/filter path needs it. Validate and normalize market consistently at the application boundary, while preserving the editor-entered display value.
+- The additive migration must leave existing records valid, retain their current locale/language/device values, and set no inferred market. Tests must cover NULL readiness, explicit market, tablet, all-device capture semantics and invalid market input.
+
+This is a schema-contract recommendation only. It is not an applied migration or authorization to alter either persistent Supabase project. Do not add temporary UI-only market state or silently infer market.
 
 ## 6. Canonical rollout/replay sequence (proposal only)
 
