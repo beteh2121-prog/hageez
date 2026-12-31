@@ -64,8 +64,8 @@ export default function SeoSearchObservationsPanel({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [reviewingId, setReviewingId] = useState<string | null>(null);
-  const [device, setDevice] = useState<'desktop' | 'mobile' | 'tablet'>(
-    context.device === 'all' ? '' as never : context.device,
+  const [device, setDevice] = useState<'desktop' | 'mobile' | 'tablet' | ''>(
+    context.device === 'all' ? '' : context.device,
   );
   const [sourceType, setSourceType] = useState<'editor-entered' | 'provider-result'>('editor-entered');
   const [providerName, setProviderName] = useState('');
@@ -99,11 +99,15 @@ export default function SeoSearchObservationsPanel({
   }, [loadObservations]);
 
   useEffect(() => {
-    setDevice(context.device === 'all' ? '' as never : context.device);
+    setDevice(context.device === 'all' ? '' : context.device);
   }, [context.device, projectId]);
 
   async function addObservation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!device) {
+      toast.error('Choose the device used for this observation.');
+      return;
+    }
     if (!contextReady) {
       toast.error('Complete the saved project search scope before recording an observation.');
       return;
