@@ -52,8 +52,8 @@ create table public.seo_prewrite_decisions (
     and intent_analysis_snapshot ?& array[
       'query', 'normalized_query', 'signals', 'explanation', 'limitations'
     ]
-    and jsonb_typeof(intent_analysis_snapshot -> 'signals') = 'array'
-    and jsonb_typeof(intent_analysis_snapshot -> 'limitations') = 'array'
+    and jsonb_typeof(intent_analysis_snapshot -> 'signals') is not distinct from 'array'
+    and jsonb_typeof(intent_analysis_snapshot -> 'limitations') is not distinct from 'array'
   ),
   constraint seo_prewrite_decisions_evidence_snapshot_check check (
     jsonb_typeof(evidence_snapshot) = 'array'
@@ -93,38 +93,44 @@ begin
       using errcode = '42501';
   end if;
 
-  if jsonb_typeof(new.project_snapshot -> 'title') <> 'string'
+  if jsonb_typeof(new.project_snapshot -> 'title') is distinct from 'string'
     or char_length(btrim(new.project_snapshot ->> 'title')) not between 1 and 180
-    or jsonb_typeof(new.project_snapshot -> 'topic') <> 'string'
+    or jsonb_typeof(new.project_snapshot -> 'topic') is distinct from 'string'
     or char_length(btrim(new.project_snapshot ->> 'topic')) not between 1 and 500
-    or jsonb_typeof(new.project_snapshot -> 'locale') <> 'string'
+    or jsonb_typeof(new.project_snapshot -> 'locale') is distinct from 'string'
     or char_length(new.project_snapshot ->> 'locale') not between 2 and 35
-    or jsonb_typeof(new.project_snapshot -> 'content_type') <> 'string'
+    or jsonb_typeof(new.project_snapshot -> 'content_type') is distinct from 'string'
     or new.project_snapshot ->> 'content_type' not in (
       'blog_article', 'merchandise', 'book', 'ebook',
       'digital_download', 'collection_category'
     )
     or (
       new.project_snapshot -> 'primary_keyword' <> 'null'::jsonb
-      and jsonb_typeof(new.project_snapshot -> 'primary_keyword') <> 'string'
+      and jsonb_typeof(new.project_snapshot -> 'primary_keyword') is distinct from 'string'
     )
     or (
       new.project_snapshot -> 'target_content_ref' <> 'null'::jsonb
-      and jsonb_typeof(new.project_snapshot -> 'target_content_ref') <> 'string'
+      and jsonb_typeof(new.project_snapshot -> 'target_content_ref') is distinct from 'string'
     ) then
     raise exception 'Invalid project snapshot structure'
       using errcode = '23514';
   end if;
 
-  if jsonb_typeof(new.intent_analysis_snapshot -> 'query') <> 'string'
+  if jsonb_typeof(new.intent_analysis_snapshot -> 'query') is distinct from 'string'
     or char_length(new.intent_analysis_snapshot ->> 'query') > 500
-    or jsonb_typeof(new.intent_analysis_snapshot -> 'normalized_query') <> 'string'
+    or jsonb_typeof(new.intent_analysis_snapshot -> 'normalized_query') is distinct from 'string'
     or char_length(new.intent_analysis_snapshot ->> 'normalized_query') > 500
-    or jsonb_typeof(new.intent_analysis_snapshot -> 'explanation') <> 'string'
+    or jsonb_typeof(new.intent_analysis_snapshot -> 'explanation') is distinct from 'string'
     or char_length(new.intent_analysis_snapshot ->> 'explanation') > 2000
-    or jsonb_array_length(new.intent_analysis_snapshot -> 'signals') > 50
-    or jsonb_array_length(new.intent_analysis_snapshot -> 'limitations') > 20 then
+    or jsonb_typeof(new.intent_analysis_snapshot -> 'signals') is distinct from 'array'
+    or jsonb_typeof(new.intent_analysis_snapshot -> 'limitations') is distinct from 'array' then
     raise exception 'Invalid intent-analysis snapshot structure'
+      using errcode = '23514';
+  end if;
+
+  if jsonb_array_length(new.intent_analysis_snapshot -> 'signals') > 50
+    or jsonb_array_length(new.intent_analysis_snapshot -> 'limitations') > 20 then
+    raise exception 'Intent-analysis snapshot exceeds item limits'
       using errcode = '23514';
   end if;
 
