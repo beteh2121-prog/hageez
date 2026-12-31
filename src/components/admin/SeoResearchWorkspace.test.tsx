@@ -33,6 +33,10 @@ function createQueryClient(options?: {
   let decisionInsertCalls = 0;
   let lastDecisionPayload: Record<string, unknown> | null = null;
   const decisionHistoryRows = [...(options?.decisionHistory ?? [])];
+  let candidateRows: Array<Record<string, unknown>> = [];
+  let candidateInsertCalls = 0;
+  let lastCandidatePayload: Record<string, unknown> | null = null;
+  let candidateSequence = 0;
   const project = {
     id: 'project-test-1',
     title: 'Orthodox book SEO',
@@ -50,10 +54,16 @@ function createQueryClient(options?: {
   const from = vi.fn((table: string) => {
     let operation = 'select';
     let inserted: Record<string, unknown> | null = null;
+    let candidateProjectFilter = '';
+    let candidateIdFilter = '';
     const builder: Record<string, unknown> = {};
 
     for (const method of ['select', 'order', 'eq', 'insert', 'update', 'delete', 'upsert']) {
-      builder[method] = vi.fn((value?: unknown) => {
+      builder[method] = vi.fn((value?: unknown, second?: unknown) => {
+        if (table === 'seo_research_candidates' && method === 'eq') {
+          if (value === 'project_id') candidateProjectFilter = String(second ?? '');
+          if (value === 'id') candidateIdFilter = String(second ?? '');
+        }
         if (table === 'seo_research_sources' && method === 'insert') sourceInsertCalls += 1;
         if (table === 'seo_research_sources' && method === 'update') sourceUpdateCalls += 1;
         if (table === 'seo_prewrite_decisions' && method === 'insert') decisionInsertCalls += 1;
@@ -77,6 +87,19 @@ function createQueryClient(options?: {
     }
 
     builder.single = vi.fn(async () => {
+      if (table === 'seo_research_candidates' && operation === 'insert') {
+        candidateInsertCalls += 1;
+        lastCandidatePayload = inserted;
+        const row = {
+          id: `candidate-test-${++candidateSequence}`,
+          ...(inserted ?? {}),
+          normalized_text: String(inserted?.candidate_text ?? '').toLowerCase().trim(),
+          created_at: '2026-12-31T10:00:00.000Z',
+          updated_at: '2026-12-31T10:00:00.000Z',
+        };
+        candidateRows = [row, ...candidateRows];
+        return { data: row, error: null };
+      }
       if (table === 'seo_research_projects' && operation === 'update' && options?.projectUpdateError) {
         return { data: null, error: { message: options.projectUpdateError } };
       }
@@ -149,6 +172,16 @@ function createQueryClient(options?: {
         result = { data: insertedProjects.length ? insertedProjects : [], error: null };
       } else if (table === 'seo_prewrite_decisions') {
         result = { data: decisionHistoryRows, error: null };
+      } else if (table === 'seo_research_candidates') {
+        if (operation === 'delete') {
+          candidateRows = candidateRows.filter((row) =>
+            row.id !== candidateIdFilter || row.project_id !== candidateProjectFilter
+          );
+        }
+        result = {
+          data: candidateRows.filter((row) => !candidateProjectFilter || row.project_id === candidateProjectFilter),
+          error: null,
+        };
       } else {
         result = { data: [], error: null };
       }
@@ -168,6 +201,9 @@ function createQueryClient(options?: {
     getProjectListReads: () => projectListReads,
     getDecisionInsertCalls: () => decisionInsertCalls,
     getLastDecisionPayload: () => lastDecisionPayload,
+    getCandidateInsertCalls: () => candidateInsertCalls,
+    getLastCandidatePayload: () => lastCandidatePayload,
+    getCandidateRows: () => candidateRows,
   };
 }
 
