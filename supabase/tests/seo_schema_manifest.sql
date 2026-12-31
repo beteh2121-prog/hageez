@@ -358,7 +358,6 @@ begin
         'locale|text|NO|''en-US''::text',
         'language|text|NO|''English''::text',
         'device|text|NO|''all''::text',
-        'target_market|text|YES|',
         'audience|text|YES|',
         'target_content_ref|text|YES|',
         'editorial_context|text|YES|',
@@ -366,7 +365,8 @@ begin
         'created_by|uuid|YES|auth.uid()',
         'updated_by|uuid|YES|auth.uid()',
         'created_at|timestamptz|NO|now()',
-        'updated_at|timestamptz|NO|now()'
+        'updated_at|timestamptz|NO|now()',
+        'target_market|text|YES|'
       ]::text[]),
       ('seo_research_sources', array[
         'id|uuid|NO|gen_random_uuid()',
