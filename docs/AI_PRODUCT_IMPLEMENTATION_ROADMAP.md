@@ -908,3 +908,16 @@ This evidence makes it less likely that the missing `20261224153134_create_blog_
 - Phase 2 remains In Progress. Workspace integration is blocked on a durable target-market source: current Phase 1A project schema has locale, language and device but no market. Do not substitute locale/audience or use an ephemeral field. Phase 1 also remains open pending credential-safe authenticated non-production browser acceptance and a reproducible, reviewed migration baseline.
 - Next: continue read-only migration provenance reconciliation for the unrecovered `20261224153134_create_blog_media_storage_bucket` and other baseline gaps. Only after baseline review should a test-only target-market migration and workspace wiring be designed.
 - No production database changes, PR merges, deployments or provider integrations occurred.
+
+
+## 2026-12-31 — Superseding live engineering checkpoint
+
+PR #120 documentation branch head `09db5a6c4909a18ed1a915fbbcfeca863dcd626e` passed exact-head CI run [#53001071828](https://github.com/beteh2121-prog/hageez/actions/runs/53001071828), 5/5. PR #120 remains open/unmerged; no merge or deployment is implied.
+
+PR #147's evidence-context composition remains open/draft/unmerged at `334bc38d550117e85c2eee78722c3f04d37efd4f`; validation-only PR #148 run [#52996513051](https://github.com/beteh2121-prog/hageez/actions/runs/52996513051) passed 5/5. PR #145 remains open/draft/unmerged at `e99b51e528e62b614cfc2575c1301ad2ad8eb6fc`. The evidence/context domain contracts are composed in PR #147, but not wired into workspace UI or project persistence.
+
+**Phase 2 remains In progress.** The next feature integration is the existing evidence/observation/context contracts in the current research workspace. Persisted target-market context remains blocked on reproducible migration provenance; do not use locale/audience as a substitute or add ephemeral UI-only market state. No provider is selected and manual-first operation remains required. Phase 1 authenticated browser acceptance and production schema/security gates remain separate blockers.
+
+The production read-only inventory was reconfirmed at 19 public tables (all RLS-enabled), 2 views, 19 public functions, 68 indexes, 39 policies, 18 non-internal triggers, 84 constraints and 5 extensions. Four Storage buckets currently exist: `avatars`, `blog-media`, `covers`, `downloads`. Eleven tracked SQL files provide base CREATE TABLE sources for only 11 of 19 production tables; the eight source-gap tables are `affiliate_clicks`, `download_purchases`, `downloads`, `kdp_books`, `merch`, `orders`, `profiles` and `webhook_logs`. The categories scripts represent different schema generations, and the original `20261224153134_create_blog_media_storage_bucket` migration body remains unrecovered. These files are not a verified ordered bootstrap.
+
+**Next action:** finish read-only object-level reconciliation of tracked SQL versus the live production catalog, recording source-only/live-only differences. No production or isolated-test schema writes, PR merges or deployments occurred.
