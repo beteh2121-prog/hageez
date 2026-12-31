@@ -1828,3 +1828,41 @@ A deeper read-only comparison of the isolated test catalog against the tracked S
 
 ### Required response
 Treat these as unresolved schema provenance/drift, not as changes to copy into production. Do not repair the persistent test project or production in place. First establish the intended source of truth for each mismatch, reconcile the untracked `test_auth_profile_bootstrap` and decision-history application steps, and make the clean replay deterministic from reviewed repository artifacts. Keep the audit-provenance and credential-free URL guarantees from the tracked source/tests. No database writes or schema changes were made.
+## 2026-12-31 — Superseding isolated-test migration provenance reconciliation
+
+This section supersedes any earlier statement that the isolated-test migration contents or schema provenance were unknown.
+
+### Migration source recovered from the live migration ledger
+
+The read-only supabase_migrations.schema_migrations rows expose the full recorded SQL statements, not only version/name metadata. The 20261229092850_test_auth_profile_bootstrap source is now recovered. It:
+- adds email and full_name to the synthetic test profiles table and sets the role default to customer;
+- grants authenticated SELECT on profiles and installs an own-profile SELECT policy;
+- creates handle_new_user() as SECURITY DEFINER with an empty search_path and attaches it to auth.users AFTER INSERT to create a customer profile row.
+
+This is a test-auth fixture migration. It does not create the SEO profile foreign keys or explain the SEO table drift.
+
+### Exact origin of foundation drift
+
+The recorded SQL for 20261229092456_seo_research_workspace_foundation itself creates profile FKs with ON DELETE SET NULL on:
+- seo_research_projects.created_by and updated_by;
+- seo_research_sources.created_by;
+- seo_content_briefs.created_by and updated_by.
+
+Its recorded source URL checks also omit the embedded-credential rejection clause. The current tracked supabase/sql/seo_research_assistant_foundation.sql has since diverged: it documents actor UUID snapshots without profile FKs and rejects embedded URL credentials. Therefore, these live differences are not unexplained database mutations; they are a historical migration-source versus current tracked-artifact mismatch. The current tracked SQL is not a byte-equivalent replay of the applied foundation migration.
+
+### Additional untracked table-creation provenance
+
+The five live SEO tables remain RLS-enabled. Catalog inspection confirms the expected project/source/brief policies and audit triggers, candidate policies/trigger, and the pre-writing decision table's SELECT/INSERT policies, append-only row trigger, separate TRUNCATE guard and history indexes.
+
+However:
+- seo_research_candidates exists, but the migration ledger has no table-creation migration for it. The recorded 20261231134717 and 20261231135526 migrations only update candidate normalization/audit behavior and the evidence URL host constraint. Its creation source remains outside the recorded migration ledger.
+- seo_prewrite_decisions exists and its tracked SQL artifact is present on the Phase 2 integration branch, but there is no matching migration-ledger entry. Its application provenance remains out-of-band/unrecorded.
+- The recorded foundation migration plus the current tracked SQL artifact must be reconciled into one reviewed canonical source; do not silently rewrite history or apply a repair to the persistent test project.
+
+### Current CI and project state
+
+PR #120 head c7acdf54dcfa50e549434d15f80ca1c1d69dc7fd passed exact-head run #53012323603, 5/5 jobs. This checkpoint update creates a new documentation commit; re-run and verify CI for the new exact head. PR #120 remains open/unmerged.
+
+PR #149 implementation head beec41cb596cfc3d0dc4b25fdec5adff09288927 remains open/draft/unmerged with exact-head CI run #53010774773, 5/5. PR #150 remains validation-only and must not be merged. Production project ppyvxclxdyyvtrmeklqq still has no SEO workspace tables.
+
+**Next action:** build a deterministic source reconciliation package from (1) recorded migration statements, (2) current tracked SQL artifacts on the integration branch, and (3) live catalog definitions. Keep the persistent test and production databases read-only. Do not mark the isolated project as a reproducible clean baseline until the candidate/decision table creation provenance and the historical foundation divergence are resolved.
