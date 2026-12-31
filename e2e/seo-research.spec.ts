@@ -55,6 +55,7 @@ test('editors can create, edit, and reload a persisted whole-catalog research pr
   await page.getByLabel('Unique angle / value').fill('Source-backed context and clear bibliographic facts.');
   await page.getByLabel(/Outline — one heading per line/).fill('Overview\nKey details\nReader questions');
   await page.getByRole('button', { name: 'Save brief' }).click();
+  await expect(page.getByText('Content brief saved.')).toBeVisible();
 
   await page.reload();
   await expect(page.getByRole('heading', { name: projectTitle })).toBeVisible();

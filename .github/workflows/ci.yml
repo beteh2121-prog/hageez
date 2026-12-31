@@ -167,6 +167,14 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run authenticated browser acceptance
         run: npx playwright test --config=playwright.seo.config.ts
+      - name: Upload browser traces on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seo-browser-acceptance-results
+          path: test-results/seo-browser/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Stop isolated local Supabase stack
         if: always()
         run: supabase --workdir e2e stop
