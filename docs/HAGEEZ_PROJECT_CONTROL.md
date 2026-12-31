@@ -1130,3 +1130,8 @@ P2.8 durable decision-history integration is automated-CI verified, but PR accep
 ### Current Phase 2 next action
 
 Perform a focused exit-criteria review against the Phase 2 execution specification and existing test coverage. Identify only concrete uncovered cases—especially unsupported locales, mixed/unclear intent, evidence-readiness transitions and manual-only behavior—and add tests only where a requirement is not already covered. Keep provider outage/quota/partial-response tests conditional on selecting a real provider; no provider is selected. Maintain the separate Phase 1A authenticated non-production browser acceptance and production schema/migration provenance gates.
+
+
+### Documentation-branch follow-up correction
+
+The three P2.11 status additions above were committed after the earlier documentation checkpoint. The earlier reference to PR #120 head `d5cbe8c752953266b23e7266108aace7f97856b6` and run #52983431705 describes the prior documentation revision only; it is not the head for these latest additions. Re-read PR #120 metadata and check CI for its latest head before treating the new documentation revision as validated. The prior 5/5 result remains valid for the prior head only.
