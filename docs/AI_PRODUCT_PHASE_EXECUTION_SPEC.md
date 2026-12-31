@@ -686,3 +686,16 @@ This update supersedes the pending-CI status recorded in the preceding P2.8 inte
 
 ### Next action
 Finish exact-head PR #137 CI. If green, complete focused diff review and move to the remaining Phase 2 related-term/question and full acceptance work. Phase 2 remains In progress.
+
+
+## 2026-12-31 — P2.8 expanded acceptance CI closure (supersedes pending checkpoint)
+
+- PR #137 current head `bf242d2b92e03a094947394b00251045cff7722f`, stacked on PR #133 head `eae17f3a16f8747f6982d9917fc3c658e009fe8a`, remains open/draft/unmerged.
+- Exact-head validation run [#52973901861](https://github.com/beteh2121-prog/hageez/actions/runs/52973901861) passed all five jobs: Blog CMS RLS, lint/TypeScript, isolated B2 diagnostic Worker build, unit tests and Build verification.
+- New component tests cover invalidating a prepared decision after evidence-readiness changes, preserving the draft through a transient database failure and retry, and handling an RLS authorization denial without a false success. Save/reload and duplicate-key recovery remain covered.
+- PR #137's seven changed files were reviewed. PR comments, review submissions and inline review threads are currently empty. PR #137's description now records the completed CI result. Temporary PR #138 also passed the same exact-head validation and remains validation-only; do not merge it.
+- PR #135 remains a separate schema-foundation PR and its SQL does not include the idempotent submission-key extension. PR #137's SQL includes `submission_key` plus unique `(project_id, submission_key)`; the isolated test project has the matching column/constraint and duplicate-key rollback acceptance passed. Keep this distinction explicit.
+- The docs branch was updated with this checkpoint; refresh its exact-head CI after the documentation commit. Main remains `ca257b7721a91335a05c830a0720cd9487bac4ab`. No merge, production SQL/migration or deployment occurred.
+
+### Current Phase 2 next action
+P2.8 durable decision-history integration is automated-CI verified, but PR acceptance and release gates remain open. The next feature work is the remaining Phase 2 related-term/question presentation and complete acceptance matrix, using existing manual-first keyword-planning/evidence domain contracts. Do not fabricate search-volume, difficulty, SERP, competitor or provider data. Keep Phase 1A authenticated-browser acceptance and production schema/migration provenance separate. Phase 2 remains In progress.
