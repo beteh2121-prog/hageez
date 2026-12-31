@@ -1438,3 +1438,22 @@ The existing workspace's project form currently captures locale, language and de
 ### Status
 
 No schema, UI, code or test changes were made for these gaps in this comparison. Phase 2 workspace integration remains incomplete; Phase 1A remains incomplete. No provider, production migration, PR merge or deployment was introduced.
+
+
+## 2026-12-31 — Correction: existing Phase 2 query-mapping rule
+
+The preceding isolated-schema comparison correctly identified that the persisted project has no target-market field and that the device constraint/UI omit `tablet`. However, its statement that query mapping still needs a product rule was too cautious: the current Phase Execution Specification already defines the mapping in the Phase 2 editor-integration contract (Section 2):
+
+- Use `primary_keyword` when present.
+- Otherwise use the project's `topic` as the query passed to `analyzeSearchIntent`, together with the saved locale.
+
+This is the established Phase 2 intent-analysis rule and must be reused, not replaced with a new query field or re-decided. The broader shared `SearchContext` also carries language, target market, device and content type; market remains an explicit user-provided value separate from locale.
+
+The remaining migration/UI design is therefore:
+- Add nullable `target_market` with a database check for trimmed length 2–120; no default and no synthetic backfill. Existing projects remain NULL until an editor explicitly supplies a market.
+- Require a valid target market before constructing the full shared `SearchContext` for keyword/SERP evidence integration; do not block the existing topic/keyword intent-analysis fallback where market is not used by that analyzer.
+- Extend the existing project form/edit flow and typed projections to read/write target market; retain existing rows without invented market data.
+- Extend the existing device constraint and UI type/options to include `tablet`, matching the shared `SearchDevice` contract. Preserve existing `all`, `desktop` and `mobile` values.
+- Keep this as one additive integration of the existing workspace and contracts, with no duplicate workspace and no production migration.
+
+No implementation or database change was made by this clarification.
