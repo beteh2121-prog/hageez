@@ -89,6 +89,8 @@ jobs:
         run: |
           psql -h localhost -U postgres -d hageez_test -v ON_ERROR_STOP=1 -f supabase/tests/blog_cms_rls.sql
           psql -h localhost -U postgres -d hageez_test -v ON_ERROR_STOP=1 -f supabase/tests/seo_schema_snapshot.sql
+      - name: Test normalized SEO catalog snapshot diff
+        run: bash supabase/tests/seo_schema_snapshot_diff.test.sh
       - name: Upload deterministic SEO catalog snapshot
         uses: actions/upload-artifact@v4
         with:
