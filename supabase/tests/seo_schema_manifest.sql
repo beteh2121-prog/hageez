@@ -34,6 +34,11 @@ declare
     'seo_prewrite_decisions_project_history_idx',
     'seo_prewrite_decisions_actor_history_idx'
   ];
+  v_expected_foreign_keys text[] := array[
+    'seo_research_sources_project_id_fkey',
+    'seo_content_briefs_project_id_fkey',
+    'seo_research_candidates_project_id_fkey'
+  ];
   v_expected_triggers text[] := array[
     'seo_research_projects_audit_fields',
     'seo_research_sources_audit_fields',
@@ -179,6 +184,33 @@ begin
       )
     ) then
     raise exception 'SEO schema manifest: policy set differs from the exact expected set';
+  end if;
+
+  -- The only workspace foreign keys are the three child-to-project
+  -- cascades. Actor UUIDs and decision history remain historical snapshots.
+  select count(*) into v_actual_count
+  from pg_constraint c
+  join pg_class t on t.oid = c.conrelid
+  join pg_namespace n on n.oid = t.relnamespace
+  where n.nspname = 'public'
+    and t.relname = any(v_expected_tables)
+    and c.contype = 'f';
+
+  if v_actual_count <> cardinality(v_expected_foreign_keys)
+    or exists (
+      select 1 from unnest(v_expected_foreign_keys) expected(name)
+      where not exists (
+        select 1 from pg_constraint c
+        join pg_class t on t.oid = c.conrelid
+        join pg_namespace n on n.oid = t.relnamespace
+        where n.nspname = 'public'
+          and t.relname = any(v_expected_tables)
+          and c.contype = 'f'
+          and c.conname = expected.name
+          and c.confdeltype = 'c'
+      )
+    ) then
+    raise exception 'SEO schema manifest: project-cascade foreign-key set differs';
   end if;
 
   -- Constraint counts are pinned per table to catch missing or unexpected
