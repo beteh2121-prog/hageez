@@ -638,8 +638,8 @@ The append-only decision-history SQL received a second defensive review after th
 - The existing `public.is_blog_editor()` authenticated-executable SECURITY DEFINER advisor warning remains tracked separately. It was not modified by this feature.
 
 ### Durable editor integration — pending exact-head CI
-- PR #137 is open/draft/unmerged, branch `feat/phase-2-prewriting-decision-history-persistence`, based on PR #133's editor branch. Exact head: `12cc74fb0161f98f9d8f856503c61740f0880086`.
-- PR #138 is a temporary validation PR against main, not a product merge target. Exact-head run [#52965026654](https://github.com/beteh2121-prog/hageez/actions/runs/52965026654) is in progress at the latest poll: Blog CMS RLS passed; lint/TypeScript and isolated B2 Worker build remain running.
+- PR #137 is open/draft/unmerged, branch `feat/phase-2-prewriting-decision-history-persistence`, based on PR #133's editor branch. Exact head: `419fe0b91ead1ec2d28f3cd36b35ca70c5e6b718`.
+- PR #138 is a temporary validation PR against main, not a product merge target. Exact-head run [#52965671902](https://github.com/beteh2121-prog/hageez/actions/runs/52965671902) is in progress at the latest poll: Blog CMS RLS, lint/TypeScript and isolated B2 Worker build passed; Unit tests are running and Build verification is pending. The previous exact-head run's TypeScript test-indexing errors were fixed.
 - The implementation adds a typed snapshot serializer, explicit Save decision action, durable insert, newest-first history loading/display, database-returned actor/time and duplicate-request recovery. The insert payload excludes the database-owned ID, actor and timestamp. It does not mutate the brief, research project, catalog content or publishing state.
 - Unit and component tests cover snapshot serialization across all six content types, database save/reload, and duplicate-response recovery. Do not claim the integration CI-verified until run #52965026654 completes successfully against the exact final head.
 
