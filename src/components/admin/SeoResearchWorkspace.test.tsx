@@ -364,6 +364,7 @@ describe('SEO research workspace UI', () => {
     const secondProjectButton = secondProjectTitle.closest('button');
     if (!secondProjectButton) throw new Error('Second project list item was not rendered as a button.');
     fireEvent.click(secondProjectButton);
+    await screen.findByText('No related terms or questions saved for this project.');
     expect(screen.queryByRole('button', { name: 'Save project changes' })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit project' }));

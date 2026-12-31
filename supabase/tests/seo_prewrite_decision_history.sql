@@ -1,7 +1,6 @@
 -- Append-only decision-history authorization, provenance and retention tests.
 \set ON_ERROR_STOP on
 
-\i supabase/sql/seo_prewrite_decision_history.sql
 
 -- Anonymous users receive no table privileges; authenticated customers have
 -- grants but are denied by the editorial RLS policy.
