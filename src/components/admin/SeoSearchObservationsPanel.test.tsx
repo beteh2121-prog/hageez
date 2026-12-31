@@ -152,9 +152,9 @@ describe('SEO SERP observation capture panel', () => {
     await waitFor(() => {
       expect(mock.updatePayloads).toEqual([{
         verification_status: 'verified',
-        verified_by: 'editor-12345678',
       }]);
       expect(screen.getByText('verified')).toBeTruthy();
+      expect(screen.getByText(/Verified by editor account editor-12345678/)).toBeTruthy();
     });
     expect(mockToast.success).toHaveBeenCalledWith('Observation marked editor-verified.');
   });
