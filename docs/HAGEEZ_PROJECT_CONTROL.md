@@ -2248,3 +2248,26 @@ Adopted the mandatory [AI Product Delivery Operating Model](AI_PRODUCT_DELIVERY_
 Canonical operating model: [docs/AI_PRODUCT_DELIVERY_OPERATING_MODEL.md](AI_PRODUCT_DELIVERY_OPERATING_MODEL.md).  
 New-chat bootstrap: Section 9 of that document.
 
+## 2027-01-01 — Phase 2 authenticated browser acceptance implementation
+
+### Implementation status
+- Phase 2 remains In Progress, Track A.
+- The integrated implementation candidate remains PR [#153](https://github.com/beteh2121-prog/hageez/pull/153), open, draft and unmerged.
+- Latest PR #153 head: `63081acbf641133f63f557638510fc83bc9e8cb8`.
+- Added a separate local Supabase project under `e2e/supabase/`; it is not the repository's root Supabase directory, has no remote project reference, and disables migrations/seeding. The E2E workflow does not link to or write to either hosted project.
+- Added a local-only SQL bootstrap that replays the tracked SEO SQL artifacts into the disposable local stack, plus local Auth user provisioning for editor, admin and customer roles.
+- Added Playwright browser tests for unauthenticated route protection, customer denial, editor/admin access, and an editor project/source/brief create-edit-reload workflow including target-market and device-scope persistence.
+- Added a dedicated CI job and failure-trace artifact upload. The existing Vitest configuration excludes the browser suite so it is not mis-run as a unit test.
+
+### Exact-head verification
+- Latest PR #153 CI run: [#53041582357](https://github.com/beteh2121-prog/hageez/actions/runs/53041582357), triggered for head `63081acbf641133f63f557638510fc83bc9e8cb8`; still in progress at this update. Do not call it green until all checks finish for this exact head.
+- Earlier run [#53041393038](https://github.com/beteh2121-prog/hageez/actions/runs/53041393038) exercised the local Supabase startup, schema bootstrap and test-user creation successfully. Its lint/typecheck job failed because Playwright types were not installed in that job; this was corrected in the newer head by installing the same pinned Playwright version before TypeScript checking.
+- The earlier run is not a release gate result and does not validate the latest head.
+
+### Remaining acceptance work
+1. Finish and verify the exact-head browser run. Fix any local-stack, auth, role, UI or persistence failures revealed by it.
+2. Extend browser coverage to the remaining Phase 2 acceptance paths: source edit/delete lifecycle, SERP observation capture/review, keyword-metric capture/provenance, and relevant role boundaries.
+3. Preserve the out-of-band persistent test-schema provenance gap as a separate read-only investigation. Do not write to the persistent test project to make the browser suite pass.
+4. Keep Phase 2 In Progress until every required acceptance criterion is evidenced.
+
+No merge, deployment, production SQL, persistent test-database write, migration, secrets change or publishing action occurred.
