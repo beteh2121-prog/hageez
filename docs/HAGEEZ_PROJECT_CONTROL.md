@@ -1673,3 +1673,52 @@ The new 11-table ACL finding is broader than PR #119's existing profile-column a
 - Phase 2 remains in progress; the existing shared search/evidence contracts are CI-verified in their open PR stack, but workspace wiring and persisted target-market/device support remain incomplete and gated on baseline review.
 - Continue the baseline dossier by producing a role × table × operation matrix for all 19 public tables, distinguishing direct ACL grants, inherited/PUBLIC privileges, RLS policy predicates and operations not governed by RLS. Then prepare an isolated test plan; do not apply DDL or alter production permissions.
 - No production or isolated-test database writes, PR merges or deployments occurred in this checkpoint.
+
+
+## 2026-12-31 — Durable accelerated-delivery operating plan
+
+### Authority and continuity
+This section is the standing delivery policy for future HaGeez AI-assistant work. The GitHub project-control document is the canonical operational record; the master specification and phase execution specification remain the sources for product requirements and acceptance criteria. Chat summaries or assistant memory are continuity aids only and must never override current repository evidence. At the start of a resumed work session, recheck the current main SHA, active PR heads/status, exact-head CI and the latest project-control checkpoint before choosing the next task.
+
+### Delivery objective
+Finish the full 13-phase AI-assistant roadmap materially faster **without reducing product scope, security, correctness, evidence quality, test coverage or release controls**. Speed must come from better dependency management, cohesive vertical slices, parallel work where independent, and fewer repeated investigations—not from skipping acceptance criteria.
+
+### Four coordinated delivery tracks
+- **Track A — Foundation and search intelligence:** close Phase 1 acceptance; integrate Phase 2 search context, intent validation, keyword/evidence contracts and workspace experience. Keep manual-first operation useful without paid providers.
+- **Track B — Research and content intelligence:** deliver Phase 3 deep research and Phase 4 competitor/outline/content-strategy capabilities using traceable evidence and provider-neutral contracts.
+- **Track C — Writing and optimization:** deliver Phase 5 existing-editor writing assistance, Phase 6 entity/AI-search intelligence, Phase 7 reviewable diff-based Auto-Optimize, Phase 8 bidirectional internal linking and Phase 9 pre-publish QA.
+- **Track D — Publishing and growth:** deliver Phase 10 existing publishing/export integration, Phase 11 post-publish monitoring/refresh and Phase 12 advanced differentiation/commercial-readiness work.
+
+These are coordination tracks, not replacement phases. The Phase 0–12 roadmap remains authoritative; no phase is silently skipped, collapsed or marked complete because another track progressed.
+
+### Execution method
+1. Select the next highest-value work package on the critical path, based on live code and phase dependencies.
+2. Inspect only the relevant source, tests, contracts and architecture needed for that slice; expand discovery when evidence exposes a real dependency or risk.
+3. Define observable behavior, API/data contracts, role boundary, failure/empty/retry/reload states and acceptance tests before implementation.
+4. Implement a cohesive vertical slice, reusing existing HaGeez workspace, editor, catalog and publishing systems.
+5. Parallelize only independent tasks with explicit interfaces and ownership. Integrate and test the combined result before calling the milestone complete.
+6. Run targeted checks, then exact-head CI; inspect the final diff and verify the result against the phase acceptance criteria.
+7. Update this control record at meaningful milestone boundaries with commit/PR/CI evidence, what is user-visible, what remains blocked and the single next task.
+
+### Risk-based gates; do not let unrelated work block safe progress
+- **Feature gate:** confirmed authorization/security defects affecting the feature must be addressed before that feature can be accepted.
+- **Database gate:** any schema or migration work requires a reproducible object-level baseline, provenance/gap classification, reviewed additive migration, isolated regression tests and explicit user authorization before production changes.
+- **Independent hardening:** unrelated ACL, view, function, Auth or platform hardening remains a separately tracked security workstream. It must not unnecessarily block Phase 2 UI/domain work that does not depend on those changes. No permission or Auth changes without explicit authorization.
+- **Release gate:** no PR merge, production deployment, production SQL/DDL/ACL/data change or paid service adoption without explicit user authorization.
+
+### Completion and progress reporting
+Track two distinct views:
+- **Engineering progress:** contracts, implementation, tests, CI, architecture and security work.
+- **Product completion:** editor-visible workflows that work end-to-end across the supported catalog, including authorization and failure states.
+
+A document, audit, test-only PR, commit count or green CI run is not by itself a completed product capability. Use precise statuses such as proposed, implemented, test-verified, exact-head CI-verified, authenticated-acceptance-verified and production-released. Never promote one status to another without evidence.
+
+### Current starting point (must be reverified on resume)
+- Phase 1A research workspace foundation exists in the open PR #118 line; authenticated non-production browser acceptance remains a separate gate.
+- Phase 2 is the immediate product critical path: integrate the already-defined shared SearchContext and evidence contracts into the existing research workspace, then complete the workspace behavior and tests. Do not invent a second workspace.
+- Target-market persistence and any tablet/schema changes remain blocked on the database baseline and migration review. Do not infer target market from locale, audience or language; do not display unsaved input as persisted.
+- The production ACL/view/function findings remain a separate read-only security workstream. No production or isolated-test database writes are authorized by this plan.
+- PR status, branch heads and CI listed in older checkpoints are historical snapshots; re-fetch them before acting.
+
+### Session handoff rule
+Every session must end with a concise checkpoint in `docs/HAGEEZ_PROJECT_CONTROL.md`: current phase/track, latest verified commit and CI, completed user-visible slice, outstanding gates, and one exact next action. The next session must start from that checkpoint and verify it against live GitHub state, not restart the project or repeat completed audits.
