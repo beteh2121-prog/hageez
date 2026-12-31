@@ -369,6 +369,13 @@ begin
   exception when sqlstate '55000' then
     null;
   end;
+
+  begin
+    truncate table public.seo_prewrite_decisions;
+    raise exception 'defensive trigger allowed decision truncation';
+  exception when sqlstate '55000' then
+    null;
+  end;
 end;
 $decision_immutable$;
 
