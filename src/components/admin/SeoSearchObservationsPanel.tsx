@@ -191,10 +191,7 @@ export default function SeoSearchObservationsPanel({
     }
     const { data, error } = await supabase
       .from('seo_search_result_observations')
-      .update({
-        verification_status: status,
-        verified_by: status === 'verified' ? userResult?.data.user?.id : null,
-      })
+      .update({ verification_status: status })
       .eq('id', item.id)
       .eq('project_id', projectId)
       .select('id,project_id,query,locale,market,device,observed_at,source_type,provider_name,position,result_type,title,result_url,domain,snippet,verification_status,verified_by,editorial_note')
