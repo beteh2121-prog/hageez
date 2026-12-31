@@ -2169,3 +2169,16 @@ Continue the read-only source-history reconciliation for the unrecorded candidat
 4. Continue research-to-content-brief integration only after the above contracts and acceptance path are clear.
 
 **Phase 2 remains In Progress.** Passing ephemeral CI does not close authenticated browser acceptance or migration provenance. No persistent database writes, migrations, merges, deployments, secrets changes, or publishing actions are authorized.
+
+
+## Production security gate reconfirmed — 2026-12-31
+
+A fresh read-only production catalog/privilege inventory reconfirmed the release blockers:
+- `profiles.role` has UPDATE privilege for anon and authenticated; the self-profile UPDATE RLS policy has `USING (auth.uid() = id)` and no explicit WITH CHECK. An authenticated user can therefore attempt to self-assign an elevated role. This is a confirmed privilege-escalation exposure; do not test it with a production write.
+- Public postgres-owned views `affiliate_stats` and `featured_content` have no `security_invoker=true` option and SELECT grants for anon/authenticated, so they execute with owner privileges and bypass underlying table RLS by default.
+- `handle_new_user()` is SECURITY DEFINER without fixed search_path and has PUBLIC/anon/authenticated EXECUTE ACL. It is a trigger function whose body schema-qualifies the profile table; treat as hardening work, not a proven direct-call exploit.
+- Current production catalog counts: 19 public tables (all RLS enabled, none FORCE RLS), 39 policies, 507 table-grant rows, 3,341 column-grant rows, 19 public functions, 18 triggers, 2 views, 84 constraints, 68 indexes. Production `supabase_vault` is 0.3.1.
+
+Detailed read-only evidence and remediation requirements are in [AI_PRODUCT_PHASE2_CI_AND_PROVENANCE_CHECKPOINT_2026-12-31.md](AI_PRODUCT_PHASE2_CI_AND_PROVENANCE_CHECKPOINT_2026-12-31.md).
+
+**Release gate:** No production SQL, grants, RLS, function, view, migration or deployment changes. Prepare and validate a forward-only remediation in disposable CI PostgreSQL, reconcile the actual production migration source, then require explicit authorization before any persistent change.
