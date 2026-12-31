@@ -1360,3 +1360,43 @@ This evidence makes it less likely that the missing `20261224153134_create_blog_
 - Do not infer a full production bootstrap sequence from current schema state. Continue the baseline as a separately documented reconstruction using live read-only catalog inventory and only individually verified SQL sources; record the missing bucket provenance as an explicit exception.
 - Before target-market persistence or workspace wiring, require a reviewed, test-only migration plan and credential-safe authenticated acceptance against the isolated test environment.
 - Phase 1 acceptance and Phase 2 workspace integration/exit remain open. No production database changes, merges, deployments, secret changes or provider integrations occurred.
+
+
+## 2026-12-31 — Superseding read-only catalog and security-grant reconciliation
+
+This section supersedes older statements in this file that production had not been accessed during the current investigation. The production database was queried **read-only** through the connected Supabase project. No production SQL/DDL, data, grants, policies, migrations, configuration or secrets were changed.
+
+### Exact live environment and migration ledgers
+
+- Production project `ppyvxclxdyyvtrmeklqq`: `ACTIVE_HEALTHY`, PostgreSQL 17.6.1.121.
+- Isolated test project `bqqyypubmndfvonortbr`: `ACTIVE_HEALTHY`, PostgreSQL 17.12.0.012.
+- Production migration ledger: five entries, ending `20261226133118_blog_featured_image_metadata`. The entry `20261224153134_create_blog_media_storage_bucket` exists in the ledger, but its original SQL body remains unrecovered.
+- Isolated test migration ledger: five entries — `20261229092445_test_editor_identity_baseline`, `20261229092456_seo_research_workspace_foundation`, `20261229092850_test_auth_profile_bootstrap`, `20261231134717_seo_research_candidate_normalization_trim`, and `20261231135526_seo_research_candidate_evidence_host_validation`. This is a test-only ledger, not a production bootstrap history.
+
+### Recounted production catalog
+
+A live PostgreSQL catalog query returned:
+
+- 19 public tables; all 19 have RLS enabled; none has FORCE ROW LEVEL SECURITY enabled.
+- 2 public views; 19 public functions, including 2 SECURITY DEFINER functions.
+- 39 public RLS policies; 18 non-internal public triggers.
+- 84 public constraints, including 22 foreign keys; 68 public indexes.
+- 5 extensions: `pg_stat_statements`, `pgcrypto`, `plpgsql`, `supabase_vault`, `uuid-ossp`.
+- 4 Storage buckets: `avatars` (public), `blog-media` (public, 5 MiB limit and image MIME allowlist), `covers` (public), and `downloads` (private); 3 Storage policies.
+
+These are catalog counts and current-state observations, not a reproducible migration chain.
+
+### Security observations requiring separate review
+
+- `profiles` has columns `id`, `full_name`, `avatar_url`, `email`, `role`, `created_at`, and `updated_at`. The live privilege catalog confirms `authenticated` has UPDATE privilege on every column, including `role`, `email`, `id`, and timestamps. The existing own-row UPDATE policy has a `USING (auth.uid() = id)` predicate and no `WITH CHECK`; the connected role-privilege check confirms authenticated UPDATE privilege on `role`. This is a material profile privilege-escalation risk and remains unresolved in production.
+- Both `affiliate_stats` and `featured_content` have default owner-rights view behavior (no `security_invoker=true` option). Both views currently expose SELECT to `anon`; their role grants are broader than SELECT. `affiliate_stats` includes affiliate click aggregates, so public access can bypass source-table RLS through the view owner. `featured_content` is intended for public catalogue display, but its view ACL should still be least-privilege.
+- `is_blog_editor()` is SECURITY DEFINER with fixed `search_path=pg_catalog, public`; anonymous EXECUTE is false and authenticated EXECUTE is true. This remains a separate helper-function security review item.
+- PR #119 proposes column-scoped profile updates and SECURITY INVOKER / least-privilege view ACLs. It is still a draft, open and unmerged. Its current head `a9fb3f2ad79865e2085b19d5b2c60c3fbe9dfe60` has exact-head CI run #52994588002 passed 5/5. CI does not apply the proposal to production.
+
+### Documentation CI and next gate
+
+- PR #120 current head before this documentation update: `4feb19321ab44db8381ec91a157282033229fcf4`.
+- Exact-head CI run #52999086102: Lint & TypeScript, Blog CMS RLS tests and isolated B2 diagnostic Worker build passed; Unit tests remained in progress at the latest poll. Do not mark this head green until the remaining jobs, including application build verification if scheduled, finish.
+- No PR was merged and no deployment occurred.
+- Keep Phase 1A and Phase 2 gates open. The production bootstrap/provenance gap, profile/view security issues, and credential-safe authenticated non-production browser acceptance remain unresolved. Persisted target-market context and workspace wiring remain blocked on a reviewed migration/baseline plan.
+- Exact next action: finish and record PR #120 exact-head CI; then inspect the isolated test schema against the production inventory and draft a non-production-only target-market migration/acceptance plan. Do not apply it to production.
