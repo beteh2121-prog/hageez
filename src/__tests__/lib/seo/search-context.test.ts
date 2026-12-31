@@ -51,6 +51,13 @@ describe('validateSearchContext', () => {
     expect(validateSearchContext({ ...context, locale: 'en-US-u-ca-gregory' })).toEqual([]);
   });
 
+  it('accepts extended BCP-47 locale tags longer than the former short limit', () => {
+    expect(validateSearchContext({
+      ...context,
+      locale: 'en-US-u-ca-gregory-nu-latn-hc-h23-fw-mon',
+    })).toEqual([]);
+  });
+
   it('rejects duplicate BCP-47 variants', () => {
     expect(validateSearchContext({ ...context, locale: 'en-US-abcde-abcde' }))
       .toContain('Locale must be a valid BCP-47-style language tag.');
