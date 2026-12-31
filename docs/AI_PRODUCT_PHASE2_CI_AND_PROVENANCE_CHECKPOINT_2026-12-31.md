@@ -108,3 +108,16 @@ The public catalog currently contains 19 tables and **no SEO workspace tables**.
 ### Consequence
 
 The persistent test project is a partial historical Phase 1/early Phase 2 environment, not a deployed copy of the current PR #153 candidate. The clean CI replay is the only environment where the integrated candidate has currently been verified end-to-end. Preserve the persistent projects as read-only until the full baseline, unrecorded creation events, and a forward-only migration plan are reconciled and explicitly authorized.
+
+
+### Expanded read-only catalog inventory for isolated test project
+
+A read-only PostgreSQL catalog query additionally captured the security/structure inventory (counts are for schema `public`, except extensions and functions):
+- 6 public tables; all 6 have RLS enabled; 0 use FORCE ROW LEVEL SECURITY.
+- 19 RLS policies: profiles 1; projects 4; sources 4; content briefs 4; pre-writing decisions 2; candidates 4.
+- 93 table-privilege rows and 800 column-privilege rows.
+- 5 public functions, 6 non-internal triggers, 0 public views/materialized views, 70 constraints and 20 indexes.
+- Extensions: `pg_stat_statements 1.11`, `pgcrypto 1.3`, `plpgsql 1.0`, `supabase_vault 0.3.2`, `uuid-ossp 1.1`.
+- Public functions include `handle_new_user()`, `is_blog_editor()`, `seo_prewrite_decisions_guard()`, `seo_research_set_audit_fields()` and `set_seo_research_candidate_audit_fields()`. The observed `is_blog_editor()` is SECURITY DEFINER, owned by postgres, has fixed `search_path=pg_catalog, public`, and its observed execute ACL is limited to postgres, authenticated and service_role (no PUBLIC/anon entry). The other function ACL/configuration details are preserved in the read-only catalog result; no function was changed.
+
+This is a structural inventory snapshot, not a complete migration source reconstruction. In particular, it does not resolve the missing creation records for the candidate and decision-history tables. Preserve the full schema/privilege/function/trigger/constraint/index baseline before any bootstrap or migration work.
