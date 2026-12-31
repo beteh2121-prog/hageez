@@ -1624,3 +1624,52 @@ After the last documentation update, PR #120 head `ddba3058cc3c2d85004cec9b8c500
 
 ### Next action
 Complete the current exact-head CI check, then continue the baseline dossier with view owner/ACL/dependency review and effective privileges for all 19 tables. Keep all DB and Auth operations read-only until the baseline is complete and separately reviewed.
+
+
+## 2026-12-31 — Superseding checkpoint: exact-head CI and effective privilege reconciliation
+
+### Documentation CI
+- PR #120 remains open, unmerged and non-draft; branch `docs/ai-product-continuity-system`, base `main`.
+- Exact head `031eb3e0910249801c71129e5018c3d2da5eac07`.
+- Exact-head run [#53003549070](https://github.com/beteh2121-prog/hageez/actions/runs/53003549070) completed successfully: **5/5 jobs** — Blog CMS RLS tests, Lint & TypeScript, isolated B2 diagnostic Worker build, Unit tests and Build verification.
+- This is CI verification only; it does not authorize merge or deployment.
+
+### Production table ACL correction — read-only
+A fresh direct ACL expansion and effective-privilege check on production project `ppyvxclxdyyvtrmeklqq` found that the previous handover understated the breadth of table grants.
+
+The following **11 of 19 public tables** explicitly grant both `anon` and `authenticated` all listed table privileges: `DELETE`, `INSERT`, `MAINTAIN`, `REFERENCES`, `SELECT`, `TRIGGER`, `TRUNCATE` and `UPDATE`:
+- `affiliate_clicks`
+- `categories`
+- `download_purchases`
+- `downloads`
+- `kdp_books`
+- `merch`
+- `orders`
+- `profiles`
+- `site_pages`
+- `site_settings`
+- `webhook_logs`
+
+The other eight public tables have narrower direct grants in the current ACL snapshot, generally SELECT for public reads and editor CRUD grants for authenticated users; `blog_media_storage_accounts` is restricted to backend roles. The direct ACL expansion showed no grant-option privileges for the listed anon/authenticated entries.
+
+All 19 public tables still report RLS enabled. Their policies constrain row-level operations, but **RLS does not govern TRUNCATE**. The explicit TRUNCATE grants, as well as MAINTAIN/TRIGGER/REFERENCES grants, therefore require a dedicated least-privilege review. This is a verified over-grant finding, not proof that a particular public API route exposes every SQL operation; actual reachable attack paths and Data API behavior require separate role-level validation. Do not claim exploitation or a confirmed incident.
+
+The current RLS policies for these tables include public SELECT policies and admin/owner predicates for selected operations. Policies are not a substitute for removing unnecessary table ACL privileges. No grants, policies, data or schemas were changed.
+
+### View and function dependency reconciliation
+- `affiliate_stats` and `featured_content` are owned by `postgres`, have no `security_invoker=true` reloption, and currently carry broad view ACLs including anon/authenticated DML privilege bits. Their definitions depend on `kdp_books`, `affiliate_clicks`, `merch` and `downloads`. Their view definitions and source dependencies were rechecked read-only.
+- All 18 non-internal public trigger bindings were enumerated. Category, product, profile, site-page and blog triggers remain attached to their expected public functions.
+- Function ACL review reconfirmed that `handle_new_user()` is SECURITY DEFINER, has no fixed search_path and is executable by anon/authenticated/PUBLIC; it is attached to the Auth user-insert trigger. Do not mechanically revoke its EXECUTE privilege.
+- Trigger functions with default PUBLIC EXECUTE grants include category-tree/category-sync and timestamp functions. Their trigger-only return types, function bodies, search-path dependencies and Auth-hook semantics must be reviewed before any ACL/search_path hardening.
+- `is_blog_editor()` remains SECURITY DEFINER with fixed `search_path=pg_catalog, public`; authenticated execution is required by existing RLS and Storage policies. Preserve this dependency.
+- Installed extension inventory remains five: `pg_stat_statements`, `pgcrypto`, `plpgsql`, `supabase_vault`, `uuid-ossp`. Extension schemas are not all in `public`; a clean bootstrap must account for Supabase-managed extension placement and dependencies.
+
+### Security workstream decision
+The new 11-table ACL finding is broader than PR #119's existing profile-column and two-view proposal. Do not silently expand PR #119. Treat table ACL least-privilege and trigger-function EXECUTE/search_path review as separate proposals with explicit per-table/per-function intended-access matrices and isolated regression coverage. No SQL or Auth configuration was changed.
+
+### Current phase and exact next action
+- Phase 0 remains in progress until a reproducible baseline dossier and provenance gaps are fully classified.
+- Phase 1 remains in progress; authenticated non-production browser acceptance is still unverified.
+- Phase 2 remains in progress; the existing shared search/evidence contracts are CI-verified in their open PR stack, but workspace wiring and persisted target-market/device support remain incomplete and gated on baseline review.
+- Continue the baseline dossier by producing a role × table × operation matrix for all 19 public tables, distinguishing direct ACL grants, inherited/PUBLIC privileges, RLS policy predicates and operations not governed by RLS. Then prepare an isolated test plan; do not apply DDL or alter production permissions.
+- No production or isolated-test database writes, PR merges or deployments occurred in this checkpoint.
