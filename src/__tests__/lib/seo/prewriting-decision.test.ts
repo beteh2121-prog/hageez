@@ -145,6 +145,41 @@ describe('prewriting decision records', () => {
     expect(errors).toContain('Decision timestamp must be a valid ISO timestamp with a real calendar date.');
   });
 
+
+  it('rejects unsupported intent, confidence, fit and evidence states', () => {
+    const record = makeDecision();
+    const invalid = {
+      ...record,
+      intent: 'unexpected-intent',
+      intentConfidence: 'certain',
+      contentTypeFit: 'perfect',
+      evidenceReadiness: 'verified',
+    };
+
+    const errors = validatePrewritingDecisionRecord(invalid as never);
+
+    expect(errors).toContain('Search intent is not supported.');
+    expect(errors).toContain('Intent confidence is not supported.');
+    expect(errors).toContain('Content-type fit is not supported.');
+    expect(errors).toContain('Evidence readiness is not supported.');
+  });
+
+  it('rejects a non-string timestamp without throwing', () => {
+    const record = makeDecision();
+    const errors = validatePrewritingDecisionRecord({
+      ...record,
+      decidedAt: null,
+    } as never);
+
+    expect(errors).toContain('Decision timestamp must be a valid ISO timestamp with a real calendar date.');
+  });
+
+  it('rejects a non-object decision record without throwing', () => {
+    expect(validatePrewritingDecisionRecord(null as never)).toEqual([
+      'Decision record must be an object.',
+    ]);
+  });
+
   it('detects a tampered override flag and unsupported selected action', () => {
     const record = makeDecision({ selectedAction: 'stop', overrideReason: 'Editorial decision.' });
     const errors = validatePrewritingDecisionRecord({
