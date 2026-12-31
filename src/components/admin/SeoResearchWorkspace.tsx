@@ -296,7 +296,7 @@ export default function SeoResearchWorkspace() {
         toast.error('Could not load saved decision history.');
         setDecisionHistory([]);
       } else {
-        setDecisionHistory((decisionResult.data ?? []) as PrewritingDecisionHistoryRow[]);
+        setDecisionHistory((decisionResult.data ?? []) as unknown as PrewritingDecisionHistoryRow[]);
       }
       setLoadingDecisionHistory(false);
       setLoadingDetails(false);
@@ -588,7 +588,7 @@ ${source.title || source.url}`)) return;
           .eq('project_id', projectId)
           .eq('submission_key', decisionSubmissionKey)
           .maybeSingle();
-        if (!existing.error && existing.data) saved = existing.data as PrewritingDecisionHistoryRow;
+        if (!existing.error && existing.data) saved = existing.data as unknown as PrewritingDecisionHistoryRow;
       }
 
       if (!saved) {
