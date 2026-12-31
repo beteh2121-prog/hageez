@@ -5,6 +5,14 @@ import { Plus, Search, Link2, Save, FileText, Layers3, Pencil, Trash2, X } from 
 import { toast } from 'sonner';
 import Breadcrumb from '@/components/admin/Breadcrumb';
 import { createClient } from '@/lib/supabase/client';
+import { assessResearchProjectForPrewriting } from '@/lib/seo/prewriting-workspace-adapter';
+import {
+  createPrewritingDecisionRecord,
+  validatePrewritingDecisionRecord,
+  type EvidenceReadiness,
+  type PrewritingAction,
+  type PrewritingDecisionRecord,
+} from '@/lib/seo/prewriting-decision';
 
 type ContentType =
   | 'blog_article'
@@ -103,6 +111,12 @@ export default function SeoResearchWorkspace() {
     // Project-specific edit state must never carry over to another project.
     setEditingProject(false);
     setEditingSourceId(null);
+    setEvidenceReadiness('not_reviewed');
+    setSelectedPrewritingAction('gather_more_evidence');
+    setPrewritingActionTouched(false);
+    setDecisionRationale('');
+    setOverrideReason('');
+    setDecisionDraft(null);
   }
 
   const [title, setTitle] = useState('');
@@ -129,6 +143,12 @@ export default function SeoResearchWorkspace() {
   const [editingSourceId, setEditingSourceId] = useState<string | null>(null);
   const [sourceEdit, setSourceEdit] = useState({ url: '', title: '', publisher: '', evidence: '' });
   const [savingSourceEdit, setSavingSourceEdit] = useState(false);
+  const [evidenceReadiness, setEvidenceReadiness] = useState<EvidenceReadiness>('not_reviewed');
+  const [selectedPrewritingAction, setSelectedPrewritingAction] = useState<PrewritingAction>('gather_more_evidence');
+  const [prewritingActionTouched, setPrewritingActionTouched] = useState(false);
+  const [decisionRationale, setDecisionRationale] = useState('');
+  const [overrideReason, setOverrideReason] = useState('');
+  const [decisionDraft, setDecisionDraft] = useState<PrewritingDecisionRecord | null>(null);
 
   const loadProjects = useCallback(async () => {
     setLoading(true);
@@ -154,6 +174,21 @@ export default function SeoResearchWorkspace() {
   }, [loadProjects]);
 
   const selectedProject = projects.find((project) => project.id === selectedProjectId) ?? null;
+  const prewritingAssessment = useMemo(() => selectedProject
+    ? assessResearchProjectForPrewriting({
+      topic: selectedProject.topic,
+      primaryKeyword: selectedProject.primary_keyword,
+      locale: selectedProject.locale,
+      contentType: selectedProject.content_type,
+      evidenceReadiness,
+    })
+    : null, [selectedProject, evidenceReadiness]);
+
+  useEffect(() => {
+    if (prewritingAssessment && !prewritingActionTouched) {
+      setSelectedPrewritingAction(prewritingAssessment.recommendation);
+    }
+  }, [prewritingAssessment, prewritingActionTouched]);
   const filteredProjects = useMemo(() => {
     const term = search.trim().toLowerCase();
     if (!term) return projects;
@@ -434,6 +469,48 @@ ${source.title || source.url}`)) return;
     setSavingSource(false);
   }
 
+  async function preparePrewritingDecision(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedProject || !prewritingAssessment) return;
+    if (!decisionRationale.trim()) {
+      toast.error('Add a rationale for the editor decision.');
+      return;
+    }
+    const isOverride = selectedPrewritingAction !== prewritingAssessment.recommendation;
+    if (isOverride && !overrideReason.trim()) {
+      toast.error('Explain why the selected action differs from the recommendation.');
+      return;
+    }
+
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    if (authError || !authData.user?.id) {
+      toast.error('A signed-in editor is required to prepare this decision.');
+      return;
+    }
+
+    const record = createPrewritingDecisionRecord({
+      id: `draft-${selectedProject.id}-${Date.now()}`,
+      query: prewritingAssessment.query,
+      contentType: selectedProject.content_type,
+      intent: prewritingAssessment.intentAnalysis.primaryIntent,
+      intentConfidence: prewritingAssessment.intentAnalysis.confidence,
+      contentTypeFit: prewritingAssessment.contentTypeFit.fit,
+      evidenceReadiness,
+      selectedAction: selectedPrewritingAction,
+      rationale: decisionRationale,
+      overrideReason: isOverride ? overrideReason : null,
+      decidedBy: authData.user.id,
+      decidedAt: new Date().toISOString(),
+    });
+    const errors = validatePrewritingDecisionRecord(record);
+    if (errors.length) {
+      toast.error(errors[0]);
+      return;
+    }
+    setDecisionDraft(record);
+    toast.success('Decision draft prepared in this session. Audit-history saving is not enabled yet.');
+  }
+
   async function saveBrief(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedProject) return;
@@ -672,13 +749,130 @@ ${source.title || source.url}`)) return;
                     {briefId && <span className="ml-auto text-xs text-green-700">Saved</span>}
                   </div>
                   <p className="mb-3 text-xs leading-relaxed text-charcoal/50">A shared brief structure with a content-type-specific recommended format. No content is generated or published automatically.</p>
+                  {prewritingAssessment && (
+                    <section aria-labelledby="prewriting-heading" className="mb-5 rounded-brand border border-gold/20 bg-cream/40 p-4">
+                      <h4 id="prewriting-heading" className="font-serif text-base text-brown">Search intent & pre-writing decision</h4>
+                      <p className="mt-1 text-xs leading-relaxed text-charcoal/55">
+                        Manual-first heuristic analysis of the project keyword or topic. This is not a live SERP result, provider metric, ranking prediction, or factual verification.
+                      </p>
+                      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                        <div>
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-charcoal/45">Analyzed query</p>
+                          <p className="mt-1 break-words text-sm text-charcoal">{prewritingAssessment.query || 'No keyword or topic entered'}</p>
+                        </div>
+                        <div>
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-charcoal/45">Heuristic intent</p>
+                          <p className="mt-1 text-sm font-semibold text-brown">{prewritingAssessment.intentAnalysis.primaryIntent.replace('-', ' ')}</p>
+                          <p className="mt-1 text-xs text-charcoal/55">Analyzer confidence: {prewritingAssessment.intentAnalysis.confidence}</p>
+                        </div>
+                      </div>
+                      <p className="mt-3 text-xs leading-relaxed text-charcoal/70">{prewritingAssessment.intentAnalysis.explanation}</p>
+                      {prewritingAssessment.intentAnalysis.signals.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {prewritingAssessment.intentAnalysis.signals.map((signal) => (
+                            <span key={`${signal.intent}-${signal.phrase}`} className="rounded-full border border-gold/20 bg-white px-2 py-1 text-[11px] text-charcoal/65">
+                              {signal.intent.replace('-', ' ')}: “{signal.phrase}”
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      <div className="mt-3 rounded-brand border border-gold/15 bg-white p-3">
+                        <p className="text-xs font-semibold text-brown">Content-type fit: {prewritingAssessment.contentTypeFit.fit}</p>
+                        <p className="mt-1 text-xs leading-relaxed text-charcoal/60">{prewritingAssessment.contentTypeFit.rationale}</p>
+                      </div>
+                      <label className="mt-3 block text-xs text-charcoal/70">
+                        Editor evidence-readiness assessment
+                        <select
+                          aria-label="Evidence readiness"
+                          value={evidenceReadiness}
+                          onChange={(event) => {
+                            setEvidenceReadiness(event.target.value as EvidenceReadiness);
+                            setDecisionDraft(null);
+                          }}
+                          className="mt-1 w-full rounded-brand border border-gold/20 bg-white px-3 py-2 text-sm text-charcoal"
+                        >
+                          <option value="not_reviewed">Not reviewed</option>
+                          <option value="insufficient">Insufficient</option>
+                          <option value="conflicting">Conflicting evidence</option>
+                          <option value="adequate">Adequate after editor review</option>
+                        </select>
+                      </label>
+                      <p className="mt-1 text-[11px] text-charcoal/45">
+                        {sources.length} manually saved source reference(s). Source count does not determine evidence readiness; review the source content and select the assessment above.
+                      </p>
+                      <div className="mt-3 rounded-brand border border-gold/15 bg-white p-3">
+                        <p className="text-xs font-semibold text-brown">Suggested next action: {prewritingAssessment.recommendation.replaceAll('_', ' ')}</p>
+                        <form onSubmit={preparePrewritingDecision} className="mt-3 space-y-2">
+                          <label className="block text-xs text-charcoal/70">
+                            Editor-selected action
+                            <select
+                              aria-label="Selected action"
+                              value={selectedPrewritingAction}
+                              onChange={(event) => {
+                                setSelectedPrewritingAction(event.target.value as PrewritingAction);
+                                setPrewritingActionTouched(true);
+                                setDecisionDraft(null);
+                              }}
+                              className="mt-1 w-full rounded-brand border border-gold/20 bg-white px-3 py-2 text-sm text-charcoal"
+                            >
+                              <option value="proceed">Proceed</option>
+                              <option value="revise_target">Revise target / content type</option>
+                              <option value="gather_more_evidence">Gather more evidence</option>
+                              <option value="stop">Stop</option>
+                            </select>
+                          </label>
+                          <label className="block text-xs text-charcoal/70">
+                            Decision rationale
+                            <textarea
+                              required
+                              maxLength={2000}
+                              rows={2}
+                              value={decisionRationale}
+                              onChange={(event) => {
+                                setDecisionRationale(event.target.value);
+                                setDecisionDraft(null);
+                              }}
+                              className="mt-1 w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal"
+                              placeholder="Explain the editorial decision."
+                            />
+                          </label>
+                          {selectedPrewritingAction !== prewritingAssessment.recommendation && (
+                            <label className="block text-xs text-charcoal/70">
+                              Override reason (required)
+                              <textarea
+                                required
+                                maxLength={2000}
+                                rows={2}
+                                value={overrideReason}
+                                onChange={(event) => {
+                                  setOverrideReason(event.target.value);
+                                  setDecisionDraft(null);
+                                }}
+                                className="mt-1 w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal"
+                                placeholder="Why is the editor choosing a different action?"
+                              />
+                            </label>
+                          )}
+                          <button type="submit" className="btn-secondary text-sm">Prepare decision record</button>
+                        </form>
+                        {decisionDraft && (
+                          <p role="status" className="mt-3 rounded-brand border border-amber-200 bg-amber-50 p-2 text-xs leading-relaxed text-amber-900">
+                            Decision draft prepared for {decisionDraft.selectedAction.replaceAll('_', ' ')}. It is held only in this browser session and is not saved to audit history or the database.
+                          </p>
+                        )}
+                      </div>
+                      <p className="mt-2 text-[11px] leading-relaxed text-charcoal/45">
+                        Search-volume and keyword-difficulty metrics are unavailable in this manual-only analysis. No numeric values are estimated. Related terms and questions are not inferred from this heuristic.
+                      </p>
+                    </section>
+                  )}
                   <form onSubmit={saveBrief} className="space-y-3">
                     <label className="block text-xs text-charcoal/60">
                       Search intent notes
                       <textarea rows={3} maxLength={3000} value={brief.searchIntent} onChange={(event) => setBrief((current) => ({ ...current, searchIntent: event.target.value }))} className="mt-1 w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal" />
                     </label>
                     <label className="block text-xs text-charcoal/60">
-                      Confidence
+                      Editor confidence (brief)
                       <select value={brief.confidence} onChange={(event) => setBrief((current) => ({ ...current, confidence: event.target.value as ContentBrief['intent_confidence'] }))} className="mt-1 w-full rounded-brand border border-gold/20 bg-white px-3 py-2 text-sm text-charcoal">
                         <option value="not_assessed">Not assessed</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
                       </select>
