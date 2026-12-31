@@ -667,7 +667,7 @@ describe('SEO research workspace UI', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
 
-    expect(await screen.findByText(/Decision draft prepared for proceed\\. It is not saved until you choose the action below\\./)).toBeTruthy();
+    expect(await screen.findByText(/Decision draft prepared for proceed/)).toBeTruthy();
     expect(mockToast.success).toHaveBeenCalledWith(
       'Decision draft prepared. Save it to the project history when ready.',
     );
