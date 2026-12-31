@@ -517,3 +517,44 @@ PR [#129](https://github.com/beteh2121-prog/hageez/pull/129) implements the dete
 This does **not** complete Phase 2. The user-facing workflow, explainable intent/evidence display, related terms/questions, manual-only fallback, unsupported locale, missing metrics, provider outage/quota exhaustion and partial response handling remain to be integrated/tested against the existing HaGeez editor and Phase 1A contracts.
 
 **Next action:** inspect the current research workspace and content-brief UI alongside Phase 2 domain types, then implement a narrowly scoped editor-facing integration without creating a duplicate CMS or prematurely adding provider/persistence infrastructure. Phase 1A authenticated acceptance and production schema/migration provenance remain separate gates.
+
+
+## Phase 2 editor-integration contract — design checkpoint (2026-12-31)
+
+The Phase 1A workspace and Phase 2 domain modules have been inspected together. The following contract is the implementation boundary for the editor-facing workflow; it is deliberately additive and does not alter the existing brief or catalog models.
+
+### 1. Keep the two confidence concepts distinct
+
+- Existing `seo_content_briefs.intent_confidence` (`not_assessed | low | medium | high`) remains the editor-entered assessment attached to the saved brief.
+- Phase 2 `SearchIntentAnalysis.confidence` (`none | low | moderate | high`) remains the confidence of the deterministic heuristic classification.
+- Display both with explicit labels when both are available. Never copy one into the other's field, silently map `medium` to `moderate`, or treat the editor's confidence as proof of analyzer accuracy.
+- Search intent is a separate typed Phase 2 result (`informational`, `navigational`, `commercial-investigation`, `transactional`, `mixed`, `unclear`); the existing free-text `search_intent` remains editorial notes and is not parsed as an enum.
+
+### 2. Derive recommendations only from explicit inputs
+
+- Use the project's primary keyword when present; otherwise use its topic as the query passed to `analyzeSearchIntent`, together with the saved locale.
+- Reuse the existing six-value Phase 1A content-type contract and `assessContentTypeFit`; do not create a second content-type taxonomy.
+- Evidence readiness (`not_reviewed | insufficient | conflicting | adequate`) must be explicitly selected or reviewed by the editor. Do not infer it from source count, source URLs, or the presence of excerpts.
+- Pass the resulting intent, analyzer confidence, content-type fit and editor-assessed evidence readiness to the existing `recommendPrewritingAction` domain function.
+- Recommendations remain guidance. The editor selects the actual action, including `stop`; an override requires an explanation. Unsupported locales remain `unclear`/`none` and must be disclosed, not force-classified.
+
+### 3. Persist decisions as auditable records, not brief metadata
+
+- Do not overload `seo_content_briefs.metadata_recommendations` or unrelated brief fields.
+- Proposed persistence boundary: a separate append-only `seo_pre_writing_decisions` record linked to `seo_research_projects` (and optionally the current brief). Preserve query/content-type/locale context, intent and analyzer confidence, fit, editor-assessed evidence readiness, recommended and selected actions, rationale, override reason, actor and decision timestamp.
+- A later decision supersedes an earlier one by creating a new record; it does not silently rewrite decision history. Read/insert authorization must follow the existing editor/admin RLS boundary, and the authenticated actor must match `auth.uid()`. The database should own the authoritative timestamp.
+- This is a design proposal, not an applied schema. The exact table shape, RLS policies, grants, indexes, immutable-history behavior and isolated PostgreSQL tests must be reviewed before SQL is added. No production migration is authorized.
+
+### 4. UI integration boundary
+
+- Integrate into the existing `/admin/seo-research` workspace and selected project's brief panel. Do not create another CMS, editor, project workspace or publishing path.
+- Keep manual-only operation complete: editor-entered topic, keyword, source notes and evidence assessment must work with no provider configured.
+- Show heuristic limitations, evidence provenance, missing metrics and unsupported-locale state. No numeric metric is fabricated.
+- Handle unavailable/partial provider data without blocking manual work. Provider selection, credentials, crawling and paid services remain outside this work package.
+- Saving a decision is an explicit editor action. It does not mutate a product, book, download, category or blog post and does not publish content.
+
+### 5. Acceptance tests for the integration slice
+
+Cover all six content types; blank keyword fallback to topic; unsupported locale; ambiguous/mixed intent; distinct editor/analyzer confidence labels; every evidence-readiness state; all recommended and editor-overridden actions; required rationale/override reason; authenticated actor and server timestamp; decision history; denied customer/anonymous access; missing metrics; and manual operation with no provider. Keep mocked UI tests distinct from real authenticated browser acceptance.
+
+**Next implementation unit:** build the typed UI-to-domain adapter and editor-facing decision controls against the existing workspace. Keep persistence behind the separately reviewed append-only table contract; do not add schema or provider code in the same unreviewed step.
