@@ -1185,7 +1185,7 @@ Verified implemented areas: intent taxonomy and mixed/unclear handling; unsuppor
 
 Concrete gaps:
 - No dedicated target-market field exists in the research project form/schema. Locale, language, device, audience and editorial context exist, but target market is a distinct search context and must not be silently conflated with audience or locale.
-- No provider-neutral SERP observation/result-format contract or keyword-suggestion adapter exists yet.
+- Manual-first SERP result observations already exist in PR #125 (search-result-observation.ts), with snapshot validation/comparison in PR #127 (search-result-snapshot.ts). Both are separate open, CI-green PRs and are not yet integrated into the PR #143 workspace stack. No live provider acquisition adapter or automated keyword-suggestion adapter exists yet.
 - No provider has been evaluated/selected. Live SERP, volume/KD and provider outage/quota/partial-response behavior are not implemented; do not imply otherwise.
 - Authenticated non-production browser acceptance remains outstanding.
 
@@ -1209,3 +1209,13 @@ These have been corrected on PR #145 head `368f83092c726b09d4d53e2824a51baa43238
 - add tests for extended/duplicate locale variants, missing timezone and large valid sample sizes.
 
 New exact-head CI run #52991117590 is queued/pending. Prior successful CI does not certify this newer head. PR #146 is a validation-only mirror against main and must not be merged. The incremental changes over PR #143 remain limited to the two files in PR #145. No provider, DB, production or deployment change.
+
+
+## 2026-12-31 — Superseding correction: reuse existing Phase 2 observation work
+
+The prior exit review incorrectly stated that no SERP observation contract existed. Source inspection confirms:
+- PR #124: manual-first keyword evidence and metric provenance; exact-head run #52719629054 passed 5/5.
+- PR #125: manual-first SERP result observations in src/lib/seo/search-result-observation.ts; exact-head run #52720824589 passed 5/5.
+- PR #127: search-result snapshot validation, summary and comparison in src/lib/seo/search-result-snapshot.ts; exact-head run #52724741121 passed 5/5.
+
+These PRs remain open/unmerged and are not in the PR #143 workspace stack. PR #145 has therefore been narrowed to a shared SearchContext domain type/validator only; it no longer duplicates the P2.4 observation record. The shared context is not yet composed into PR #124/#125 or wired to the workspace. Target-market persistence remains a separate gap pending migration-baseline reconciliation. No live provider acquisition adapter or automated keyword-suggestion adapter has been selected or implemented. This correction supersedes the earlier inaccurate no-observation-contract statement.
