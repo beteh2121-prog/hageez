@@ -65,8 +65,7 @@ function createClientMock() {
         const row = {
           id: 'observation-1',
           ...payload,
-          verification_status: 'unverified',
-          verified_by: null,
+              verified_by: null,
         } as Row;
         rows.unshift(row);
         return { data: row, error: null };
@@ -137,6 +136,7 @@ describe('SEO SERP observation capture panel', () => {
 
     expect(await screen.findByText('1. Orthodox study resources')).toBeTruthy();
     expect(mock.insertPayloads).toHaveLength(1);
+    expect(mock.insertPayloads[0]).not.toHaveProperty('verification_status');
     expect(mock.insertPayloads[0]).toMatchObject({
       project_id: 'project-1',
       query: 'Ethiopian Orthodox study books',
