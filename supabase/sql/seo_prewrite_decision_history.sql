@@ -145,9 +145,205 @@ begin
   loop
     if jsonb_typeof(v_item) <> 'object'
       or jsonb_typeof(v_item -> 'source_id') <> 'string'
+      or char_length(v_item ->> 'source_id') <> 36
+      or (v_item ->> 'source_id') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}
+      or v_item ->> 'verification_status' not in (
+        'unverified', 'editor_verified', 'needs_review'
+      ) then
+      raise exception 'Invalid evidence snapshot item'
+        using errcode = '23514';
+    end if;
+  end loop;
+
+  new.decided_by := (select auth.uid());
+  new.decided_at := clock_timestamp();
+  return new;
+end;
+$seo_prewrite_guard$;
+
+revoke all on function public.seo_prewrite_decisions_guard()
+  from public, anon, authenticated;
+
+create trigger seo_prewrite_decisions_append_only
+  before insert or update or delete on public.seo_prewrite_decisions
+  for each row execute function public.seo_prewrite_decisions_guard();
+
+revoke all on table public.seo_prewrite_decisions
+  from public, anon, authenticated;
+
+grant select on table public.seo_prewrite_decisions to authenticated;
+grant insert (
+  project_id,
+  project_snapshot,
+  record_schema_version,
+  analyzer_version,
+  intent,
+  intent_confidence,
+  intent_analysis_snapshot,
+  content_type_fit,
+  content_type_fit_rationale,
+  evidence_readiness,
+  evidence_snapshot,
+  recommended_action,
+  selected_action,
+  rationale,
+  override_reason
+) on table public.seo_prewrite_decisions to authenticated;
+
+create policy "Editorial users read SEO pre-writing decisions"
+  on public.seo_prewrite_decisions for select to authenticated
+  using (public.is_blog_editor());
+
+create policy "Editorial users create SEO pre-writing decisions"
+  on public.seo_prewrite_decisions for insert to authenticated
+  with check (
+    public.is_blog_editor()
+    and decided_by = (select auth.uid())
+  );
+
+commit;
+
       or jsonb_typeof(v_item -> 'url') <> 'string'
       or char_length(v_item ->> 'url') not between 9 and 2048
-      or (v_item ->> 'url') !~* '^https?://[^[:space:]]+$'
+      or (v_item ->> 'url') !~* '^https?://[^[:space:]]+
+      or v_item ->> 'verification_status' not in (
+        'unverified', 'editor_verified', 'needs_review'
+      ) then
+      raise exception 'Invalid evidence snapshot item'
+        using errcode = '23514';
+    end if;
+  end loop;
+
+  new.decided_by := (select auth.uid());
+  new.decided_at := clock_timestamp();
+  return new;
+end;
+$seo_prewrite_guard$;
+
+revoke all on function public.seo_prewrite_decisions_guard()
+  from public, anon, authenticated;
+
+create trigger seo_prewrite_decisions_append_only
+  before insert or update or delete on public.seo_prewrite_decisions
+  for each row execute function public.seo_prewrite_decisions_guard();
+
+revoke all on table public.seo_prewrite_decisions
+  from public, anon, authenticated;
+
+grant select on table public.seo_prewrite_decisions to authenticated;
+grant insert (
+  project_id,
+  project_snapshot,
+  record_schema_version,
+  analyzer_version,
+  intent,
+  intent_confidence,
+  intent_analysis_snapshot,
+  content_type_fit,
+  content_type_fit_rationale,
+  evidence_readiness,
+  evidence_snapshot,
+  recommended_action,
+  selected_action,
+  rationale,
+  override_reason
+) on table public.seo_prewrite_decisions to authenticated;
+
+create policy "Editorial users read SEO pre-writing decisions"
+  on public.seo_prewrite_decisions for select to authenticated
+  using (public.is_blog_editor());
+
+create policy "Editorial users create SEO pre-writing decisions"
+  on public.seo_prewrite_decisions for insert to authenticated
+  with check (
+    public.is_blog_editor()
+    and decided_by = (select auth.uid())
+  );
+
+commit;
+
+      or (v_item ->> 'url') ~* '^https?://[^/]*@'
+      or (
+        v_item ? 'title'
+        and v_item -> 'title' <> 'null'::jsonb
+        and (
+          jsonb_typeof(v_item -> 'title') <> 'string'
+          or char_length(v_item ->> 'title') > 500
+        )
+      )
+      or (
+        v_item ? 'publisher'
+        and v_item -> 'publisher' <> 'null'::jsonb
+        and (
+          jsonb_typeof(v_item -> 'publisher') <> 'string'
+          or char_length(v_item ->> 'publisher') > 250
+        )
+      )
+      or (
+        v_item ? 'published_at'
+        and v_item -> 'published_at' <> 'null'::jsonb
+        and (
+          jsonb_typeof(v_item -> 'published_at') <> 'string'
+          or (v_item ->> 'published_at') !~ '^\\d{4}-\\d{2}-\\d{2}
+      or v_item ->> 'verification_status' not in (
+        'unverified', 'editor_verified', 'needs_review'
+      ) then
+      raise exception 'Invalid evidence snapshot item'
+        using errcode = '23514';
+    end if;
+  end loop;
+
+  new.decided_by := (select auth.uid());
+  new.decided_at := clock_timestamp();
+  return new;
+end;
+$seo_prewrite_guard$;
+
+revoke all on function public.seo_prewrite_decisions_guard()
+  from public, anon, authenticated;
+
+create trigger seo_prewrite_decisions_append_only
+  before insert or update or delete on public.seo_prewrite_decisions
+  for each row execute function public.seo_prewrite_decisions_guard();
+
+revoke all on table public.seo_prewrite_decisions
+  from public, anon, authenticated;
+
+grant select on table public.seo_prewrite_decisions to authenticated;
+grant insert (
+  project_id,
+  project_snapshot,
+  record_schema_version,
+  analyzer_version,
+  intent,
+  intent_confidence,
+  intent_analysis_snapshot,
+  content_type_fit,
+  content_type_fit_rationale,
+  evidence_readiness,
+  evidence_snapshot,
+  recommended_action,
+  selected_action,
+  rationale,
+  override_reason
+) on table public.seo_prewrite_decisions to authenticated;
+
+create policy "Editorial users read SEO pre-writing decisions"
+  on public.seo_prewrite_decisions for select to authenticated
+  using (public.is_blog_editor());
+
+create policy "Editorial users create SEO pre-writing decisions"
+  on public.seo_prewrite_decisions for insert to authenticated
+  with check (
+    public.is_blog_editor()
+    and decided_by = (select auth.uid())
+  );
+
+commit;
+
+        )
+      )
+      or jsonb_typeof(v_item -> 'captured_at') <> 'string'
       or jsonb_typeof(v_item -> 'verification_status') <> 'string'
       or v_item ->> 'verification_status' not in (
         'unverified', 'editor_verified', 'needs_review'
