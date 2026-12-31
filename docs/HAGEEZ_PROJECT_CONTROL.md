@@ -1101,3 +1101,15 @@ P2.8 durable decision-history integration is automated-CI verified, but PR accep
 - P2.11 full-workspace integration coverage is pending exact-head CI. It is test-only and adds no runtime behavior.
 - **Single next engineering action:** finish exact-head run #52981912109, inspect all five job results and the final test diff, fix any failures, then update the roadmap/control handover with the final evidence. Afterward assess remaining integration gaps (project/evidence switch invalidation, unsupported locale and manual-only edge cases) before declaring Phase 2 complete.
 - No PR merge, production SQL/migration, deployment, paid provider or production configuration change occurred.
+
+
+## 2026-12-31 — P2.11 evidence/project invalidation coverage update (current pending head)
+
+- PR #143 remains open/draft and stacked on PR #141. Its current head is `716d8a9540066351a431bf293fc47f24c06facb4`; it extends the all-six-catalog workspace test with explicit assertions that adding a source invalidates a prepared decision and resets evidence readiness, and that switching projects clears the prepared decision and resets evidence readiness.
+- The previous head `7fdf7d9339b368469b98340903ccdb17014d5571` passed all five jobs in run #52981912109 (33 test files / 219 tests). This result does not certify the newer head.
+- Exact-head run #52982982279 for `716d8a9540066351a431bf293fc47f24c06facb4` is in progress. Blog CMS RLS, lint/TypeScript and isolated B2 Worker build have passed; unit tests are in progress; application/Cloudflare build is not yet complete. Do not mark the new head CI-verified until all five jobs pass.
+- PR #144 validation-only branch was fast-forwarded to the same current head and targets main only; do not merge. PR #143 and #144 contain test-only changes.
+- PR #120 docs branch head `8339c0018d90fc6d54e49240925bbce117e9232c` passed exact-head CI 5/5 in run #52982214942 before this documentation revision.
+- The isolated test DB still has five test migration records and zero project/source/candidate/decision-history rows after rollback tests. Production remains untouched.
+
+**Next action:** finish exact-head run #52982982279, review the final test diff and update this handover with the final CI result. Phase 2 remains In progress.
