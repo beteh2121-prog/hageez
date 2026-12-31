@@ -590,3 +590,27 @@ No production Supabase changes, merges, deployments, or paid provider integratio
 - PR #131 adapter branch has all five CI jobs passing on head `a71d595323c9fb3d3606ef3cdaf273f0194b8085`, run #52959941683.
 
 **Next:** exact-head CI for PR #133, then implement/test the additive append-only SQL contract against isolated test only. No production migration, merge or deployment.
+
+
+## 21. P2.7 editor integration and P2.8 decision-history persistence foundation (2026-12-31)
+
+### P2.7 — editor-facing workflow
+- PR [#133](https://github.com/beteh2121-prog/hageez/pull/133), branch `feat/phase-2-prewriting-editor-workspace`, exact head `eae17f3a16f8747f6982d9917fc3c658e009fe8a`.
+- Exact-head run [#52961125458](https://github.com/beteh2121-prog/hageez/actions/runs/52961125458) passed all five required CI jobs, including the full application/Cloudflare Worker build.
+- Existing workspace UI displays manual-first intent and confidence, rule explanation/signals, content-type fit, explicit evidence readiness, recommendation, editor-selected action, rationale and override reason. Brief confidence is kept distinct from analyzer confidence.
+- Decision draft is session-local and clearly labeled as not persisted. P2.7 is implementation/CI-verified, not yet merged or production-accepted.
+
+### P2.8 — append-only persistence foundation
+- PR [#135](https://github.com/beteh2121-prog/hageez/pull/135), branch `feat/phase-2-prewriting-decision-history-schema`, exact head `2535fb9f231db1488e688a9a6788d918347b1ec4`.
+- Exact-head run [#52961346402](https://github.com/beteh2121-prog/hageez/actions/runs/52961346402) had four of five jobs passed; full Build verification was still in progress at the latest check. P2.8 remains CI-pending until all five jobs complete successfully.
+- Test-only SQL artifact and RLS/immutability tests are in `supabase/sql/seo_prewrite_decision_history.sql` and `supabase/tests/seo_prewrite_decision_history.sql`. The test harness includes the new suite.
+- The table stores immutable project, intent and evidence snapshots; records analyzer version and editorial decision; assigns actor and timestamp in the database; grants authenticated app roles only SELECT/INSERT; enforces editor/admin RLS; and blocks update/delete. No project FK is used so decision history survives project deletion.
+- CI's disposable PostgreSQL RLS test job passed, including the new decision-history test suite. This does not yet validate the connected isolated Supabase test project.
+- No SQL has been applied to isolated or production Supabase. After full CI and final review, the next validation target is isolated test project `bqqyypubmndfvonortbr`, never production.
+
+### Next implementation sequence
+1. Complete exact-head PR #135 CI.
+2. Validate schema, grants, policies, triggers, indexes and behavior in the isolated test project.
+3. Implement explicit durable save/reload and failure handling in the existing editor workflow, with actor/history display and regression tests.
+4. Complete related-term/question UI and the full Phase 2 acceptance matrix; keep provider failure states conditional on selecting a real provider.
+5. Preserve Phase 1A authenticated-browser and production-baseline gates as independent release blockers.
