@@ -38,21 +38,21 @@ jobs:
     runs-on: ubuntu-latest
     needs: test
     env:
-      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      FOURTHWALL_STORE_URL: ${{ secrets.FOURTHWALL_STORE_URL }}
-      NEXT_PUBLIC_FOURTHWALL_STORE_URL: ${{ secrets.FOURTHWALL_STORE_URL }}
-      FOURTHWALL_WEBHOOK_SECRET: ${{ secrets.FOURTHWALL_WEBHOOK_SECRET }}
-      FOURTHWALL_STOREFRONT_TOKEN: ${{ secrets.FOURTHWALL_STOREFRONT_TOKEN }}
-      GUMROAD_ACCESS_TOKEN: ${{ secrets.GUMROAD_ACCESS_TOKEN }}
-      CRON_SECRET: ${{ secrets.CRON_SECRET }}
-      NEXT_PUBLIC_AMAZON_AFFILIATE_TAG: ${{ secrets.NEXT_PUBLIC_AMAZON_AFFILIATE_TAG }}
-      AMAZON_AFFILIATE_TAG: ${{ secrets.NEXT_PUBLIC_AMAZON_AFFILIATE_TAG }}
-      IP_HASH_SALT: ${{ secrets.IP_HASH_SALT }}
-      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-      RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
-      NEXT_PUBLIC_SITE_URL: ${{ secrets.NEXT_PUBLIC_SITE_URL }}
+      NEXT_PUBLIC_SUPABASE_URL: \${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: \${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: \${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      FOURTHWALL_STORE_URL: \${{ secrets.FOURTHWALL_STORE_URL }}
+      NEXT_PUBLIC_FOURTHWALL_STORE_URL: \${{ secrets.FOURTHWALL_STORE_URL }}
+      FOURTHWALL_WEBHOOK_SECRET: \${{ secrets.FOURTHWALL_WEBHOOK_SECRET }}
+      FOURTHWALL_STOREFRONT_TOKEN: \${{ secrets.FOURTHWALL_STOREFRONT_TOKEN }}
+      GUMROAD_ACCESS_TOKEN: \${{ secrets.GUMROAD_ACCESS_TOKEN }}
+      CRON_SECRET: \${{ secrets.CRON_SECRET }}
+      NEXT_PUBLIC_AMAZON_AFFILIATE_TAG: \${{ secrets.NEXT_PUBLIC_AMAZON_AFFILIATE_TAG }}
+      AMAZON_AFFILIATE_TAG: \${{ secrets.NEXT_PUBLIC_AMAZON_AFFILIATE_TAG }}
+      IP_HASH_SALT: \${{ secrets.IP_HASH_SALT }}
+      RESEND_API_KEY: \${{ secrets.RESEND_API_KEY }}
+      RESEND_FROM_EMAIL: \${{ secrets.RESEND_FROM_EMAIL }}
+      NEXT_PUBLIC_SITE_URL: \${{ secrets.NEXT_PUBLIC_SITE_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -83,11 +83,19 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@v4
-      - name: Run isolated PostgreSQL RLS tests
+      - name: Run isolated PostgreSQL RLS tests and clean SEO replay
         env:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d hageez_test -v ON_ERROR_STOP=1 -f supabase/tests/blog_cms_rls.sql
+          psql -h localhost -U postgres -d hageez_test -v ON_ERROR_STOP=1 -f supabase/tests/seo_schema_snapshot.sql
+      - name: Upload deterministic SEO catalog snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: seo-schema-catalog-snapshot
+          path: /tmp/seo-schema-catalog.json
+          if-no-files-found: error
+          retention-days: 14
 
   b2-smoke-worker-build:
     name: Isolated B2 diagnostic Worker build
