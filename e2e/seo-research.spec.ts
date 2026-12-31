@@ -80,6 +80,43 @@ test('editors can create, edit, and reload a persisted whole-catalog research pr
   });
   await expect(reloadedEditForm.getByLabel('Target market')).toHaveValue('United Kingdom');
   await expect(reloadedEditForm.getByLabel('Device focus')).toHaveValue('mobile');
+
+  // Exercise source lifecycle before using the source as metric provenance.
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.getByPlaceholder('Source title', { exact: true }).fill('Edited E2E evidence source');
+  await page.getByPlaceholder('Publisher', { exact: true }).fill('Verified Research Publisher');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Edited E2E evidence source')).toBeVisible();
+
+  // Capture a source-backed metric; the value is explicitly editor-entered as provider-reported.
+  const metrics = page.getByRole('region', { name: 'Keyword metrics' });
+  await metrics.getByLabel('Metric *').selectOption('search_volume');
+  await metrics.getByLabel('Value status *').selectOption('provider-reported');
+  await metrics.getByLabel('Numeric value *').fill('1200');
+  await metrics.getByLabel('Unit *').fill('searches/month');
+  await metrics.getByLabel('Metric device scope *').selectOption('mobile');
+  await metrics.getByLabel('Evidence source *').selectOption({ label: 'Edited E2E evidence source' });
+  await metrics.getByLabel('Provider name *').fill('Example Keyword Provider');
+  await metrics.getByRole('button', { name: 'Save metric' }).click();
+  await expect(metrics.getByText('1200 searches/month')).toBeVisible();
+  await expect(metrics.getByText('Edited E2E evidence source', { exact: false })).toBeVisible();
+
+  // Capture and review a manual SERP observation under the saved project scope.
+  const observations = page.getByRole('region', { name: 'SERP observations' });
+  await observations.getByLabel('Capture device *').selectOption('mobile');
+  await observations.getByLabel('Observed position *').fill('3');
+  await observations.getByLabel('Result title *').fill('E2E observed search result');
+  await observations.getByLabel('Result URL (optional)').fill('https://example.org/e2e-result');
+  await observations.getByRole('button', { name: 'Save observation' }).click();
+  await expect(observations.getByText('3. E2E observed search result')).toBeVisible();
+  await observations.getByRole('button', { name: 'Verify', exact: true }).click();
+  await expect(observations.getByText('verified', { exact: true })).toBeVisible();
+
+  // Metric provenance is snapshotted, so deleting the source must not erase the metric.
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.getByText('Edited E2E evidence source')).toHaveCount(0);
+  await expect(metrics.getByText('1200 searches/month')).toBeVisible();
 });
 
 test('admins can enter the same editorial research workspace', async ({ page }) => {
