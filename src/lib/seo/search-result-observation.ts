@@ -78,6 +78,21 @@ export function validateSearchResultObservation(
     errors.push('Locale must be a valid-looking BCP-47 language tag.');
   }
   if (!isNonEmpty(record.market)) errors.push('Market scope is required.');
+  if (!['desktop', 'mobile', 'tablet'].includes(record.device)) {
+    errors.push('Observation device must be desktop, mobile or tablet.');
+  }
+  if (!['editor-entered', 'provider-result'].includes(record.sourceType)) {
+    errors.push('Observation source type is not supported.');
+  }
+  if (![
+    'organic', 'sponsored', 'local', 'video', 'image', 'shopping',
+    'featured-snippet', 'people-also-ask', 'knowledge-panel', 'other',
+  ].includes(record.resultType)) {
+    errors.push('Observation result type is not supported.');
+  }
+  if (!['unverified', 'verified', 'rejected'].includes(record.verificationStatus)) {
+    errors.push('Observation verification status is not supported.');
+  }
   if (!isValidTimestamp(record.observedAt)) {
     errors.push('Observed-at must be a valid ISO timestamp.');
   }
