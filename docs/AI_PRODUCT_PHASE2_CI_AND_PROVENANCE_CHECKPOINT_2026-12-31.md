@@ -1,0 +1,72 @@
+# HaGeez AI Assistant — Phase 2 CI and Migration-Provenance Checkpoint
+
+**Date:** 2026-12-31  
+**Repository:** https://github.com/beteh2121-prog/hageez  
+**Documentation branch:** `docs/ai-product-continuity-system`  
+**Status:** Phase 2 In Progress
+
+## 1. Exact-head CI verification
+
+### Integrated Phase 2 candidate — PR #153
+
+- PR: https://github.com/beteh2121-prog/hageez/pull/153
+- Branch: `feat/phase-2-persisted-search-scope`
+- Exact head: `e573290b229e43df8c103263bff9502cd7a52caf`
+- Exact-head run: https://github.com/beteh2121-prog/hageez/actions/runs/53033767935
+- Result: **5/5 jobs passed**:
+  1. Lint and TypeScript.
+  2. Blog CMS RLS tests, isolated PostgreSQL clean SEO replay, catalog manifest and deterministic snapshot verification.
+  3. Isolated B2 diagnostic Worker build.
+  4. Unit tests.
+  5. Application build and Cloudflare Worker build.
+- Pinned clean-replay catalog snapshot SHA-256: `ef54ec555e0f0c61eacfe16bff929ec04b8d71750aae926f9d230259c1abc672`.
+
+The candidate includes persisted target-market/device scope, shared SearchContext, readiness/evidence contracts, related-term/question capture, pre-writing decision history, manual SERP observation capture/review, and append-only source-backed keyword metric capture.
+
+### Documentation branch — PR #120
+
+- PR: https://github.com/beteh2121-prog/hageez/pull/120
+- Branch head: `a3dc2f42e57fcdedfacc106c70f12618e6013894`
+- Exact-head run: https://github.com/beteh2121-prog/hageez/actions/runs/53034068095
+- Result: **5/5 jobs passed**, including lint/TypeScript, RLS tests, isolated B2 Worker build, unit tests and application/Cloudflare Worker build.
+
+Both PRs remain open and unmerged. PR #153 remains draft. No deployment or persistent database changes occurred.
+
+## 2. What Git history establishes
+
+Read-only GitHub commit-history inspection establishes:
+
+- The initial tracked SEO research foundation SQL was added in commit [`763d021`](https://github.com/beteh2121-prog/hageez/commit/763d021e4656ad16d44a196bac8f98b2f12f3cb7) on 2026-12-28.
+- The append-only pre-writing decision-history SQL was added in commit [`7e0c0d6`](https://github.com/beteh2121-prog/hageez/commit/7e0c0d64b6808e96d7254170a7d744b6788d8bf7) on 2026-12-31. It was subsequently included in the PR #137/#138 validation lineage.
+- The related-term/question candidate SQL was added in commit [`1d041ab`](https://github.com/beteh2121-prog/hageez/commit/1d041ab5645a0e2bc57a684a67c32d1ac32a9623) on 2026-12-31, in the PR #139/#140 lineage.
+- The integrated clean-replay script orders the tracked artifacts as foundation, search-scope extension, candidates, decision history, then SERP observations and keyword metrics.
+
+These commits prove when the SQL source files entered Git. They do **not** by themselves prove when the persistent isolated test database objects were created.
+
+## 3. What PR records establish about the persistent test project
+
+The historical PR descriptions provide additional evidence:
+
+- PR #137 explicitly records that the decision-history schema was applied to isolated test project `bqqyypubmndfvonortbr`, with role, snapshot, immutability and idempotency acceptance checks run in rollback transactions.
+- PR #139 explicitly records that the candidate table already existed in the isolated test project **without a corresponding recorded migration entry**, so the table was not recreated. That PR records separately applied test migrations for candidate normalization and evidence-host validation.
+- The currently inspected isolated test migration ledger contains the foundation migration and two later candidate hardening entries, but no matching creation entry for the pre-writing decision-history table or candidate table.
+- The production project remains a separate state: it has no SEO workspace tables and only the five known blog/media migration entries.
+
+Therefore, the exact persistent creation events for the decision-history and candidate tables remain **unrecorded/out-of-band** based on the evidence currently available. Do not invent migration timestamps, retroactively edit the ledger, or claim that Git commits were applied as database migrations.
+
+## 4. Release and safety gates
+
+1. Keep both persistent Supabase projects read-only until a complete source-backed baseline and ordered migration plan are reconciled.
+2. Do not apply PR #153 SQL to production or the persistent test project. CI replay is ephemeral and is not proof of persistent-schema equivalence.
+3. Continue authenticated non-production browser acceptance only through an explicitly authorized, safe test plan; do not write to persistent databases without explicit authorization.
+4. Preserve the full baseline inventory: tables/columns/defaults, constraints, indexes, FKs, RLS policies, table and column grants, function definitions/ACL/configuration, triggers, views/ownership/security behavior, extensions/dependencies, migration ledger and source provenance.
+5. Do not merge PRs, deploy, change secrets, or publish without explicit authorization.
+
+## 5. Next engineering work
+
+- Reconcile the exact origin of the out-of-band test-project creation events, using available PR/commit/operation records rather than assumptions.
+- Produce a canonical ordered migration package with provenance and clean-replay evidence; do not rewrite applied migration history.
+- Prepare authenticated browser acceptance for project create/edit/reload, saved SearchContext, source lifecycle, SERP review, keyword metric capture/provenance, and customer-versus-editor/admin authorization.
+- Continue the research-to-content-brief vertical integration after the above acceptance planning.
+
+**Phase 2 remains In Progress.** Passing CI validates the tracked candidate in ephemeral CI; it does not complete authenticated browser acceptance or historical migration provenance.
