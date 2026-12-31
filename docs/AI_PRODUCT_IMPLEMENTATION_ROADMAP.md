@@ -358,6 +358,8 @@ The live repository already contains a Phase 0 read-only audit and Phase 1 archi
 
 Update the current task and evidence in [HAGEEZ_PROJECT_CONTROL.md](HAGEEZ_PROJECT_CONTROL.md). Do not change status based only on a previous chat summary.
 
+**Live status — 2026-12-31:** Phase 2 remains **In progress**. P2.1–P2.6 domain slices and P2.7 editor workflow have exact-head CI evidence. P2.8 schema/tests have passed exact-head CI and isolated test-project acceptance. Durable save/reload/history integration is in PR #137 (stacked on PR #133); its exact-head validation run is still in progress. Phase 2 must not be marked complete until the remaining acceptance matrix is satisfied.
+
 
 ## 16. Revised delivery sequencing — quality-preserving parallel milestones
 
@@ -592,7 +594,7 @@ No production Supabase changes, merges, deployments, or paid provider integratio
 **Next:** exact-head CI for PR #133, then implement/test the additive append-only SQL contract against isolated test only. No production migration, merge or deployment.
 
 
-## 21. P2.7 editor integration and P2.8 decision-history persistence foundation (2026-12-31)
+## 21. P2.7 editor integration and P2.8 decision-history persistence foundation (historical checkpoint; superseded)
 
 ### P2.7 — editor-facing workflow
 - PR [#133](https://github.com/beteh2121-prog/hageez/pull/133), branch `feat/phase-2-prewriting-editor-workspace`, exact head `eae17f3a16f8747f6982d9917fc3c658e009fe8a`.
@@ -634,3 +636,40 @@ The append-only decision-history SQL received a second defensive review after th
 - Read-only verification of isolated project `bqqyypubmndfvonortbr`: status ACTIVE_HEALTHY, PostgreSQL 17.12; Phase 1A research tables exist with RLS enabled and zero rows; three synthetic profile fixtures exist; `seo_prewrite_decisions` does not yet exist. This is the correct isolated target. No SQL has yet been applied.
 - Next gate: finish all five exact-head checks. If green, apply the reviewed test-only SQL to the isolated project, then run role, RLS, grant, actor/timestamp, malformed snapshot, append-only and deletion-retention assertions. Only after isolated DB verification should the editor UI be connected to durable insert/history loading.
 - PR #133 remains separately open/draft/unmerged with its P2.7 session-local editor workflow. No PR was merged; production Supabase `ppyvxclxdyyvtrmeklqq`, Cloudflare Worker and publishing state remain untouched.
+
+
+## 22. Current Phase 2 status — live GitHub and isolated-test evidence (2026-12-31)
+
+### P2.1–P2.6 — domain foundations
+- P2.1 PR #122: open/unmerged at `4eb4175e37364ab4309c3858e801e4c129a2e8a3`; exact-head run #52722728548 passed.
+- P2.2 PR #123: open/unmerged at `de6fcb4e257de67b267e41f290cfd99b85f751f1`; exact-head run #52722858778 passed.
+- P2.3 PR #124: open/draft/unmerged at `9edfb598ad0f20144bf97e265ddd495b26c2d325`; exact-head run #52719629054 passed.
+- P2.4 PR #125: open/draft/unmerged at `743b9b43aae19e9360ee1e9e3b83932f135dcb5c`; exact-head run #52720824589 passed.
+- P2.5 PR #127: open/unmerged at `0d4d06a2e5d952bf485e20bc477e3069734a90df`; exact-head run #52724741121 passed.
+- P2.6 PR #129: open/draft/unmerged at `be064a0ca63c9339994b93de35c7d48906d0827d`; exact-head run #52950430365 passed.
+- These are feature milestones, not accepted/merged Phase 2 delivery. Recheck all branch dependencies before any integration or merge.
+
+### P2.7 — existing-workspace editor integration
+- PR #133 is open/draft/unmerged at `eae17f3a16f8747f6982d9917fc3c658e009fe8a`; exact-head run #52961125458 passed 5/5.
+- The existing research workspace displays manual-first intent analysis, analyzer confidence, content-type fit, explicit evidence readiness, recommendation, editor-selected action, rationale and override reason. The existing brief-confidence field remains separate.
+- P2.7 by itself remains a UI slice; durable persistence is implemented in the follow-on PR #137.
+
+### P2.8 — append-only decision-history schema and test acceptance
+- PR #135 is open/draft/unmerged at `74b1ff5b0485eb305c8deb9215f452f50f96f191`; exact-head run [#52963340983](https://github.com/beteh2121-prog/hageez/actions/runs/52963340983) passed all five jobs.
+- The SQL artifact defines project, intent and evidence snapshots; analyzer version; recommended/selected action; rationale/override reason; DB-assigned actor/time; editor/admin RLS; column-scoped INSERT; and UPDATE/DELETE/TRUNCATE defenses.
+- The integration adds `submission_key` with a unique constraint on `(project_id, submission_key)` so a retry after an uncertain response can recover the already-created event.
+- Isolated project `bqqyypubmndfvonortbr` has the test table with RLS/policies/grants/triggers/indexes. Transactional tests passed customer denial, editor insert, admin history visibility, invalid snapshots/evidence rejection, actor/time assignment, project-deletion retention, immutability and duplicate-key rejection. Tests rolled back; all feature tables have zero rows. Three test migration-history records remain unchanged; this artifact is not a migration.
+
+### P2.8 editor persistence integration
+- PR #137 is open/draft/unmerged on branch `feat/phase-2-prewriting-decision-history-persistence`, based on PR #133 head `eae17f3a16f8747f6982d9917fc3c658e009fe8a`.
+- Current head: `12cc74fb0161f98f9d8f856503c61740f0880086`. Temporary validation PR #138 targets main to execute the complete CI workflow; exact-head run #52965026654 is still in progress at the latest poll (Blog CMS RLS passed; lint/TypeScript and isolated B2 Worker build pending).
+- The branch adds the serializer, database insert, newest-first history query/display, DB-returned actor/time, and unique submission-key retry recovery. Tests cover snapshot serialization, whole-catalog content types, save/reload and duplicate recovery.
+- No PR has been merged. The exact-head CI result and final diff review are required before treating this integration as verified.
+
+### Remaining Phase 2 exit requirements
+- Complete stale project/evidence context, request failure/retry, authorization denial and refresh/reload acceptance on the final UI branch.
+- Complete related-term/question behavior without inventing provider data; keep it explicitly unavailable until a real source exists.
+- Cover unsupported locales, unclear/mixed intent, all six content types, missing metrics and manual-only mode.
+- Provider quota/outage/partial-response handling remains conditional on a provider being selected and approved.
+- Phase 1A authenticated-browser acceptance and production migration/schema provenance remain separate release gates.
+- Phase 2 remains **In progress**. The next action is to finish exact-head PR #137 CI and resolve any failures before further feature work.
