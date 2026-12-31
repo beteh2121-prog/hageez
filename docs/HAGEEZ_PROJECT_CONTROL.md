@@ -2284,3 +2284,16 @@ No merge, deployment, production SQL, persistent test-database write, migration,
 - No hosted Supabase project was linked or written. No production SQL, persistent test-project changes, merge, deployment, secret change, or publishing action occurred.
 
 **Next task:** verify the exact-head CI for `80da7cbc3a4fbf719ff59a77add4f9ed1daa2c92`, fix any remaining test failures, then expand the browser suite to source edit/delete, SERP capture/review, keyword metric provenance, and role boundaries. Keep Phase 2 In Progress.
+
+## Latest Phase 2 browser acceptance checkpoint — 2027-01-01
+
+- Phase 2 remains In Progress, Track A.
+- PR [#153](https://github.com/beteh2121-prog/hageez/pull/153) is still open, draft and unmerged. Current exact head: `98dc9d4fe9de2949131898c38b3027323e607877`.
+- Exact-head CI run [#53042114473](https://github.com/beteh2121-prog/hageez/actions/runs/53042114473) is in progress. Only its result can validate this head.
+- Browser acceptance is isolated under `e2e/`; it starts a disposable local Supabase stack, bootstraps profiles and the tracked SEO SQL artifacts, and creates local-only test identities. The previous run proved local Supabase startup, schema replay and account provisioning work.
+- The first browser run passed unauthenticated redirect, editor project/source/brief persistence and edit/reload, and admin access. Customer access was correctly denied; only the test's host-specific URL assertion failed. That assertion now checks the redirected pathname. The local Auth config also uses the non-deprecated email setting.
+- Browser tests now have their own `tsconfig.e2e.json` and a dedicated CI type-check step. The main application type-check no longer installs extra packages or mutates the lockfile dependency tree; Vitest excludes the browser suite.
+- Remaining browser acceptance: source edit/delete lifecycle, SERP observation capture/review, keyword metric capture/provenance, and additional role-boundary coverage. These remain open and are not implied by the initial suite.
+- No hosted Supabase project was linked or written. No production SQL, persistent test-project changes, merge, deployment, secrets change, or publishing action occurred.
+
+**Next exact task:** finish run #53042114473 for head `98dc9d4fe9de2949131898c38b3027323e607877`; correct any failing setup/type/browser checks, then expand the remaining Phase 2 browser acceptance paths. Do not mark Phase 2 complete.
