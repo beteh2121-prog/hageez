@@ -381,3 +381,5 @@ begin
 end;
 $profile_delete_audit_check$;
 
+
+\i supabase/tests/seo_research_candidates.sql
