@@ -40,7 +40,7 @@ interface ResearchProject {
   locale: string;
   language: string;
   target_market: string | null;
-  device: 'all' | 'desktop' | 'mobile' | 'tablet';
+  device: 'all' | 'desktop' | 'mobile' | 'tablet' | 'tablet';
   status: ProjectStatus;
   updated_at: string;
   target_content_ref: string | null;
@@ -340,7 +340,7 @@ export default function SeoResearchWorkspace() {
         target_content_ref: targetRef.trim() || null,
         editorial_context: editorialContext.trim() || null,
       })
-      .select('id,title,content_type,topic,primary_keyword,locale,language,device,status,updated_at,target_content_ref')
+      .select('id,title,content_type,topic,primary_keyword,locale,language,target_market,device,status,updated_at,target_content_ref')
       .single();
 
     if (error) {
@@ -383,7 +383,7 @@ export default function SeoResearchWorkspace() {
         updated_by: (await supabase.auth.getUser()).data.user?.id ?? null,
       })
       .eq('id', selectedProject.id)
-      .select('id,title,content_type,topic,primary_keyword,locale,language,device,status,updated_at,target_content_ref')
+      .select('id,title,content_type,topic,primary_keyword,locale,language,target_market,device,status,updated_at,target_content_ref')
       .single();
     if (error) {
       toast.error(error.message || 'Could not update project.');
