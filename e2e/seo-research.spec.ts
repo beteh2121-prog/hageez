@@ -114,9 +114,11 @@ test('editors can create, edit, and reload a persisted whole-catalog research pr
 
   // Metric provenance is snapshotted, so deleting the source must not erase the metric.
   page.once('dialog', (dialog) => dialog.accept());
-  await page.getByRole('button', { name: 'Delete', exact: true }).click();
-  await expect(page.getByText('Edited E2E evidence source')).toHaveCount(0);
+  const sourceReferences = page.getByRole('heading', { name: 'Source references' }).locator('xpath=../..');
+  await sourceReferences.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(sourceReferences.getByText('Edited E2E evidence source')).toHaveCount(0);
   await expect(metrics.getByText('1200 searches/month')).toBeVisible();
+  await expect(metrics.getByText('Edited E2E evidence source', { exact: false })).toBeVisible();
 });
 
 test('admins can enter the same editorial research workspace', async ({ page }) => {
