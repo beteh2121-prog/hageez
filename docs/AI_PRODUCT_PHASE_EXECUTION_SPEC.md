@@ -813,7 +813,7 @@ This review is against the Phase 2 requirements above and the code at PR #143 he
 | Query, locale, device and content type context | Research project form/schema includes topic/keyword, locale, language, device and content type | Implemented |
 | Separate target-market context | No dedicated target-market field exists in the research-project contract or workspace form. PR #145 now defines a shared SearchContext.market domain field, but it is not yet wired to project persistence or the editor workspace. Audience/editorial context are not substitutes. | Shared domain contract in draft PR #145; workspace integration and persistence remain open |
 | SERP observation/result-format model and provider-neutral adapter contracts | PR #125 defines manual-first SearchResultObservation records; PR #127 defines snapshot validation/comparison. Both are separate open PRs based on main, not yet integrated into PR #143's workspace stack. No live provider acquisition adapter exists. | Observation and snapshot domain models implemented in separate CI-green PRs; workspace integration and live provider adapter remain open |
-| Provider evaluation record (free tier, card requirement, quotas, locale coverage, rights, privacy, latency, Cloudflare fit) | No provider has been selected or approved; no evidence-backed evaluation record is complete | **Open decision — do not integrate or imply live SERP data** |
+| Provider evaluation record (free tier, card requirement, quotas, locale coverage, rights, privacy, latency, Cloudflare fit) | Preliminary free-first public-doc review is recorded below. SearchApi.io is a no-card POC candidate only; SerpApi is not selected; Brave is excluded under the no-card rule; Google Custom Search JSON API is closed to new customers. Actual Ethiopia/Amharic/Ge'ez quality, data rights, retention/display permissions and latency remain unverified. | **Evaluation started; no provider approved or integrated** |
 | Search volume / keyword difficulty provenance | UI explicitly states metrics are unavailable in manual-only mode and does not estimate values | Manual-only safeguard implemented; provider-backed metric path remains deferred |
 | Manual fallback and no fabricated data | UI labels analysis heuristic, shows limitations and unavailable metrics, and supports editor-entered evidence/candidates | Implemented |
 | Provider outage, quota, partial response and malformed provider payload behavior | No provider adapter exists, so these are not yet applicable to an actual integration | Conditional tests required after a provider adapter is approved |
@@ -822,17 +822,17 @@ This review is against the Phase 2 requirements above and the code at PR #143 he
 
 ### Phase 2 exit decision
 
-**Phase 2 is not complete.** The deterministic, provider-neutral manual-first core is substantially implemented and CI-verified, but the full Phase 2 specification also requires explicit target-market context and provider-neutral SERP/keyword observation contracts. A provider evaluation/selection decision is still open. Authenticated non-production browser acceptance is also outstanding and cannot be replaced by mocked UI tests.
+**Phase 2 is not complete.** The deterministic manual-first core is substantially implemented and CI-verified. The missing work is to integrate the existing PR #124 keyword-evidence and PR #125/#127 SERP-observation/snapshot contracts into the PR #143 workspace stack, and to wire the shared PR #145 search context to a persisted target-market field after migration provenance is reconciled. Provider evaluation has started but no provider is approved. Authenticated non-production browser acceptance is also outstanding and cannot be replaced by mocked UI tests.
 
 ### Next implementation sequence (no production schema changes)
 
-1. Define a typed, provider-neutral search context and SERP/keyword observation contract, including separate target market, locale, language, device, content type, retrieval time, sample size, result format, canonical URL and provenance. Add pure unit tests; do not call a provider.
+1. Reuse—not duplicate—the existing keyword evidence/metric, SERP observation and snapshot models in PRs #124, #125 and #127. Compose the shared PR #145 `SearchContext` into those records and the workspace only when the target-market persistence path is verified; preserve the manual-first contract and add focused compatibility tests.
 2. Design the target-market persistence change only after the existing Supabase migration baseline/provenance is reconciled. Until then, do not invent or apply a production migration or overload audience/editorial-context fields.
-3. Prepare a provider evaluation record using only verified free-tier and policy information. No provider selection or paid service is implied.
+3. Review and complete the preliminary provider evaluation record (rights, retention/display, language/market quality, latency and free-tier limits). Do not create an account, send private HaGeez data or select a provider until policy gaps are resolved.
 4. Complete credential-safe authenticated non-production browser acceptance.
 5. Only then reassess Phase 2 exit criteria and Phase 3 dependency readiness.
 
-The previous green CI results remain valid for their exact code heads: PR #143 `bca438c589c611090758629435c3d6463bee92c2` run #52985037299 (5/5) and documentation PR #120 prior head `b4cf0d3bfcaae99d994d9ae4434ce344aac8ded9` run #52987836962 (5/5). This new review documentation requires its own exact-head CI.
+Current exact-head CI: PR #143 head `bca438c589c611090758629435c3d6463bee92c2`, run #52985037299 (5/5); PR #145 head `e99b51e528e62b614cfc2575c1301ad2ad8eb6fc`, run #52991816916 (5/5); PR #120 prior head `80675c0c34b2114a9d4f2ccadeb4f9e631b69f3f`, run #52992355645 (5/5). The current documentation revision requires its own exact-head CI.
 
 
 ## 2026-12-31 — Search-context contract review refinements
@@ -907,3 +907,10 @@ The production migration history is visible, but it does not contain SQL bodies 
 2. Target-market persistence must wait until a complete, reproducible migration baseline and historical provenance are established. Do not add an ephemeral UI-only field or silently map market to locale/audience.
 3. Phase 1A remains **not complete** until credential-safe authenticated non-production browser acceptance is performed and the production schema/migration provenance and security gates are resolved.
 4. The next engineering task is read-only migration-source reconciliation and a safe test-only/authenticated acceptance plan. No provider is selected; manual-first remains the supported mode.
+
+
+## 2026-12-31 — Storage-bucket migration source search refinement
+
+PR #28 (`Add native blog image uploads`) explicitly states **no database schema migration** and its diff contains only editor/component code; it uploads into the pre-existing `blog-media` bucket. It therefore does not contain the source for migration `20261224153134_create_blog_media_storage_bucket`. Current repository commit search for the exact migration name, `storage.buckets` and storage-bucket creation terms found no matching source commit; PR #28's file list likewise contains no SQL. This narrows the evidence but does not prove the original SQL never existed outside the current repository/PR history. The original migration body remains unrecovered. Keep the bootstrap/provenance gate open.
+
+The B2 multi-account source chronology is stronger than current-main file history alone: PR #31's path history records the SQL source from 12:52:39 UTC through its final SQL revision at 15:34:45 UTC, before production migration `20261225170526` at 17:05:26 UTC. Its blob matches the current main file. This is strong chronological/blob corroboration, not execution-checksum proof. B2 deletion migration source was in PR #36's patch before its 22:13:04 UTC migration record; featured-image metadata SQL was in PR #50's patch before the 13:31:18 UTC migration record. Keep their evidence levels distinct; no migration runner checksum is available.
