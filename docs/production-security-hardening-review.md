@@ -50,3 +50,10 @@ This file is deliberately under `supabase/sql`, not `supabase/migrations`. The r
 - Run all tests against disposable PostgreSQL and a non-production Supabase project/schema first.
 - Verify the exact deployed schema, grants, policies, view definitions, and app behavior immediately before any separately authorized production rollout.
 - Keep PR #118 independent; this security work is a separate review track.
+
+
+## 2026-12-31 — View privilege least-privilege refinement
+
+A read-only inspection of the live production view ACLs found explicit broad privilege sets on both `affiliate_stats` and `featured_content` for `anon`, `authenticated` and `service_role`, not just SELECT. Although these views are not automatically updatable because of their aggregate/UNION definitions, the unnecessary INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER grants should not be retained.
+
+The proposal now revokes all privileges from PUBLIC and the three application roles on both views, then grants only SELECT to the roles that need it: authenticated/service_role for `affiliate_stats`, and anon/authenticated/service_role for public `featured_content`. The isolated regression fixture begins with broad view grants to mirror production, then asserts that intended SELECT access remains and all DML-related privileges are absent. This remains a proposal-only SQL change; no production SQL was executed.
