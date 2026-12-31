@@ -16,6 +16,7 @@ revoke all on public.profiles from public, anon, authenticated;
 grant usage on schema public, auth to authenticated;
 grant execute on function auth.uid() to authenticated;
 grant select on public.profiles to authenticated;
+grant all on public.profiles to service_role;
 
 create policy "Users can read their own local E2E profile"
   on public.profiles for select to authenticated

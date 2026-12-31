@@ -17,6 +17,8 @@ jobs:
           node-version: '22'
           cache: 'npm'
       - run: npm ci
+      - name: Install pinned Playwright types for E2E TypeScript
+        run: npm install --no-save --no-package-lock @playwright/test@1.66.1
       - run: npm run lint
       - run: npx tsc --noEmit
 
