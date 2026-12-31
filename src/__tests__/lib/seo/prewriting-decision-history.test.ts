@@ -67,7 +67,9 @@ describe('prewriting decision history serialization', () => {
     expect(payload.record_schema_version).toBe(PREWRITING_DECISION_SCHEMA_VERSION);
     expect(payload.analyzer_version).toBe(PREWRITING_ANALYZER_VERSION);
     expect(payload.intent_analysis_snapshot.normalized_query).toBe('orthodox study book');
-    expect(payload.evidence_snapshot[0]).toMatchObject({
+    const [evidenceSnapshot] = payload.evidence_snapshot;
+    if (!evidenceSnapshot) throw new Error('Expected the evidence snapshot to contain the supplied source.');
+    expect(evidenceSnapshot).toMatchObject({
       source_id: sources[0].id,
       url: sources[0].url,
       published_at: sources[0].published_at,
