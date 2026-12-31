@@ -153,8 +153,10 @@ export function createPrewritingDecisionRecord(
   };
 }
 
-function isValidTimestamp(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}T/.test(value) || !Number.isFinite(Date.parse(value))) {
+function isValidTimestamp(value: unknown): boolean {
+  if (typeof value !== 'string'
+    || !/^\d{4}-\d{2}-\d{2}T/.test(value)
+    || !Number.isFinite(Date.parse(value))) {
     return false;
   }
   const datePart = value.slice(0, 10);
