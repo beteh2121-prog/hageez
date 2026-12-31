@@ -1278,3 +1278,28 @@ The production migration history is visible, but it does not contain SQL bodies 
 PR #28 (`Add native blog image uploads`) explicitly states **no database schema migration** and its diff contains only editor/component code; it uploads into the pre-existing `blog-media` bucket. It therefore does not contain the source for migration `20261224153134_create_blog_media_storage_bucket`. Current repository commit search for the exact migration name, `storage.buckets` and storage-bucket creation terms found no matching source commit; PR #28's file list likewise contains no SQL. This narrows the evidence but does not prove the original SQL never existed outside the current repository/PR history. The original migration body remains unrecovered. Keep the bootstrap/provenance gate open.
 
 The B2 multi-account source chronology is stronger than current-main file history alone: PR #31's path history records the SQL source from 12:52:39 UTC through its final SQL revision at 15:34:45 UTC, before production migration `20261225170526` at 17:05:26 UTC. Its blob matches the current main file. This is strong chronological/blob corroboration, not execution-checksum proof. B2 deletion migration source was in PR #36's patch before its 22:13:04 UTC migration record; featured-image metadata SQL was in PR #50's patch before the 13:31:18 UTC migration record. Keep their evidence levels distinct; no migration runner checksum is available.
+
+
+## 2026-12-31 — Phase 2 evidence-context integration package
+
+### Security and continuity CI reconciliation
+
+- PR #119 current head `a9fb3f2ad79865e2085b19d5b2c60c3fbe9dfe60`: exact-head run #52994588002 completed **5/5**. This remains a draft security proposal, open/unmerged and unapplied to production.
+- PR #120 documentation head `7e21bf09ad5bad71cb713a2d0d5f02b2b801b8e2`: exact-head run #52994171264 completed **5/5**.
+
+### Evidence-context integration
+
+PR #147 (`feat/phase-2-evidence-context-integration`) is a draft implementation stacked on PR #145. Its merge commit has PR #145's exact head `e99b51e528e62b614cfc2575c1301ad2ad8eb6fc`, PR #124's keyword-evidence head `9edfb598ad0f20144bf97e265ddd495b26c2d325`, and PR #127's snapshot branch head `0d4d06a2e5d952bf485e20bc477e3069734a90df` as parents. PR #127 already includes PR #125's SERP-observation branch as its parent. This composes the existing contracts without copying or reimplementing them as a second model.
+
+PR #147 adds a pure integration module and focused tests that validate keyword metrics, individual SERP observations and snapshots against shared search context. It keeps keyword terms distinct from search queries, treats `device: all` as a context scope that accepts concrete capture devices, and does not infer or populate unavailable metrics. No workspace UI or database schema is changed.
+
+PR #148 is the validation-only mirror of the exact PR #147 head `334bc38d550117e85c2eee78722c3f04d37efd4f` against main. Exact-head run #52996513051 has started; at this checkpoint Lint & TypeScript is in progress and the other jobs are queued. Do not claim CI passed until all five jobs complete. PR #148 must never be merged; PR #147 is the implementation review record.
+
+### Next integration gates
+
+1. Complete exact-head PR #148 CI; inspect and correct any failures before updating the branch or PR status.
+2. After the domain integration passes, plan workspace/UI wiring and persistence separately. The workspace still has no persisted target-market field; no ephemeral substitute is permitted.
+3. Continue migration provenance reconciliation and credential-safe authenticated non-production browser acceptance. These gates still prevent Phase 1A completion and Phase 2 exit.
+4. Keep PRs #124/#125/#127 open until PR #147 is validated and the replacement/stacking relationship is reconciled; do not close or merge them prematurely.
+
+No PR was merged, no production database change or deployment occurred, and no provider integration was added.
