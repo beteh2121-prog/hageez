@@ -116,7 +116,7 @@ At the beginning of a new HaGeez AI-product chat, use the prompt below. The assi
 
 ### Copy/paste starter prompt
 
-> Continue the HaGeez Unified SEO & AI-Search Content Assistant as lead developer, architect, and AI-tool coordinator. First read these live GitHub files from the current relevant branch: `docs/HAGEEZ_PROJECT_CONTROL.md`, `docs/AI_PRODUCT_MASTER_SPEC.md`, `docs/AI_PRODUCT_IMPLEMENTATION_ROADMAP.md`, `docs/AI_PRODUCT_PHASE_EXECUTION_SPEC.md`, `docs/AI_PRODUCT_DELIVERY_OPERATING_MODEL.md`, `HAGEEZ_PROJECT_MASTER.md`, and `docs/seo-ai-search-blogging-assistant-blueprint.md`. Also inspect the current implementation and only the relevant supporting docs.
+> Continue the HaGeez Unified SEO & AI-Search Content Assistant as lead developer, architect, and AI-tool coordinator. First read these live GitHub files from `docs/ai-product-continuity-system` while PR #120 is open/unmerged; after it is merged, read them from `main`: `docs/HAGEEZ_PROJECT_CONTROL.md`, `docs/AI_PRODUCT_MASTER_SPEC.md`, `docs/AI_PRODUCT_IMPLEMENTATION_ROADMAP.md`, `docs/AI_PRODUCT_PHASE_EXECUTION_SPEC.md`, `docs/AI_PRODUCT_DELIVERY_OPERATING_MODEL.md`, `HAGEEZ_PROJECT_MASTER.md`, and `docs/seo-ai-search-blogging-assistant-blueprint.md`. Also inspect the current implementation and only the relevant supporting docs.
 >
 > Verify the live GitHub main SHA, active PRs and exact head SHAs, latest exact-head CI, and current phase before deciding what to do. Continue from the exact next unfinished task in Project Control; do not restart completed work, invent state, or ask me to repeat information already in the repo.
 >
