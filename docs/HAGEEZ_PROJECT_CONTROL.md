@@ -1489,3 +1489,47 @@ The remaining SQL files under `supabase/tests/` are test scripts, not historical
 An earlier note proposed drafting a test-only target-market migration immediately after baseline comparison. The controlling Phase Execution Specification and the existing project-control release gate require a reproducible, reviewed migration baseline first. **That baseline has not been established.** Therefore no target-market or tablet schema migration should be applied even to the isolated test project yet. The isolated DB can continue to be used for read-only validation, but schema-writing waits for the baseline plan and an explicitly reviewed test migration.
 
 The current correct next action is to complete a table-by-table source-to-catalog provenance matrix and record which objects are backed by reviewed SQL, only partially represented, or unrecovered. Keep the missing Storage migration, profile/view security findings and authenticated browser acceptance as separate blockers. No schema, data, grants, policies, migration or deployment was changed by this checkpoint.
+
+
+## 2026-12-31 — Table-level SQL provenance matrix (read-only)
+
+A table-by-table comparison was made between the current production public-table inventory and all 11 tracked files under `supabase/sql/` on `main`. This is a source-presence check, not proof that a file exactly matches the deployed definition or was executed in the migration ledger's order.
+
+### Tables with a tracked CREATE TABLE source
+
+| Production table | Tracked source | Evidence classification |
+|---|---|---|
+| `blog_authors` | `blog_cms_initial_schema.sql` | CREATE TABLE present |
+| `blog_categories` | `blog_cms_initial_schema.sql` | CREATE TABLE present |
+| `blog_tags` | `blog_cms_initial_schema.sql` | CREATE TABLE present |
+| `blog_posts` | `blog_cms_initial_schema.sql` | CREATE TABLE present; later featured-image ALTER source exists |
+| `blog_post_tags` | `blog_cms_initial_schema.sql` | CREATE TABLE present |
+| `blog_revisions` | `blog_cms_initial_schema.sql` | CREATE TABLE present |
+| `blog_media` | `blog_cms_initial_schema.sql` | CREATE TABLE present; later B2 ALTER/function sources exist |
+| `blog_media_storage_accounts` | `blog_media_b2_multi_account.sql` | CREATE TABLE present |
+| `categories` | `categories.sql` and `categories_tree.sql` | Two competing/overlapping source scripts; execution order and deployed equivalence not established |
+| `site_settings` | `site_settings.sql` | CREATE TABLE present |
+| `site_pages` | `site_settings.sql` | CREATE TABLE present |
+
+### Production tables without a CREATE TABLE statement in tracked `supabase/sql/` sources
+
+- `affiliate_clicks`
+- `download_purchases`
+- `downloads`
+- `kdp_books`
+- `merch`
+- `orders`
+- `profiles`
+- `webhook_logs`
+
+Some files do contain ALTER statements for `downloads` and `merch`, and `profile_trigger.sql` defines `handle_new_user()`; these are not substitutes for the missing base table definitions. The CREATE TABLE statements for the eight listed tables were not found in the tracked `supabase/sql/` source set or by exact-name GitHub code searches on `main`. Classify their historical creation SQL as unrecovered from currently indexed repository sources, not as proof that no copy exists elsewhere.
+
+### Implications
+
+- The tracked SQL is incomplete for a fresh bootstrap. Do not concatenate the files and run them as a bootstrap.
+- Even for tables with CREATE TABLE sources, compare full live columns, defaults, constraints, indexes, RLS policies, grants, triggers, function bodies, dependencies and Storage configuration before treating the source as equivalent.
+- The two category scripts require explicit variant/order reconciliation.
+- The missing Storage bucket migration remains a separate gap: its ledger entry exists but its original SQL body has not been recovered.
+- No source file was applied and no database was modified in this investigation.
+
+This matrix supersedes any earlier broad implication that the existing SQL files might be sufficient after only reconstructing the missing Storage migration. They are not sufficient on the evidence currently available.
