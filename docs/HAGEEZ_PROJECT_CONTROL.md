@@ -2297,3 +2297,15 @@ No merge, deployment, production SQL, persistent test-database write, migration,
 - No hosted Supabase project was linked or written. No production SQL, persistent test-project changes, merge, deployment, secrets change, or publishing action occurred.
 
 **Next exact task:** finish run #53042114473 for head `98dc9d4fe9de2949131898c38b3027323e607877`; correct any failing setup/type/browser checks, then expand the remaining Phase 2 browser acceptance paths. Do not mark Phase 2 complete.
+
+## Latest Phase 2 browser acceptance checkpoint — 2027-01-01 (supersedes prior checkpoints)
+
+- Phase 2 remains In Progress, Track A. PR [#153](https://github.com/beteh2121-prog/hageez/pull/153) remains open, draft and unmerged; no production release action has been taken.
+- Latest feature head at this checkpoint: `766c46ceff1e3aaea9175f5d82343393f19ecb3b`.
+- Exact-head CI run [#53044880124](https://github.com/beteh2121-prog/hageez/actions/runs/53044880124) was queued when this checkpoint was written. Verify its final status before relying on it.
+- Expanded Playwright acceptance now covers the source edit/delete lifecycle, source-backed keyword metric capture, manual SERP observation capture and verification, and the metric's evidence snapshot after source deletion.
+- The first expanded browser run failed on a test-only strict locator ambiguity: the source title was matched both in the evidence-source select option and in the saved metric's evidence link. The assertion now explicitly targets the saved metric link. This was not an application persistence failure; the test had already saved the metric successfully.
+- A preceding local Supabase startup encountered a transient container registry rate-limit response, then continued and completed startup. Keep registry throttling distinct from application failures.
+- Earlier exact-head run [#53042114473](https://github.com/beteh2121-prog/hageez/actions/runs/53042114473) passed all six jobs for head `98dc9d4fe9de2949131898c38b3027323e607877`. That result does not validate newer commits.
+- Next task: verify run #53044880124 for the latest head. If browser acceptance fails, inspect the exact failing assertion/log and fix the root cause; if it passes, add/confirm remaining role-boundary and acceptance evidence, then update the phase tracker. Do not close Phase 2 until all criteria are met.
+- No hosted Supabase project was linked or written. No production SQL, persistent test-project changes, merge, deployment, secrets change, or publishing action occurred.
