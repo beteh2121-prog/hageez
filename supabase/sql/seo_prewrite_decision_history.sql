@@ -185,6 +185,10 @@ create trigger seo_prewrite_decisions_append_only
   before insert or update or delete on public.seo_prewrite_decisions
   for each row execute function public.seo_prewrite_decisions_guard();
 
+create trigger seo_prewrite_decisions_no_truncate
+  before truncate on public.seo_prewrite_decisions
+  for each statement execute function public.seo_prewrite_decisions_guard();
+
 revoke all on table public.seo_prewrite_decisions
   from public, anon, authenticated;
 
