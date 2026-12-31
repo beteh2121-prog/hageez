@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createPrewritingDecisionRecord } from './prewriting-decision';
-import { assessResearchProjectForPrewriting } from './prewriting-workspace-adapter';
+import { createPrewritingDecisionRecord } from '@/lib/seo/prewriting-decision';
+import { assessResearchProjectForPrewriting } from '@/lib/seo/prewriting-workspace-adapter';
 import {
   PREWRITING_ANALYZER_VERSION,
   PREWRITING_DECISION_SCHEMA_VERSION,
   buildPrewritingDecisionHistoryInsert,
-} from './prewriting-decision-history';
+} from '@/lib/seo/prewriting-decision-history';
 
 describe('prewriting decision history serialization', () => {
   it('creates a bounded whole-catalog snapshot without client-owned audit fields', () => {
