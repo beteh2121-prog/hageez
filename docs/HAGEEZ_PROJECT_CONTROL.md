@@ -1135,3 +1135,28 @@ Perform a focused exit-criteria review against the Phase 2 execution specificati
 ### Documentation-branch follow-up correction
 
 The three P2.11 status additions above were committed after the earlier documentation checkpoint. The earlier reference to PR #120 head `d5cbe8c752953266b23e7266108aace7f97856b6` and run #52983431705 describes the prior documentation revision only; it is not the head for these latest additions. Re-read PR #120 metadata and check CI for its latest head before treating the new documentation revision as validated. The prior 5/5 result remains valid for the prior head only.
+
+
+## 2026-12-31 — Phase 1A/1B/1C scope clarification and current CI reconciliation
+
+### Phase naming clarification
+
+The current HaGeez AI product roadmap and execution specification define **one Phase 1**: “Product architecture and manual-first technical foundation.” The implementation is tracked as **Phase 1A** (the initial research-workspace foundation). Neither the current roadmap nor the execution specification defines separate Phase 1B or Phase 1C work packages. Do not report 1B/1C as complete or incomplete milestones, and do not invent their scope. If the product owner wants Phase 1 split into A/B/C, first define and approve those boundaries in the master spec, roadmap and execution spec.
+
+### Current Phase 1A position
+
+- PR #118 is open, unmerged, and its implementation head `72fe2d86320f3d1958b72dac3ee9f775fe763359` passed exact-head CI run [#52687119927](https://github.com/beteh2121-prog/hageez/actions/runs/52687119927), 5/5 jobs.
+- The research workspace, project/source/brief flows, six content-type contracts, isolated RLS tests and application/Worker build checks have implementation/automated-CI evidence.
+- **Phase 1A is not complete.** Credential-safe authenticated non-production browser acceptance has not been performed; the isolated test project has synthetic role fixtures but no verified real browser login session. SQL role simulation and mocked component tests are not substitutes.
+- Production schema/migration baseline and historical source provenance remain unresolved, including the original Storage bucket-creation migration artifact. The full production baseline and security review must be reconciled before any production migration.
+- PR #119 is a separate open/draft security-hardening proposal, not a completed Phase 1A release gate. Its isolated CI does not prove production security acceptance.
+- No production migration, merge or deployment is authorized by this status.
+
+### Phase 2 exact-head reconciliation
+
+- PR #143 head `bca438c589c611090758629435c3d6463bee92c2` passed exact-head run [#52985037299](https://github.com/beteh2121-prog/hageez/actions/runs/52985037299), **5/5 jobs**. This includes the additional parameterized decision-record test for all four editor-selected actions. PR #143 remains open/draft/unmerged.
+- PR #144 remains validation-only and must not be merged.
+- Documentation PR #120 head `9480b78f6fbd94dcb83470a848daeae0dfa95b0c` passed exact-head run [#52984876504](https://github.com/beteh2121-prog/hageez/actions/runs/52984876504), **5/5 jobs**. The note in this section is a new documentation change and requires its own exact-head CI after commit.
+- Phase 2 remains In progress until the full requirement-by-requirement exit review and remaining release/acceptance criteria are resolved.
+
+**Exact next action:** keep Phase 1A formally open; pursue only a credential-safe authenticated non-production browser acceptance path and evidence-backed read-only migration-baseline/provenance reconciliation. In parallel, finish the Phase 2 exit review. Do not invent Phase 1B/1C milestones without an approved scope change.
