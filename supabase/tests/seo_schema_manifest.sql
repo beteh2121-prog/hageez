@@ -123,7 +123,7 @@ begin
     from pg_policies
     where schemaname = 'public' and tablename = v_table;
 
-    if v_actual_count <> case when v_table = 'seo_prewrite_decisions' then 2 else 4 end then
+    if v_actual_count <> (case when v_table = 'seo_prewrite_decisions' then 2 else 4 end) then
       raise exception 'SEO schema manifest: unexpected policy count % on %',
         v_actual_count, v_table;
     end if;
