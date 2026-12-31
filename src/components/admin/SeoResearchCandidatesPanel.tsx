@@ -87,6 +87,8 @@ export default function SeoResearchCandidatesPanel({
     setCandidateText('');
     setEvidenceUrl('');
     setEvidenceTitle('');
+    setUpdatingId(null);
+    setRemovingId(null);
 
     async function loadCandidates() {
       setLoading(true);
@@ -184,7 +186,7 @@ export default function SeoResearchCandidatesPanel({
     } catch (error) {
       toast.error(errorMessage(error, 'Could not update candidate verification.'));
     } finally {
-      setUpdatingId(null);
+      if (activeProjectId.current === targetProjectId) setUpdatingId(null);
     }
   }
 
@@ -210,7 +212,7 @@ export default function SeoResearchCandidatesPanel({
     } catch (error) {
       toast.error(errorMessage(error, 'Could not remove this research candidate.'));
     } finally {
-      setRemovingId(null);
+      if (activeProjectId.current === targetProjectId) setRemovingId(null);
     }
   }
 
