@@ -1027,7 +1027,7 @@ P2.8 durable decision-history integration is automated-CI verified, but PR accep
 - `main`: `ca257b7721a91335a05c830a0720cd9487bac4ab`.
 - PR #118: open, not draft, mergeable; head `72fe2d86320f3d1958b72dac3ee9f775fe763359`; exact-head CI [#52687119927](https://github.com/beteh2121-prog/hageez/actions/runs/52687119927) passed 5/5.
 - PR #119: open/draft, mergeable; head `37b12bd62f2a3889809f43a00455a7f7b6156aeb`; exact-head CI [#52700544901](https://github.com/beteh2121-prog/hageez/actions/runs/52700544901) passed 5/5. It remains separate security work.
-- PR #120: open, not draft, mergeable; docs branch head `0cec8bc344024dc0737dc4340838018d797b6eb8`; exact-head CI [#52974870072](https://github.com/beteh2121-prog/hageez/actions/runs/52974870072) passed 5/5 before this checkpoint update.
+- PR #120: open, not draft, mergeable; docs branch head `549fbefd1b495bd24550f4e3026b33e13662aba6`; exact-head CI [#52974870072](https://github.com/beteh2121-prog/hageez/actions/runs/52974870072) passed 5/5 before this checkpoint update.
 - PR #133: open/draft; head `eae17f3a16f8747f6982d9917fc3c658e009fe8a`; exact-head CI [#52961125458](https://github.com/beteh2121-prog/hageez/actions/runs/52961125458) passed 5/5.
 - PR #135: open/draft; head `74b1ff5b0485eb305c8deb9215f452f50f96f191`; exact-head CI [#52963340983](https://github.com/beteh2121-prog/hageez/actions/runs/52963340983) passed 5/5.
 - PR #137: open/draft, stacked on PR #133; head `bf242d2b92e03a094947394b00251045cff7722f`; exact-head validation [#52973901861](https://github.com/beteh2121-prog/hageez/actions/runs/52973901861) passed all five jobs. It implements durable decision save/reload/history and idempotent retry recovery.
@@ -1064,7 +1064,7 @@ P2.8 durable decision-history integration is automated-CI verified, but PR accep
 - The full unit suite now passes 33 test files / 218 tests. New tests cover all four supported English intent categories, mixed/unclear/empty intent, whole-phrase boundaries, explicit brand signals, normalization, unsupported locales, no fabricated metrics, lexical deduplication/grouping thresholds, and the complete six-content-type fit matrix across all six intent states.
 - The initial test run found an assertion mismatch with the actual mixed-intent explanation; only the test assertion was corrected. No runtime behavior changed.
 - PR #142 is a temporary validation-only PR against main at the same head; do not merge. PR #141 has no review comments or inline threads at this checkpoint.
-- PR #120 documentation branch head `17ce9b553944293452591f124cdc348ae51d80ab` passed exact-head CI 5/5 in run [#52979573405](https://github.com/beteh2121-prog/hageez/actions/runs/52979573405) before this checkpoint update.
+- PR #120 documentation branch head `17ce9b553944293452591f124cdc348ae51d80ab` passed exact-head CI 5/5 in run [#52981352244](https://github.com/beteh2121-prog/hageez/actions/runs/52979573405) before this checkpoint update.
 - PR #139 manual candidate capture remains CI-verified at `406bf6272f584d412c710664c5954d4e4a65cd5b`, run #52978624721 (5/5). PR #137 durable decision history remains CI-verified at `bf242d2b92e03a094947394b00251045cff7722f`, run #52973901861 (5/5).
 
 ### Phase 2 status
@@ -1076,3 +1076,28 @@ P2.8 durable decision-history integration is automated-CI verified, but PR accep
 - Phase 2 remains **In progress**: integration-level acceptance still needs all six catalog types exercised through the full workspace flow, evidence/project refresh and reload behavior, unsupported locales and manual-only operation. No live provider has been selected; provider quota/outage tests remain conditional.
 
 **Next engineering action:** add/run the remaining integration-level Phase 2 acceptance tests against the existing workspace and review the stacked PRs without merging or deploying. Production project `ppyvxclxdyyvtrmeklqq` remains untouched.
+
+
+
+## 2026-12-31 — P2.11 full-workspace acceptance (CI pending)
+
+### Verified baseline and document reconciliation
+- Live `main` remains `ca257b7721a91335a05c830a0720cd9487bac4ab`.
+- The required control, master spec, 13-phase roadmap, phase execution spec, wider HaGeez master guide and GitHub blueprint working reference were fetched from the live continuity branch. The blueprint copy is not asserted to be byte-identical to the original uploaded source; the original remains authoritative. The exact original source file was not surfaced by the current conversation/Library file search, so no new source-parity comparison is claimed in this checkpoint.
+- PR #120 current head before this checkpoint: `549fbefd1b495bd24550f4e3026b33e13662aba6`; exact-head run [#52981352244](https://github.com/beteh2121-prog/hageez/actions/runs/52981352244) passed 5/5. This supersedes stale PR #120 references above.
+- PR #137 remains open/draft/unmerged at `bf242d2b92e03a094947394b00251045cff7722f`; exact-head validation #52973901861 passed 5/5.
+- PR #139 remains open/not-draft/unmerged at `406bf6272f584d412c710664c5954d4e4a65cd5b`; exact-head validation #52978624721 passed 5/5.
+- PR #141 remains open/not-draft/unmerged at `475c91904b47bf153446472d64277364ee265e12`; exact-head validation #52980486308 passed 5/5.
+- PR #143 adds integration-level tests across all six catalog types through project creation, manual heuristic intent, content-type fit, editor-selected evidence readiness, durable decision save, candidate capture and remount/refresh. It is open/draft, stacked on PR #141, head `7fdf7d9339b368469b98340903ccdb17014d5571`. Exact-head validation run #52981912109 is still in progress; do not mark it CI-verified until all five jobs pass.
+- PR #144 is validation-only against main at the same head; do not merge it. PRs #138, #140 and #142 are also validation-only and must not be merged.
+
+### Isolated test database
+- The authorized test project `bqqyypubmndfvonortbr` has the candidate table and decision-history table; five test migration records were read. Candidate/project/source counts are zero after the rollback acceptance run.
+- The candidate acceptance script was executed against this test project after the schema was found to pre-exist; the duplicate create attempt was not forced or retried. The script completed without SQL errors and its transaction rollback left no candidate/project/source test rows.
+- Production project `ppyvxclxdyyvtrmeklqq` was not accessed or changed.
+
+### Current Phase 2 status and next action
+- P2.1–P2.10 are domain/UI slices and automated test suites verified on their recorded exact heads. Phase 2 is still In progress.
+- P2.11 full-workspace integration coverage is pending exact-head CI. It is test-only and adds no runtime behavior.
+- **Single next engineering action:** finish exact-head run #52981912109, inspect all five job results and the final test diff, fix any failures, then update the roadmap/control handover with the final evidence. Afterward assess remaining integration gaps (project/evidence switch invalidation, unsupported locale and manual-only edge cases) before declaring Phase 2 complete.
+- No PR merge, production SQL/migration, deployment, paid provider or production configuration change occurred.
