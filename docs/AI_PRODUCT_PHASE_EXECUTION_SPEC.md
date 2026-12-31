@@ -634,19 +634,19 @@ The append-only decision-history SQL received a second defensive review after th
 - PR #135 remains open/draft/unmerged at `74b1ff5b0485eb305c8deb9215f452f50f96f191`; exact-head run [#52963340983](https://github.com/beteh2121-prog/hageez/actions/runs/52963340983) passed all five jobs.
 - The isolated test project `bqqyypubmndfvonortbr` now contains `public.seo_prewrite_decisions` with RLS enabled, editor/admin SELECT and INSERT policies, client column-scoped insert grants, database-assigned actor/time, immutable UPDATE/DELETE/TRUNCATE triggers and history indexes.
 - The final integration schema includes `submission_key uuid` with a unique constraint on `(project_id, submission_key)`. The client supplies one key per prepared draft and reuses it after an uncertain response. A unique conflict is resolved by selecting the already-committed event for the same project/key.
-- Transactional isolated acceptance passed customer SELECT/INSERT denial, editor insertion, admin history visibility, malformed JSON/evidence rejection, DB actor/time assignment, project deletion with retained history, UPDATE/DELETE/TRUNCATE rejection and duplicate-key rejection. The transaction rolled back; the decision table and Phase 1A research tables contain zero rows. The project's three existing test migration records are unchanged.
+- Transactional isolated acceptance passed customer SELECT/INSERT denial, editor insertion, admin history visibility, malformed JSON/evidence rejection, DB actor/time assignment, project deletion with retained history, UPDATE/DELETE/TRUNCATE rejection and duplicate-key rejection. The transaction rolled back; the decision table and Phase 1A research tables contain zero rows. The isolated project's five current test migration records include two candidate hardening adjustments; the original decision-history artifact and pre-existing candidate table were not recorded as migrations.
 - The existing `public.is_blog_editor()` authenticated-executable SECURITY DEFINER advisor warning remains tracked separately. It was not modified by this feature.
 
-### Durable editor integration — pending exact-head CI
-- PR #137 is open/draft/unmerged, branch `feat/phase-2-prewriting-decision-history-persistence`, based on PR #133's editor branch. Exact head: `419fe0b91ead1ec2d28f3cd36b35ca70c5e6b718`.
-- PR #138 is a temporary validation PR against main, not a product merge target. Exact-head run [#52965671902](https://github.com/beteh2121-prog/hageez/actions/runs/52965671902) is in progress at the latest poll: Blog CMS RLS, lint/TypeScript and isolated B2 Worker build passed; Unit tests are running and Build verification is pending. The previous exact-head run's TypeScript test-indexing errors were fixed.
+### P2.8 durable editor integration — exact-head CI verified (supersedes pending status)
+- PR #137 is open/draft/unmerged, branch `feat/phase-2-prewriting-decision-history-persistence`, based on PR #133's editor branch. Current head: `bf242d2b92e03a094947394b00251045cff7722f`.
+- Temporary validation PR #138 targets main only. Exact-head run [#52973901861](https://github.com/beteh2121-prog/hageez/actions/runs/52973901861) passed all five jobs.
 - The implementation adds a typed snapshot serializer, explicit Save decision action, durable insert, newest-first history loading/display, database-returned actor/time and duplicate-request recovery. The insert payload excludes the database-owned ID, actor and timestamp. It does not mutate the brief, research project, catalog content or publishing state.
-- Unit and component tests cover snapshot serialization across all six content types, database save/reload, and duplicate-response recovery. Do not claim the integration CI-verified until run #52965026654 completes successfully against the exact final head.
+- Component tests cover snapshot serialization across all six content types, database save/reload, duplicate-response recovery, stale evidence-readiness invalidation, transient database failure/retry and RLS authorization denial.
 
 ### Remaining acceptance and phase exit gates
 1. Finish exact-head PR #137 CI; inspect failures and rerun after corrections.
 2. Verify stale project/evidence context resets, duplicate retries, network/database failure recovery, authorization denial and refresh/reload on the final head.
-3. Complete related-term/question behavior without fabricating data; keep unavailable until supported evidence exists.
+3. Manual related-term/question candidate capture is implemented in PR #139 with evidence snapshots and review status; automated keyword autocomplete/provider-generated suggestions remain deferred until a provider is selected and evidence-backed.
 4. Cover unsupported locales, mixed/unclear intent, missing metrics, all six content types and manual-only behavior.
 5. Provider quota/outage/partial-response behavior remains conditional on a real provider selection and approval.
 6. Keep Phase 1A authenticated browser acceptance and production schema/migration provenance as independent release gates.
@@ -675,7 +675,7 @@ This update supersedes the pending-CI status recorded in the preceding P2.8 inte
 **Phase 2 remains In progress.** CI success verifies this head's automated checks; it does not imply PR acceptance, merge, production migration or deployment.
 
 
-## 2026-12-31 — P2.8 expanded failure/stale-context tests (latest pending CI checkpoint)
+## 2026-12-31 — P2.8 expanded failure/stale-context tests (historical checkpoint; superseded below)
 
 - PR #137 is open/draft/unmerged, stacked on PR #133, current head `bf242d2b92e03a094947394b00251045cff7722f`.
 - Added component coverage for stale evidence-readiness invalidation, transient database failure with preserved draft/retry, and RLS authorization-denial handling. The earlier save/reload and duplicate-key recovery tests remain.
@@ -699,3 +699,23 @@ Finish exact-head PR #137 CI. If green, complete focused diff review and move to
 
 ### Current Phase 2 next action
 P2.8 durable decision-history integration is automated-CI verified, but PR acceptance and release gates remain open. The next feature work is the remaining Phase 2 related-term/question presentation and complete acceptance matrix, using existing manual-first keyword-planning/evidence domain contracts. Do not fabricate search-volume, difficulty, SERP, competitor or provider data. Keep Phase 1A authenticated-browser acceptance and production schema/migration provenance separate. Phase 2 remains In progress.
+
+
+## 2026-12-31 — P2.9 manual related-term/question capture (current checkpoint)
+
+- PR #139 is open/not-draft/mergeable, stacked on PR #137, at head `406bf6272f584d412c710664c5954d4e4a65cd5b`. Exact-head validation run [#52978624721](https://github.com/beteh2121-prog/hageez/actions/runs/52978624721) passed all five CI jobs: Blog CMS RLS, lint/TypeScript, isolated B2 diagnostic Worker build, unit tests and application/Cloudflare Worker build verification.
+- PR #140 is a temporary validation-only PR against main at the same head; it must not be merged. PR #139 has no review comments, review submissions or inline threads at this checkpoint.
+- The existing research workspace now supports manually entered related-term and question candidates, optional evidence URL/title snapshots, review status, removal and project-scoped loading. Project switches clear candidate form/list state and stale async results cannot be applied to a different project.
+- The additive candidate SQL provides editor/admin RLS, column-scoped client grants, DB-assigned creator/updater/timestamps, normalized-text uniqueness, HTTP(S) host validation, project cascade behavior and audit-preserving updates. Tests cover RLS/provenance/duplicate/invalid-input/audit/admin-update/cascade cases. The isolated database tests ran in rollback transactions and left project/source/candidate/decision rows at zero.
+- The candidate table pre-existed in the isolated test project without a matching migration-history entry. It was inspected rather than recreated. Two test-only migrations were recorded: `20261231134717_seo_research_candidate_normalization_trim` and `20261231135526_seo_research_candidate_evidence_host_validation`. The test project now has five migration records total; production project `ppyvxclxdyyvtrmeklqq` was not accessed.
+- The full repository unit suite passed 31 test files / 204 tests. No React act warnings remained after the workspace project-switch test awaited candidate refresh.
+- Manual candidate entries are not automated keyword suggestions and do not claim verified search intent. No search volume, difficulty, ranking, SERP or competitor data is fabricated. Automated autocomplete/provider-generated suggestions require a separately approved provider and evidence contract.
+
+### Next work package — Phase 2 acceptance matrix
+1. Exercise all six catalog content types through intent analysis, content-type fit, evidence readiness, decision persistence and candidate capture.
+2. Test unsupported locales, ambiguous/mixed intent, empty or malformed queries, missing metrics, incomplete evidence and manual-only behavior.
+3. Verify project/evidence change invalidation and refresh/reload behavior end-to-end in the existing workspace.
+4. Keep provider outage/quota/partial-response cases conditional on a real provider selection; no paid provider is assumed.
+5. Keep Phase 1A authenticated-browser acceptance and production schema/migration provenance as independent release gates.
+
+**Phase 2 remains In progress.** PR #137 and PR #139 remain open/unmerged; no production SQL, merge, deployment or paid provider selection occurred.
