@@ -897,3 +897,15 @@ Decision history must not be placed in `metadata_recommendations`. The proposed 
 **Still not complete:** durable decision history; related-term/question UI; provider outage/quota/partial-response UI (no provider is configured); full Phase 2 exit acceptance; Phase 1A authenticated browser acceptance and production migration provenance. No production database changes, merges or deployments occurred.
 
 **Next:** finish exact-head CI and fix any failures; then review the append-only decision persistence design and isolated-test implementation separately. Do not apply production SQL or merge the stacked PRs without the user's explicit authorization.
+
+
+## 2026-12-31 — Decision-history contract and CI correction
+
+- PR #133 editor workflow remains open/draft/unmerged. New head after test correction: `7142089febf3618e500e94b7c4a1eb87b8f1f618`, stacked on Phase 1A PR #118.
+- Exact-head validation run [#52960724257](https://github.com/beteh2121-prog/hageez/actions/runs/52960724257) was queued/in progress at checkpoint. Previous run #52960251765 failed in unit tests: two legacy confidence-label selectors and the new override test. The brief label casing is restored for backward compatibility, and the override textarea no longer blocks the submit handler with native required validation; the handler owns the explicit error message. Verify the new exact head before claiming pass.
+- Standalone adapter PR #131 head `a71d595323c9fb3d3606ef3cdaf273f0194b8085` passed all five CI jobs in run [#52959941683](https://github.com/beteh2121-prog/hageez/actions/runs/52959941683). Its adapter is also included in PR #133.
+- Read-only inspection of isolated test project `bqqyypubmndfvonortbr` confirms test migrations `20261229092445`, `20261229092456`, `20261229092850`; the three SEO workspace tables, RLS policies, audit triggers and current grants exist. No decision-history table exists. Its minimal `profiles` is a synthetic test fixture, not production schema. Existing `is_blog_editor()` SECURITY DEFINER authenticated-execution warning remains separately tracked.
+- New proposed contract: `docs/AI_PRODUCT_DECISION_HISTORY_DATA_CONTRACT.md`. It specifies a separate append-only `seo_prewrite_decisions` table, DB-owned actor/time, no update/delete app grants, immutable project/evidence snapshots, and editor/admin RLS. It is design-only; no SQL was applied.
+- Existing repository convention is `supabase/sql/` and CI includes `supabase/tests/seo_research_rls.sql` through `supabase/tests/blog_cms_rls.sql`. Do not invent a new migration baseline or use the synthetic test profile as production baseline.
+
+**Next:** verify PR #133 exact-head CI; then implement the SQL and acceptance tests as a reviewed additive test-only slice in the existing repository convention. Apply only to the isolated test project after the migration and test code are reviewed. Production remains untouched.
