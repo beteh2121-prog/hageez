@@ -22,12 +22,17 @@ function createQueryClient(options?: {
   projectUpdateError?: string;
   sourceInsertError?: QueryError;
   sourceUpdateError?: QueryError;
+  decisionInsertError?: QueryError;
+  decisionHistory?: Array<Record<string, unknown>>;
 }) {
   const insertedProjects: Array<Record<string, unknown>> = [];
   let savedBrief: Record<string, unknown> | null = null;
   let sourceInsertCalls = 0;
   let sourceUpdateCalls = 0;
   let projectListReads = 0;
+  let decisionInsertCalls = 0;
+  let lastDecisionPayload: Record<string, unknown> | null = null;
+  const decisionHistoryRows = [...(options?.decisionHistory ?? [])];
   const project = {
     id: 'project-test-1',
     title: 'Orthodox book SEO',
@@ -39,6 +44,7 @@ function createQueryClient(options?: {
     device: 'all',
     status: 'draft',
     updated_at: '2026-12-29T00:00:00.000Z',
+    target_content_ref: null,
   };
 
   const from = vi.fn((table: string) => {
@@ -50,7 +56,9 @@ function createQueryClient(options?: {
       builder[method] = vi.fn((value?: unknown) => {
         if (table === 'seo_research_sources' && method === 'insert') sourceInsertCalls += 1;
         if (table === 'seo_research_sources' && method === 'update') sourceUpdateCalls += 1;
+        if (table === 'seo_prewrite_decisions' && method === 'insert') decisionInsertCalls += 1;
         if ((method === 'insert' || method === 'upsert') && value && typeof value === 'object') {
+          if (table === 'seo_prewrite_decisions' && method === 'insert') lastDecisionPayload = value as Record<string, unknown>;
           operation = method;
           inserted = value as Record<string, unknown>;
           if (table === 'seo_content_briefs' && method === 'upsert') {
@@ -87,6 +95,19 @@ function createQueryClient(options?: {
       if (table === 'seo_content_briefs' && operation === 'upsert') {
         return { data: { id: 'brief-test-1', ...(inserted ?? {}) }, error: null };
       }
+      if (table === 'seo_prewrite_decisions' && operation === 'insert' && options?.decisionInsertError) {
+        return { data: null, error: options.decisionInsertError };
+      }
+      if (table === 'seo_prewrite_decisions' && operation === 'insert') {
+        const saved = {
+          id: 'decision-test-1',
+          ...(inserted ?? {}),
+          decided_by: 'editor-test',
+          decided_at: '2026-12-31T10:00:00.000Z',
+        };
+        decisionHistoryRows.unshift(saved);
+        return { data: saved, error: null };
+      }
       if (table === 'seo_research_sources' && operation === 'insert' && options?.sourceInsertError) {
         return { data: null, error: options.sourceInsertError };
       }
@@ -112,7 +133,11 @@ function createQueryClient(options?: {
       return { data: null, error: null };
     });
     builder.maybeSingle = vi.fn(async () => ({
-      data: table === 'seo_content_briefs' ? savedBrief : null,
+      data: table === 'seo_content_briefs'
+        ? savedBrief
+        : table === 'seo_prewrite_decisions'
+          ? decisionHistoryRows.find((row) => row.submission_key === lastDecisionPayload?.submission_key) ?? null
+          : null,
       error: null,
     }));
     builder.then = (resolve: (result: QueryResult) => unknown, reject?: (reason: unknown) => unknown) => {
@@ -122,6 +147,8 @@ function createQueryClient(options?: {
       } else if (table === 'seo_research_projects') {
         projectListReads += 1;
         result = { data: insertedProjects.length ? insertedProjects : [], error: null };
+      } else if (table === 'seo_prewrite_decisions') {
+        result = { data: decisionHistoryRows, error: null };
       } else {
         result = { data: [], error: null };
       }
@@ -139,6 +166,8 @@ function createQueryClient(options?: {
     getSourceInsertCalls: () => sourceInsertCalls,
     getSourceUpdateCalls: () => sourceUpdateCalls,
     getProjectListReads: () => projectListReads,
+    getDecisionInsertCalls: () => decisionInsertCalls,
+    getLastDecisionPayload: () => lastDecisionPayload,
   };
 }
 
@@ -583,9 +612,9 @@ describe('SEO research workspace UI', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
 
-    expect((await screen.findByRole('status')).textContent).toContain('held only in this browser session');
+    expect((await screen.findByRole('status')).textContent).toContain('not saved until you choose the action below');
     expect(mockToast.success).toHaveBeenCalledWith(
-      'Decision draft prepared in this session. Audit-history saving is not enabled yet.',
+      'Decision draft prepared. Save it to the project history when ready.',
     );
   });
 
