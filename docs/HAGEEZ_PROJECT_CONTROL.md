@@ -1113,3 +1113,20 @@ P2.8 durable decision-history integration is automated-CI verified, but PR accep
 - The isolated test DB still has five test migration records and zero project/source/candidate/decision-history rows after rollback tests. Production remains untouched.
 
 **Next action:** finish exact-head run #52982982279, review the final test diff and update this handover with the final CI result. Phase 2 remains In progress.
+
+
+## 2026-12-31 — P2.11 exact-head CI complete (supersedes pending checkpoints)
+
+- PR #143 remains open, draft, unmerged; branch `test/phase-2-workspace-integration-acceptance`; exact head `716d8a9540066351a431bf293fc47f24c06facb4`.
+- Exact-head workflow run [#52982982279](https://github.com/beteh2121-prog/hageez/actions/runs/52982982279) completed with **5/5 jobs successful**: Blog CMS RLS, lint/TypeScript, isolated B2 diagnostic Worker build, unit tests, and application/Cloudflare Worker build verification. The build job's `npm ci`, `npm run build`, and Cloudflare Worker verification steps all passed.
+- Unit tests: **33 test files / 219 tests**.
+- The PR changes only `src/components/admin/SeoResearchWorkspace.test.tsx`. It adds all-six-content-type workspace flow coverage, saved decision and manually captured candidate reload coverage, and stale-decision invalidation checks after source addition or project switching.
+- PR #143 has no review submissions or inline review threads at the latest check. PR #144 remains open/draft/unmerged and validation-only; it targets main and must not be merged.
+- PR #120 documentation branch head remains `d5cbe8c752953266b23e7266108aace7f97856b6`; exact-head run [#52983431705](https://github.com/beteh2121-prog/hageez/actions/runs/52983431705) completed **5/5 jobs successfully**. Its PR description was corrected to reference this exact head/run and P2.11 evidence.
+- PR descriptions for #143 and #144 were updated with the final exact-head evidence and validation-only boundaries.
+- **Phase 2 remains In progress.** P2.11's automated integration suite is green, but this is not full phase exit acceptance, authenticated browser E2E, production readiness, merge approval or deployment authorization.
+- No PR was merged. No production Supabase project, production SQL/DDL, migration, permissions, data, secrets, Cloudflare configuration or deployment was changed.
+
+### Current Phase 2 next action
+
+Perform a focused exit-criteria review against the Phase 2 execution specification and existing test coverage. Identify only concrete uncovered cases—especially unsupported locales, mixed/unclear intent, evidence-readiness transitions and manual-only behavior—and add tests only where a requirement is not already covered. Keep provider outage/quota/partial-response tests conditional on selecting a real provider; no provider is selected. Maintain the separate Phase 1A authenticated non-production browser acceptance and production schema/migration provenance gates.
