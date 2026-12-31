@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import Breadcrumb from '@/components/admin/Breadcrumb';
 import SeoResearchCandidatesPanel from '@/components/admin/SeoResearchCandidatesPanel';
 import SeoSearchObservationsPanel from '@/components/admin/SeoSearchObservationsPanel';
+import SeoKeywordMetricsPanel from '@/components/admin/SeoKeywordMetricsPanel';
 import { createClient } from '@/lib/supabase/client';
 import { assessResearchProjectForPrewriting } from '@/lib/seo/prewriting-workspace-adapter';
 import { assessResearchProjectSearchContext } from '@/lib/seo/search-context-workspace-adapter';
@@ -930,6 +931,14 @@ ${source.title || source.url}`)) return;
                   context={searchContextAssessment!.context}
                   contextReady={searchContextAssessment!.ready}
                   contextErrors={searchContextAssessment!.errors}
+                />
+
+                <SeoKeywordMetricsPanel
+                  projectId={selectedProject.id}
+                  context={searchContextAssessment!.context}
+                  contextReady={searchContextAssessment!.ready}
+                  contextErrors={searchContextAssessment!.errors}
+                  sources={sources}
                 />
                 <SeoResearchCandidatesPanel projectId={selectedProject.id} supabase={supabase} />
 
