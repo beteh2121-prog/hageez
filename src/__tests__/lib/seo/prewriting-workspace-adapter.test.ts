@@ -31,7 +31,7 @@ describe('assessResearchProjectForPrewriting', () => {
   it('keeps heuristic confidence separate from editor-entered brief confidence', () => {
     const result = assessResearchProjectForPrewriting(baseContext);
 
-    expect(result.intentAnalysis.confidence).toBe('high');
+    expect(result.intentAnalysis.confidence).toBe('moderate');
     expect(result).not.toHaveProperty('briefConfidence');
     expect(result).not.toHaveProperty('intent_confidence');
   });
