@@ -23,11 +23,12 @@ The exporter intentionally excludes OIDs and capture timestamps. JSON object key
 ## Pinned clean-replay baseline
 
 - Format: `1`
-- SHA-256: `339c3b6256a83bee8280af6d743bfebbc24e1ccfab47650581b215c86e1c1032`
-- Initial verified capture: [CI run #53024187582](https://github.com/beteh2121-prog/hageez/actions/runs/53024187582)
-- Exact source head: `b35b88f2223cb25a7da4c0d550d2ca0f2211382c`
+- SHA-256: `4663d79aba44b2d39e86e33189dddf7691be4b506b334f2605fdf489e97ccc80`
+- Reviewed capture: [PR #153 CI run #53026697029](https://github.com/beteh2121-prog/hageez/actions/runs/53026697029)
+- Exact source head: `52ee24a05ed7a1a0660aed188c74b751674da6a8`
+- Prior baseline: `339c3b6256a83bee8280af6d743bfebbc24e1ccfab47650581b215c86e1c1032` from [CI run #53024187582](https://github.com/beteh2121-prog/hageez/actions/runs/53024187582)
 
-Two independent CI clean replays produced byte-identical JSON at this baseline. CI checks the current snapshot against the committed SHA-256 file `supabase/tests/fixtures/seo_schema_catalog.sha256`; an unreviewed schema change therefore fails closed.
+Two independent CI clean replays produced byte-identical JSON at the original baseline. The Phase 2 persisted-search-scope change was reviewed as a semantic JSON diff before updating this pin: exactly one nullable `target_market` column was appended to `seo_research_projects`; one validated 2–120 character market check was added; the device check now accepts `tablet`; and the new column receives the same authenticated SELECT/INSERT/UPDATE grants pattern as the other project fields. No other tables, indexes, policies, table grants, functions, triggers, views or extension dependencies changed. CI checks the current snapshot against the committed SHA-256 file `supabase/tests/fixtures/seo_schema_catalog.sha256`; an unreviewed schema change therefore fails closed.
 
 ## Reviewing an intentional change
 
