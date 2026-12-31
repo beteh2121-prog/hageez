@@ -940,3 +940,13 @@ The append-only decision-history SQL received a second defensive review after th
 - Exact-head run [#52962956095](https://github.com/beteh2121-prog/hageez/actions/runs/52962956095) is still running; the Blog CMS RLS job has passed, while lint/TypeScript and the isolated B2 Worker build were in progress at the latest poll. Do not mark this head CI-verified until all five jobs pass.
 - The prior docs PR #120 exact-head run [#52962164488](https://github.com/beteh2121-prog/hageez/actions/runs/52962164488) completed successfully (5/5).
 - No SQL has been applied to either Supabase project. The isolated test project remains the next target only after exact-head CI passes and final schema review. Production remains untouched.
+
+
+## 2026-12-31 — P2.8 append-only hardening and isolated-test readiness
+
+- PR #135 latest head: `74b1ff5b0485eb305c8deb9215f452f50f96f191`; exact-head Actions run [#52963340983](https://github.com/beteh2121-prog/hageez/actions/runs/52963340983) is still in progress. At the latest check, Blog CMS RLS tests, lint/TypeScript and isolated B2 Worker build passed; unit tests were running. Full build verification has not yet appeared. Do not mark the head fully CI-verified.
+- The append-only table now has a defensive BEFORE TRUNCATE trigger in addition to UPDATE/DELETE protection. A regression test attempts owner-level TRUNCATE and expects SQLSTATE 55000. Application roles still have no UPDATE, DELETE or TRUNCATE grants.
+- Current SQL is a clean single-transaction script; the earlier duplicated-tail/syntax defect is no longer present. CI's PostgreSQL/RLS job passed on the current head, including the new truncate test.
+- Read-only verification of isolated project `bqqyypubmndfvonortbr`: status ACTIVE_HEALTHY, PostgreSQL 17.12; Phase 1A research tables exist with RLS enabled and zero rows; three synthetic profile fixtures exist; `seo_prewrite_decisions` does not yet exist. This is the correct isolated target. No SQL has yet been applied.
+- Next gate: finish all five exact-head checks. If green, apply the reviewed test-only SQL to the isolated project, then run role, RLS, grant, actor/timestamp, malformed snapshot, append-only and deletion-retention assertions. Only after isolated DB verification should the editor UI be connected to durable insert/history loading.
+- PR #133 remains separately open/draft/unmerged with its P2.7 session-local editor workflow. No PR was merged; production Supabase `ppyvxclxdyyvtrmeklqq`, Cloudflare Worker and publishing state remain untouched.
