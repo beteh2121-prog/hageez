@@ -897,3 +897,14 @@ The earlier native CMS history was checked directly:
 - PR #31's B2 multi-account SQL and PR #36's B2 deletion SQL do not reference Supabase Storage buckets or objects.
 
 This evidence makes it less likely that the missing `20261224153134_create_blog_media_storage_bucket` body is in the reviewed native-CMS PR history. It does not establish whether the bucket was created manually in the Supabase dashboard, by a separate unlocated SQL execution, or through another source. Keep its origin classified as **unrecovered/unknown**; do not fabricate a migration file or claim a complete baseline.
+
+
+## 2026-12-31 — Superseding checkpoint: evidence-context integration verified
+
+- PR #147 composes the existing Phase 2 keyword metric, SERP observation and snapshot contracts with shared `SearchContext` in `src/lib/seo/search-evidence-context.ts`; its focused tests are in `src/__tests__/lib/seo/search-evidence-context.test.ts`.
+- Exact validated head: `334bc38d550117e85c2eee78722c3f04d37efd4f`. Validation-only PR #148 run [#52996513051](https://github.com/beteh2121-prog/hageez/actions/runs/52996513051) completed 5/5, including unit tests, lint/TypeScript, Blog CMS RLS, isolated B2 diagnostic Worker build, application build and Cloudflare Worker build verification.
+- PR #147 remains open/draft and stacked on PR #145. PR #148 is validation-only and must not be merged. Existing PRs #124/#125/#127 remain open; reconcile their stacking/review state before any merge or closure.
+- This package is pure domain integration. It does not wire the workspace UI, persist target market, call providers, scrape pages or change production data/schema.
+- Phase 2 remains In Progress. Workspace integration is blocked on a durable target-market source: current Phase 1A project schema has locale, language and device but no market. Do not substitute locale/audience or use an ephemeral field. Phase 1 also remains open pending credential-safe authenticated non-production browser acceptance and a reproducible, reviewed migration baseline.
+- Next: continue read-only migration provenance reconciliation for the unrecovered `20261224153134_create_blog_media_storage_bucket` and other baseline gaps. Only after baseline review should a test-only target-market migration and workspace wiring be designed.
+- No production database changes, PR merges, deployments or provider integrations occurred.
