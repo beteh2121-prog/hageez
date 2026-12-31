@@ -4,7 +4,7 @@
 -- This is not a Supabase migration and must not be applied to persistent DBs.
 \set ON_ERROR_STOP on
 
--- Canonical artifact dependency order: foundation -> candidates -> decisions.
+-- Canonical artifact dependency order: foundation -> additive search scope -> candidates -> decisions.
 \i supabase/sql/seo_research_assistant_foundation.sql
 \i supabase/sql/seo_research_project_search_scope.sql
 \i supabase/sql/seo_research_candidates.sql
