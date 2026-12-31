@@ -69,6 +69,7 @@ declare
   ];
   v_expected_constraint_counts integer[] := array[14, 11, 12, 13, 17];
   v_actual_count integer;
+  i integer;
 begin
   -- All five workspace tables must exist and have RLS enabled.
   foreach v_table in array v_expected_tables loop
