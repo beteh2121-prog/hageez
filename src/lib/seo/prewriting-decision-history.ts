@@ -131,7 +131,7 @@ export function buildPrewritingDecisionHistoryInsert(input: {
       url: source.url,
       title: source.title,
       publisher: source.publisher,
-      published_at: source.published_at,
+      published_at: source.published_at ?? null,
       captured_at: source.captured_at,
       verification_status: source.verification_status,
     })),
