@@ -673,3 +673,21 @@ The append-only decision-history SQL received a second defensive review after th
 - Provider quota/outage/partial-response handling remains conditional on a provider being selected and approved.
 - Phase 1A authenticated-browser acceptance and production migration/schema provenance remain separate release gates.
 - Phase 2 remains **In progress**. The next action is to finish exact-head PR #137 CI and resolve any failures before further feature work.
+
+
+
+## 23. P2.8 durable editor integration — exact-head CI closure (2026-12-31)
+
+This section supersedes the earlier pending-CI statements in the Phase 2 checkpoint above.
+
+- PR #137 remains open/draft/unmerged at `419fe0b91ead1ec2d28f3cd36b35ca70c5e6b718`, stacked on PR #133 head `eae17f3a16f8747f6982d9917fc3c658e009fe8a`.
+- Temporary validation PR #138 targets main only. Exact-head Actions run [#52965671902](https://github.com/beteh2121-prog/hageez/actions/runs/52965671902) completed successfully with all five jobs passed: lint/TypeScript, Blog CMS RLS, isolated B2 diagnostic Worker build, unit tests and Build verification.
+- PR #137 changes seven files: serializer/unit tests; existing SEO research workspace and component tests; append-only decision-history SQL; decision-history RLS tests; and the existing SEO research RLS test harness.
+- The workspace now persists a prepared decision only after an explicit editor action, reloads newest-first immutable history, and displays actor/time returned by the database. Submission-key uniqueness supports safe retry recovery after an uncertain response. The payload does not supply database-owned actor/time/ID.
+- Component tests cover save/reload and duplicate-key recovery; serializer tests cover six content types and snapshots. No current PR review threads or review submissions were present at checkpoint.
+- PR #135 remains a separate open/draft schema-foundation branch at `74b1ff5b0485eb305c8deb9215f452f50f96f191`, CI 5/5 (run #52963340983). Its SQL file is the earlier schema-only version; the idempotent `submission_key` extension is present in PR #137's SQL and isolated test project. Keep that branch distinction accurate.
+- PR #120 documentation branch is open/unmerged at `1878e76ecc27ae98babea511f558b87446458735`; exact-head CI run #52966028899 passed 5/5.
+- Main remains `ca257b7721a91335a05c830a0720cd9487bac4ab`. No PR was merged and no production database, migration or deployment was changed.
+
+### Next work package
+P2.8 is implementation/CI-verified but not yet accepted for release. Review stale project/evidence context invalidation, authorization denial and network/database error/retry behavior; add missing component tests; rerun exact-head CI. Then finish related-term/question requirements and the full Phase 2 exit matrix. Phase 1A authenticated browser acceptance and production migration provenance remain separate blockers.
