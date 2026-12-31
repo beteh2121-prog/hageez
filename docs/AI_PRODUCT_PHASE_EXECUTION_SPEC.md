@@ -558,3 +558,18 @@ The Phase 1A workspace and Phase 2 domain modules have been inspected together. 
 Cover all six content types; blank keyword fallback to topic; unsupported locale; ambiguous/mixed intent; distinct editor/analyzer confidence labels; every evidence-readiness state; all recommended and editor-overridden actions; required rationale/override reason; authenticated actor and server timestamp; decision history; denied customer/anonymous access; missing metrics; and manual operation with no provider. Keep mocked UI tests distinct from real authenticated browser acceptance.
 
 **Next implementation unit:** build the typed UI-to-domain adapter and editor-facing decision controls against the existing workspace. Keep persistence behind the separately reviewed append-only table contract; do not add schema or provider code in the same unreviewed step.
+
+
+## 2026-12-31 — Editor-facing pre-writing workflow slice
+
+The existing Phase 1A research workspace has a new Phase 2 pre-writing decision panel in PR #133. It uses the deterministic intent analyzer and existing six-value content-type fit contract. The panel displays the analyzed query, intent hypothesis, analyzer confidence, rule signals and explanation, content-type fit, explicit evidence-readiness input, recommended action and editor-selected action. Editor confidence in the existing content brief remains separately labeled.
+
+An editor must provide rationale; an override also requires a reason. The current UI prepares a session-local decision record only and clearly states that it is not saved to audit history. Durable persistence is intentionally deferred pending a separate append-only schema/RLS design and isolated database tests.
+
+- PR #133 head: `2032aaca0f9313e157c19358ba4a6a64411623cb`, stacked on PR #118.
+- Exact-head CI run #52960139664 (temporary validation PR #134) was queued at the checkpoint. Run #52960098696 is for the prior head and does not validate this revision.
+- Previous adapter test run #52959513775 failed because one test expected `high` while the deterministic analyzer correctly returned `moderate`; the assertion was corrected and a new adapter run #52959941683 is in progress.
+
+The UI is manual-first and makes no live SERP or metric claims. Related-term/question UI, durable decision history, provider failure states and complete Phase 2 exit acceptance remain unfinished. Phase 1A acceptance and production migration provenance are still separate release gates. No production SQL, merge or deployment occurred.
+
+**Next:** verify exact-head CI, then proceed to a separately reviewed append-only persistence design and isolated test-project validation. Do not add production database changes.
