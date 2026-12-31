@@ -467,3 +467,153 @@ end;
 $seo_column_manifest$;
 
 \echo 'SEO exact column/type/nullability/default manifest passed.'
+
+
+-- Pin policy semantics and trigger-function security, not just object names.
+do $seo_security_manifest$
+declare
+  v_policy record;
+  v_expected_commands text[] := array['SELECT', 'INSERT', 'UPDATE', 'DELETE'];
+  v_function record;
+  v_trigger record;
+begin
+  -- Every workspace policy is an authenticated, permissive editorial policy.
+  -- The exact policy count/name set is asserted above; this block pins its
+  -- role, command and row-predicate semantics.
+  for v_policy in
+    select * from pg_policies
+    where schemaname = 'public'
+      and tablename in (
+        'seo_research_projects',
+        'seo_research_sources',
+        'seo_content_briefs',
+        'seo_research_candidates',
+        'seo_prewrite_decisions'
+      )
+  loop
+    if v_policy.roles <> array['authenticated']::name[]
+      or v_policy.permissive <> 'PERMISSIVE'
+      or v_policy.cmd <> all(v_expected_commands) then
+      raise exception 'SEO security manifest: unexpected policy role, mode or command on %',
+        v_policy.policyname;
+    end if;
+
+    if v_policy.cmd in ('SELECT', 'DELETE')
+      and (
+        v_policy.qual is null
+        or position('is_blog_editor' in v_policy.qual) = 0
+        or v_policy.with_check is not null
+      ) then
+      raise exception 'SEO security manifest: invalid USING predicate on %',
+        v_policy.policyname;
+    end if;
+
+    if v_policy.cmd = 'INSERT'
+      and (
+        v_policy.qual is not null
+        or v_policy.with_check is null
+        or position('is_blog_editor' in v_policy.with_check) = 0
+      ) then
+      raise exception 'SEO security manifest: invalid INSERT check on %',
+        v_policy.policyname;
+    end if;
+
+    if v_policy.cmd = 'UPDATE'
+      and (
+        v_policy.qual is null
+        or v_policy.with_check is null
+        or position('is_blog_editor' in v_policy.qual) = 0
+        or position('is_blog_editor' in v_policy.with_check) = 0
+      ) then
+      raise exception 'SEO security manifest: invalid UPDATE predicates on %',
+        v_policy.policyname;
+    end if;
+  end loop;
+
+  -- Trigger functions must remain invoker-rights PL/pgSQL with an empty
+  -- search_path, and must not be directly executable by API roles.
+  for v_function in
+    select p.oid, p.proname, l.lanname, p.prosecdef, p.proconfig
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    join pg_language l on l.oid = p.prolang
+    where n.nspname = 'public'
+      and p.proname = any(array[
+        'seo_research_set_audit_fields',
+        'set_seo_research_candidate_audit_fields',
+        'seo_prewrite_decisions_guard'
+      ])
+  loop
+    if v_function.lanname <> 'plpgsql'
+      or v_function.prosecdef
+      or not coalesce(array_to_string(v_function.proconfig, ','), '')
+        like '%search_path=""%' then
+      raise exception 'SEO security manifest: unsafe trigger function configuration on %',
+        v_function.proname;
+    end if;
+
+    if has_function_privilege('anon', v_function.oid, 'EXECUTE')
+      or has_function_privilege('authenticated', v_function.oid, 'EXECUTE')
+      or has_function_privilege('service_role', v_function.oid, 'EXECUTE') then
+      raise exception 'SEO security manifest: API role can execute trigger function %',
+        v_function.proname;
+    end if;
+  end loop;
+
+  -- Each trigger must call the intended function and retain its event timing.
+  for v_trigger in
+    select t.tgname, t.tgtype, p.proname
+    from pg_trigger t
+    join pg_proc p on p.oid = t.tgfoid
+    join pg_class c on c.oid = t.tgrelid
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public'
+      and c.relname = any(array[
+        'seo_research_projects',
+        'seo_research_sources',
+        'seo_content_briefs',
+        'seo_research_candidates',
+        'seo_prewrite_decisions'
+      ])
+      and not t.tgisinternal
+  loop
+    if v_trigger.tgname in (
+      'seo_research_projects_audit_fields',
+      'seo_research_sources_audit_fields',
+      'seo_content_briefs_audit_fields'
+    ) and (
+      v_trigger.proname <> 'seo_research_set_audit_fields'
+      or (v_trigger.tgtype & 23) <> 23
+    ) then
+      raise exception 'SEO security manifest: foundation audit trigger contract drifted: %',
+        v_trigger.tgname;
+    end if;
+
+    if v_trigger.tgname = 'set_seo_research_candidate_audit_fields'
+      and (
+        v_trigger.proname <> 'set_seo_research_candidate_audit_fields'
+        or (v_trigger.tgtype & 23) <> 23
+      ) then
+      raise exception 'SEO security manifest: candidate audit trigger contract drifted';
+    end if;
+
+    if v_trigger.tgname = 'seo_prewrite_decisions_append_only'
+      and (
+        v_trigger.proname <> 'seo_prewrite_decisions_guard'
+        or (v_trigger.tgtype & 31) <> 31
+      ) then
+      raise exception 'SEO security manifest: append-only row trigger contract drifted';
+    end if;
+
+    if v_trigger.tgname = 'seo_prewrite_decisions_no_truncate'
+      and (
+        v_trigger.proname <> 'seo_prewrite_decisions_guard'
+        or (v_trigger.tgtype & 34) <> 34
+      ) then
+      raise exception 'SEO security manifest: TRUNCATE guard trigger contract drifted';
+    end if;
+  end loop;
+end;
+$seo_security_manifest$;
+
+\\echo 'SEO policy semantics and trigger security manifest passed.'
