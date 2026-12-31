@@ -71,8 +71,8 @@ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002
 do $candidate_editor$
 declare
   v_project uuid := '30000000-0000-0000-0000-000000000003';
-  v_term uuid := '40000000-0000-0000-0000-000000000003';
-  v_question uuid := '40000000-0000-0000-0000-000000000004';
+  v_term uuid;
+  v_question uuid;
   v_created_at timestamptz;
 begin
   insert into public.seo_research_projects (
@@ -87,11 +87,10 @@ begin
   );
 
   insert into public.seo_research_candidates (
-    id, project_id, candidate_type, candidate_text, source_type,
+    project_id, candidate_type, candidate_text, source_type,
     evidence_url, evidence_title, evidence_publisher, evidence_captured_at,
     verification_status, editorial_note
   ) values (
-    v_term,
     v_project,
     'related_term',
     '  Ethiopian Orthodox Books!  ',
@@ -102,7 +101,7 @@ begin
     '2026-12-31T10:00:00Z',
     'unverified',
     'Editor-supplied term supported by the saved source reference.'
-  );
+  ) returning id into v_term;
 
   if not exists (
     select 1 from public.seo_research_candidates
@@ -119,15 +118,14 @@ begin
   end if;
 
   insert into public.seo_research_candidates (
-    id, project_id, candidate_type, candidate_text, source_type, verification_status
+    project_id, candidate_type, candidate_text, source_type, verification_status
   ) values (
-    v_question,
     v_project,
     'question',
     'What is the meaning of Timkat?',
     'editor_entered',
     'unverified'
-  );
+  ) returning id into v_question;
 
   begin
     insert into public.seo_research_candidates (
@@ -212,11 +210,12 @@ do $candidate_admin$
 begin
   update public.seo_research_candidates
   set candidate_text = 'Admin-updated candidate'
-  where id = '40000000-0000-0000-0000-000000000003';
+  where project_id = '30000000-0000-0000-0000-000000000003'
+    and candidate_text = 'Ethiopian Orthodox study books';
 
   if not exists (
     select 1 from public.seo_research_candidates
-    where id = '40000000-0000-0000-0000-000000000003'
+    where project_id = '30000000-0000-0000-0000-000000000003'
       and created_by = '00000000-0000-0000-0000-000000000002'
       and updated_by = auth.uid()
       and candidate_text = 'Admin-updated candidate'
