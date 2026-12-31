@@ -886,12 +886,12 @@ Decision history must not be placed in `metadata_recommendations`. The proposed 
 
 ## 2026-12-31 — Phase 2 pre-writing editor workflow implemented (CI pending)
 
-- PR [#133](https://github.com/beteh2121-prog/hageez/pull/133), branch `feat/phase-2-prewriting-editor-workspace`, latest head `2032aaca0f9313e157c19358ba4a6a64411623cb`, stacked on Phase 1A PR #118 at `72fe2d86320f3d1958b72dac3ee9f775fe763359`.
+- PR [#133](https://github.com/beteh2121-prog/hageez/pull/133), branch `feat/phase-2-prewriting-editor-workspace`, latest head `60a3e516d04c98f3cd593b683bcf8a2a1c574d79`, stacked on Phase 1A PR #118 at `72fe2d86320f3d1958b72dac3ee9f775fe763359`.
 - The existing `/admin/seo-research` workspace now contains a manual-first intent/pre-writing panel: analyzed keyword/topic, heuristic intent and confidence, rule signals and explanation, content-type fit, explicit editor evidence-readiness assessment, recommendation and editor-selected action.
 - An override requires a reason; every prepared decision requires a rationale. The existing brief confidence is explicitly labeled as editor confidence and is not conflated with analyzer confidence.
 - Decision preparation is currently **session-local only**. The UI tells the editor that the draft is not saved to audit history or the database. Append-only persistence, server-owned timestamp and actor, and RLS remain a separate migration/test gate.
 - Tests cover unsupported locale, manual-only limitations and override validation. A prior adapter test failure was a wrong expectation (`high` instead of the analyzer's actual `moderate`); the assertion was corrected. Earlier run #52959513775 is failed and does not validate the corrected head.
-- Exact-head validation for PR #133: temporary PR #134, run [#52960139664](https://github.com/beteh2121-prog/hageez/actions/runs/52960139664), queued at the latest check. Earlier run #52960098696 targeted the preceding head and is not the current-head result.
+- Exact-head validation for PR #133: temporary PR #134, run [#52960251765](https://github.com/beteh2121-prog/hageez/actions/runs/52960139664), queued at the latest check. Earlier run #52960098696 targeted the preceding head and is not the current-head result.
 - PR #131's standalone adapter correction has a separate run #52959941683 in progress; PR #133 includes the adapter with its UI integration and is the relevant vertical-slice review.
 
 **Still not complete:** durable decision history; related-term/question UI; provider outage/quota/partial-response UI (no provider is configured); full Phase 2 exit acceptance; Phase 1A authenticated browser acceptance and production migration provenance. No production database changes, merges or deployments occurred.
