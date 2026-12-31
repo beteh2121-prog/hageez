@@ -795,3 +795,41 @@ Phase 1A implementation PR #118 remains open/unmerged and its current implementa
 The HaGeez repository contains an earlier technical SEO roadmap (`docs/seo-ai-search-implementation-roadmap.md`) with explicit Phase 1A (shared technical SEO foundation), Phase 1B (product SEO), Phase 1C (blog SEO) and Phase 1D (SEO quality dashboard). Those milestones are valid and must remain in project history with their own evidence.
 
 This execution specification is for the later, broader AI SEO & AI-Search Assistant, whose numbered roadmap is Phase 0–12. Its Phase 1 is the manual-first research workspace. Historical references to “Phase 1A” in project-control and implementation PRs refer to the first implementation slice of this AI-assistant Phase 1; they are not the same as the earlier technical SEO Phase 1A. Never report that the technical roadmap lacks 1B/1C, or use the AI roadmap numbering to overwrite the earlier roadmap. Any future subdivision of the AI-assistant Phase 1 into A/B/C requires a separate approved scope and exit criteria.
+
+
+## 2026-12-31 — Phase 2 requirement-by-requirement exit review
+
+This review is against the Phase 2 requirements above and the code at PR #143 head `bca438c589c611090758629435c3d6463bee92c2`. It distinguishes implemented manual-first behavior from provider-backed capabilities that have not been selected or built.
+
+| Phase 2 requirement | Evidence in current implementation | Review result |
+|---|---|---|
+| Intent taxonomy: informational, navigational, commercial investigation, transactional, mixed | `src/lib/seo/intent.ts`; `intent.test.ts` covers supported signals, competing signals and unclear queries | Implemented; deterministic English heuristic only |
+| Locale variance and unsupported locales | Analyzer and workspace adapter return explicitly unclear for unsupported locales; tests cover `am-ET`, `fr-FR`, `ar` | Implemented with disclosed limitation |
+| Content-type fit for all six HaGeez catalog types | `keyword-planning.ts`; tests cover the complete six-type matrix and mixed/navigational/unclear cases | Implemented |
+| Keyword clustering and related/question candidates | Lexical clustering is tested; editor-entered related terms/questions have project-scoped persistence, provenance fields and review states | Manual-first slice implemented; provider suggestions are not implemented |
+| Explicit evidence readiness | Editor selects readiness; adapter passes it through unchanged; no inference from source count | Implemented |
+| Pre-writing recommendation and decision actions | Recommendation logic, validation and durable decision history; tests cover proceed/revise/gather/stop, overrides and invalid records | Implemented in automated tests |
+| Stale decision invalidation | Workspace integration tests verify invalidation after source addition and project switch | Implemented in automated tests |
+| Query, locale, device and content type context | Research project form/schema includes topic/keyword, locale, language, device and content type | Implemented |
+| Separate target-market context | No dedicated target-market field exists in the research-project contract or workspace form. Audience/editorial context are not equivalent to a geographic/search market | **Gap — not implemented** |
+| SERP observation/result-format model and provider-neutral adapter contracts | No provider adapter or persisted SERP observation contract is present in this Phase 2 slice | **Gap — deferred; requires a design/contract work package before provider selection** |
+| Provider evaluation record (free tier, card requirement, quotas, locale coverage, rights, privacy, latency, Cloudflare fit) | No provider has been selected or approved; no evidence-backed evaluation record is complete | **Open decision — do not integrate or imply live SERP data** |
+| Search volume / keyword difficulty provenance | UI explicitly states metrics are unavailable in manual-only mode and does not estimate values | Manual-only safeguard implemented; provider-backed metric path remains deferred |
+| Manual fallback and no fabricated data | UI labels analysis heuristic, shows limitations and unavailable metrics, and supports editor-entered evidence/candidates | Implemented |
+| Provider outage, quota, partial response and malformed provider payload behavior | No provider adapter exists, so these are not yet applicable to an actual integration | Conditional tests required after a provider adapter is approved |
+| Rate limiting, arbitrary proxy prevention and server-only provider secrets | No provider-call endpoint exists in this slice | Required before provider integration; not claimed complete |
+| Authenticated non-production browser acceptance | Component/domain tests and isolated SQL/RLS tests exist; no verified real editor/admin browser session is recorded | **Acceptance gate open** |
+
+### Phase 2 exit decision
+
+**Phase 2 is not complete.** The deterministic, provider-neutral manual-first core is substantially implemented and CI-verified, but the full Phase 2 specification also requires explicit target-market context and provider-neutral SERP/keyword observation contracts. A provider evaluation/selection decision is still open. Authenticated non-production browser acceptance is also outstanding and cannot be replaced by mocked UI tests.
+
+### Next implementation sequence (no production schema changes)
+
+1. Define a typed, provider-neutral search context and SERP/keyword observation contract, including separate target market, locale, language, device, content type, retrieval time, sample size, result format, canonical URL and provenance. Add pure unit tests; do not call a provider.
+2. Design the target-market persistence change only after the existing Supabase migration baseline/provenance is reconciled. Until then, do not invent or apply a production migration or overload audience/editorial-context fields.
+3. Prepare a provider evaluation record using only verified free-tier and policy information. No provider selection or paid service is implied.
+4. Complete credential-safe authenticated non-production browser acceptance.
+5. Only then reassess Phase 2 exit criteria and Phase 3 dependency readiness.
+
+The previous green CI results remain valid for their exact code heads: PR #143 `bca438c589c611090758629435c3d6463bee92c2` run #52985037299 (5/5) and documentation PR #120 prior head `b4cf0d3bfcaae99d994d9ae4434ce344aac8ded9` run #52987836962 (5/5). This new review documentation requires its own exact-head CI.
