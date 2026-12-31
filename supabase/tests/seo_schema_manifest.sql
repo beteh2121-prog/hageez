@@ -319,3 +319,151 @@ end;
 $seo_schema_manifest$;
 
 \echo 'SEO schema catalog manifest passed.'
+
+
+-- Pin the full column contract: exact names, PostgreSQL types, nullability
+-- and default expressions. This catches drift that constraint counts cannot.
+do $seo_column_manifest$
+declare
+  v_expected record;
+  v_actual_count integer;
+  v_expected_count integer;
+  v_mismatch_count integer;
+begin
+  for v_expected in
+    select * from (values
+      ('seo_research_projects', array[
+        'id|uuid|NO|gen_random_uuid()',
+        'title|text|NO|',
+        'content_type|text|NO|',
+        'topic|text|NO|',
+        'primary_keyword|text|YES|',
+        'locale|text|NO|''en-US''::text',
+        'language|text|NO|''English''::text',
+        'device|text|NO|''all''::text',
+        'audience|text|YES|',
+        'target_content_ref|text|YES|',
+        'editorial_context|text|YES|',
+        'status|text|NO|''draft''::text',
+        'created_by|uuid|YES|auth.uid()',
+        'updated_by|uuid|YES|auth.uid()',
+        'created_at|timestamptz|NO|now()',
+        'updated_at|timestamptz|NO|now()'
+      ]::text[]),
+      ('seo_research_sources', array[
+        'id|uuid|NO|gen_random_uuid()',
+        'project_id|uuid|NO|',
+        'url|text|NO|',
+        'normalized_url|text|NO|',
+        'title|text|YES|',
+        'publisher|text|YES|',
+        'published_at|date|YES|',
+        'captured_at|timestamptz|NO|now()',
+        'evidence_excerpt|text|YES|',
+        'notes|text|YES|',
+        'verification_status|text|NO|''unverified''::text',
+        'created_by|uuid|YES|auth.uid()',
+        'created_at|timestamptz|NO|now()',
+        'updated_at|timestamptz|NO|now()'
+      ]::text[]),
+      ('seo_content_briefs', array[
+        'id|uuid|NO|gen_random_uuid()',
+        'project_id|uuid|NO|',
+        'search_intent|text|YES|',
+        'intent_confidence|text|NO|''not_assessed''::text',
+        'recommended_format|text|YES|',
+        'unique_angle|text|YES|',
+        'outline|jsonb|NO|''[]''::jsonb',
+        'metadata_recommendations|jsonb|NO|''{}''::jsonb',
+        'status|text|NO|''draft''::text',
+        'created_by|uuid|YES|auth.uid()',
+        'updated_by|uuid|YES|auth.uid()',
+        'created_at|timestamptz|NO|now()',
+        'updated_at|timestamptz|NO|now()'
+      ]::text[]),
+      ('seo_research_candidates', array[
+        'id|uuid|NO|gen_random_uuid()',
+        'project_id|uuid|NO|',
+        'candidate_type|text|NO|',
+        'candidate_text|text|NO|',
+        'normalized_text|text|NO|',
+        'source_type|text|NO|''editor_entered''::text',
+        'provider_name|text|YES|',
+        'evidence_url|text|YES|',
+        'evidence_title|text|YES|',
+        'evidence_publisher|text|YES|',
+        'evidence_captured_at|timestamptz|YES|',
+        'verification_status|text|NO|''unverified''::text',
+        'editorial_note|text|YES|',
+        'created_by|uuid|NO|',
+        'updated_by|uuid|NO|',
+        'created_at|timestamptz|NO|now()',
+        'updated_at|timestamptz|NO|now()'
+      ]::text[]),
+      ('seo_prewrite_decisions', array[
+        'id|uuid|NO|gen_random_uuid()',
+        'submission_key|uuid|NO|gen_random_uuid()',
+        'project_id|uuid|NO|',
+        'project_snapshot|jsonb|NO|',
+        'record_schema_version|int2|NO|1',
+        'analyzer_version|text|NO|',
+        'intent|text|NO|',
+        'intent_confidence|text|NO|',
+        'intent_analysis_snapshot|jsonb|NO|',
+        'content_type_fit|text|NO|',
+        'content_type_fit_rationale|text|NO|',
+        'evidence_readiness|text|NO|',
+        'evidence_snapshot|jsonb|NO|''[]''::jsonb',
+        'recommended_action|text|NO|',
+        'selected_action|text|NO|',
+        'rationale|text|NO|',
+        'override_reason|text|YES|',
+        'decided_by|uuid|NO|',
+        'decided_at|timestamptz|NO|'
+      ]::text[])
+    ) as expected(table_name, columns)
+  loop
+    select count(*) into v_expected_count
+    from unnest(v_expected.columns);
+
+    select count(*) into v_actual_count
+    from information_schema.columns c
+    where c.table_schema = 'public'
+      and c.table_name = v_expected.table_name;
+
+    if v_actual_count <> v_expected_count then
+      raise exception 'SEO column manifest: expected % columns on %, found %',
+        v_expected_count, v_expected.table_name, v_actual_count;
+    end if;
+
+    select count(*) into v_mismatch_count
+    from unnest(v_expected.columns) spec
+    left join information_schema.columns c
+      on c.table_schema = 'public'
+      and c.table_name = v_expected.table_name
+      and c.column_name = split_part(spec, '|', 1)
+    left join pg_class t
+      on t.oid = to_regclass('public.' || v_expected.table_name)
+    left join pg_attribute a
+      on a.attrelid = t.oid
+      and a.attname = c.column_name
+      and a.attnum > 0
+      and not a.attisdropped
+    left join pg_attrdef d
+      on d.adrelid = t.oid
+      and d.adnum = a.attnum
+    where c.column_name is null
+      or c.udt_name <> split_part(spec, '|', 2)
+      or c.is_nullable <> split_part(spec, '|', 3)
+      or coalesce(pg_get_expr(d.adbin, d.adrelid), '')
+        <> split_part(spec, '|', 4);
+
+    if v_mismatch_count <> 0 then
+      raise exception 'SEO column manifest: % column definitions differ on %',
+        v_mismatch_count, v_expected.table_name;
+    end if;
+  end loop;
+end;
+$seo_column_manifest$;
+
+\echo 'SEO exact column/type/nullability/default manifest passed.'
