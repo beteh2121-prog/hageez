@@ -1027,7 +1027,7 @@ P2.8 durable decision-history integration is automated-CI verified, but PR accep
 - `main`: `ca257b7721a91335a05c830a0720cd9487bac4ab`.
 - PR #118: open, not draft, mergeable; head `72fe2d86320f3d1958b72dac3ee9f775fe763359`; exact-head CI [#52687119927](https://github.com/beteh2121-prog/hageez/actions/runs/52687119927) passed 5/5.
 - PR #119: open/draft, mergeable; head `37b12bd62f2a3889809f43a00455a7f7b6156aeb`; exact-head CI [#52700544901](https://github.com/beteh2121-prog/hageez/actions/runs/52700544901) passed 5/5. It remains separate security work.
-- PR #120: open, not draft, mergeable; docs branch head `549fbefd1b495bd24550f4e3026b33e13662aba6`; exact-head CI [#52974870072](https://github.com/beteh2121-prog/hageez/actions/runs/52974870072) passed 5/5 before this checkpoint update.
+- PR #120: open, not draft, mergeable; docs branch head `549fbefd1b495bd24550f4e3026b33e13662aba6`; exact-head CI [#52981352244](https://github.com/beteh2121-prog/hageez/actions/runs/52981352244) passed 5/5 before this checkpoint update.
 - PR #133: open/draft; head `eae17f3a16f8747f6982d9917fc3c658e009fe8a`; exact-head CI [#52961125458](https://github.com/beteh2121-prog/hageez/actions/runs/52961125458) passed 5/5.
 - PR #135: open/draft; head `74b1ff5b0485eb305c8deb9215f452f50f96f191`; exact-head CI [#52963340983](https://github.com/beteh2121-prog/hageez/actions/runs/52963340983) passed 5/5.
 - PR #137: open/draft, stacked on PR #133; head `bf242d2b92e03a094947394b00251045cff7722f`; exact-head validation [#52973901861](https://github.com/beteh2121-prog/hageez/actions/runs/52973901861) passed all five jobs. It implements durable decision save/reload/history and idempotent retry recovery.
@@ -1064,7 +1064,7 @@ P2.8 durable decision-history integration is automated-CI verified, but PR accep
 - The full unit suite now passes 33 test files / 218 tests. New tests cover all four supported English intent categories, mixed/unclear/empty intent, whole-phrase boundaries, explicit brand signals, normalization, unsupported locales, no fabricated metrics, lexical deduplication/grouping thresholds, and the complete six-content-type fit matrix across all six intent states.
 - The initial test run found an assertion mismatch with the actual mixed-intent explanation; only the test assertion was corrected. No runtime behavior changed.
 - PR #142 is a temporary validation-only PR against main at the same head; do not merge. PR #141 has no review comments or inline threads at this checkpoint.
-- PR #120 documentation branch head `17ce9b553944293452591f124cdc348ae51d80ab` passed exact-head CI 5/5 in run [#52981352244](https://github.com/beteh2121-prog/hageez/actions/runs/52979573405) before this checkpoint update.
+- PR #120 documentation branch head `549fbefd1b495bd24550f4e3026b33e13662aba6` passed exact-head CI 5/5 in run [#52981352244](https://github.com/beteh2121-prog/hageez/actions/runs/52981352244) before this checkpoint update.
 - PR #139 manual candidate capture remains CI-verified at `406bf6272f584d412c710664c5954d4e4a65cd5b`, run #52978624721 (5/5). PR #137 durable decision history remains CI-verified at `bf242d2b92e03a094947394b00251045cff7722f`, run #52973901861 (5/5).
 
 ### Phase 2 status
