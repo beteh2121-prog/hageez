@@ -697,7 +697,7 @@ describe('SEO research workspace UI', () => {
     expect(await screen.findByRole('button', { name: 'Save decision to history' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Save decision to history' }));
-    expect(await screen.findByText('Saved by editor account editor-t…')).toBeTruthy();
+    expect(await screen.findByText('Saved by an editor account.')).toBeTruthy();
     expect(mock.getDecisionInsertCalls()).toBe(1);
 
     const payload = mock.getLastDecisionPayload();
@@ -778,7 +778,7 @@ describe('SEO research workspace UI', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Save decision to history' }));
 
-    expect(await screen.findByText('Saved by editor account editor-t…')).toBeTruthy();
+    expect(await screen.findByText('Saved by an editor account.')).toBeTruthy();
     expect(mockToast.success).toHaveBeenCalledWith(
       'This decision was already saved. The existing history entry has been restored.',
     );
@@ -836,7 +836,7 @@ describe('SEO research workspace UI', () => {
 
     options.decisionInsertError = undefined;
     fireEvent.click(screen.getByRole('button', { name: 'Save decision to history' }));
-    expect(await screen.findByText('Saved by editor account editor-t…')).toBeTruthy();
+    expect(await screen.findByText('Saved by an editor account.')).toBeTruthy();
     expect(mock.getDecisionInsertCalls()).toBe(2);
   });
 
@@ -904,7 +904,7 @@ describe('SEO research workspace UI', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
       fireEvent.click(await screen.findByRole('button', { name: 'Save decision to history' }));
 
-      expect(await screen.findByText('Saved by editor account editor-t…')).toBeTruthy();
+      expect(await screen.findByText('Saved by an editor account.')).toBeTruthy();
       expect(mock.getLastDecisionPayload()).toMatchObject({
         project_id: 'project-test-1',
         project_snapshot: { content_type: contentType },
