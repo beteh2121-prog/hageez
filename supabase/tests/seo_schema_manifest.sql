@@ -67,7 +67,9 @@ declare
     'set_seo_research_candidate_audit_fields',
     'seo_prewrite_decisions_guard'
   ];
-  v_expected_constraint_counts integer[] := array[14, 11, 12, 13, 17];
+  -- Clean replay intentionally excludes the five historical profile FKs
+  -- found in the persistent test project's older foundation migration.
+  v_expected_constraint_counts integer[] := array[12, 10, 10, 13, 17];
   v_actual_count integer;
   i integer;
 begin
