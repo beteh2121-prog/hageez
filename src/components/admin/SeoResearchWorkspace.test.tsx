@@ -45,6 +45,7 @@ function createQueryClient(options?: {
     primary_keyword: 'Orthodox study book',
     locale: 'en-US',
     language: 'English',
+    target_market: null,
     device: 'all',
     status: 'draft',
     updated_at: '2026-12-29T00:00:00.000Z',
@@ -931,24 +932,29 @@ describe('SEO research workspace UI', () => {
     }
   }, 20000);
 
-  it('shows the shared project scope and blocks evidence validation when target market is not persisted', async () => {
+  it('persists an explicit target market and tablet device in the shared project scope', async () => {
     const mock = createQueryClient();
     mockCreateClient.mockReturnValue(mock.client);
 
     render(<SeoResearchWorkspace />);
     fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Shared context test' } });
-    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Orthodox study book' } });
+    fireEvent.change(screen.getByLabelText(/^Topic/), { target: { value: 'Orthodox study book' } });
+    fireEvent.change(screen.getByLabelText(/Target market/), { target: { value: 'United States' } });
+    fireEvent.change(screen.getByLabelText(/Device focus/), { target: { value: 'tablet' } });
     fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
 
     expect(await screen.findByRole('heading', { name: 'Shared context test' })).toBeTruthy();
     expect(await screen.findByRole('heading', { name: 'Shared search context' })).toBeTruthy();
     const contextRegion = screen.getByRole('region', { name: 'Shared search context' });
-    expect(within(contextRegion).getByRole('status').textContent).toBe('Scope incomplete');
+    expect(within(contextRegion).getByRole('status').textContent).toBe('Scope ready');
     expect(within(contextRegion).getByText('Orthodox study book')).toBeTruthy();
-    expect(within(contextRegion).getByText('Not configured')).toBeTruthy();
-    expect(within(contextRegion).getByText(/Target market must contain 2–120 characters/)).toBeTruthy();
-    expect(within(contextRegion).getByText(/will not infer it from locale or language/)).toBeTruthy();
+    expect(within(contextRegion).getByText('United States')).toBeTruthy();
+    expect(within(contextRegion).getByText('tablet')).toBeTruthy();
     expect(within(contextRegion).getByText(/not verified SERP observations/)).toBeTruthy();
+    expect(mock.insertedProjects[0]).toMatchObject({
+      target_market: 'United States',
+      device: 'tablet',
+    });
   });
 
 });
