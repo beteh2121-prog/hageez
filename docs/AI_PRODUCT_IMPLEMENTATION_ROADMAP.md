@@ -614,3 +614,13 @@ No production Supabase changes, merges, deployments, or paid provider integratio
 3. Implement explicit durable save/reload and failure handling in the existing editor workflow, with actor/history display and regression tests.
 4. Complete related-term/question UI and the full Phase 2 acceptance matrix; keep provider failure states conditional on selecting a real provider.
 5. Preserve Phase 1A authenticated-browser and production-baseline gates as independent release blockers.
+
+
+## 2026-12-31 — P2.8 validation hardening follow-up
+
+The append-only decision-history SQL received a second defensive review after the earlier CI run. Required project/intent JSON fields now reject JSON `null` using null-safe type checks; array type validation is separated from array-length checks; evidence items validate source UUIDs and parse capture/published dates; regression cases cover missing evidence fields, invalid timestamps and JSON-null required fields.
+
+- Current PR #135 head: `940d77c72a2cd55a2fed4fa9533bbc2ac78f82d9`.
+- Exact-head run [#52962956095](https://github.com/beteh2121-prog/hageez/actions/runs/52962956095) is still running; the Blog CMS RLS job has passed, while lint/TypeScript and the isolated B2 Worker build were in progress at the latest poll. Do not mark this head CI-verified until all five jobs pass.
+- The prior docs PR #120 exact-head run [#52962164488](https://github.com/beteh2121-prog/hageez/actions/runs/52962164488) completed successfully (5/5).
+- No SQL has been applied to either Supabase project. The isolated test project remains the next target only after exact-head CI passes and final schema review. Production remains untouched.
