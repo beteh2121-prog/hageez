@@ -50,7 +50,7 @@ export default function SeoKeywordMetricsPanel({
   const [keyword, setKeyword] = useState(context.query);
   const [metricType, setMetricType] = useState<KeywordMetricType>('search_volume');
   const [value, setValue] = useState('');
-  const [unit, setUnit] = useState('searches/month');
+  const [unit, setUnit] = useState('');
   const [status, setStatus] = useState<KeywordMetricStatus>('unavailable');
   const [device, setDevice] = useState<'all' | 'desktop' | 'mobile' | 'tablet' | ''>(
     context.device === 'all' ? '' : context.device,
@@ -83,7 +83,7 @@ export default function SeoKeywordMetricsPanel({
     setKeyword(context.query);
     setMetricType('search_volume');
     setValue('');
-    setUnit('searches/month');
+    setUnit('');
     setStatus('unavailable');
     setDevice(context.device === 'all' ? '' : context.device);
     setEvidenceSourceId('');
@@ -184,7 +184,7 @@ export default function SeoKeywordMetricsPanel({
         </label>
         <label className="text-xs text-charcoal/65">
           Metric *
-          <select value={metricType} onChange={(event) => setMetricType(event.target.value as KeywordMetricType)} className={INPUT_CLASS}>
+          <select value={metricType} onChange={(event) => { setMetricType(event.target.value as KeywordMetricType); setUnit(''); }} className={INPUT_CLASS}>
             {METRIC_TYPES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
           </select>
         </label>
@@ -203,7 +203,7 @@ export default function SeoKeywordMetricsPanel({
         </label>
         <label className="text-xs text-charcoal/65">
           Unit *
-          <input required maxLength={80} value={unit} onChange={(event) => setUnit(event.target.value)} className={INPUT_CLASS} placeholder="searches/month, %, USD…" />
+          <input required maxLength={80} value={unit} onChange={(event) => setUnit(event.target.value)} className={INPUT_CLASS} placeholder="e.g. searches/month, score/scale, USD/click" />
         </label>
         <label className="text-xs text-charcoal/65">
           Metric device scope *
@@ -242,7 +242,7 @@ export default function SeoKeywordMetricsPanel({
         </label>
         <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2">
           <p className="text-[11px] text-charcoal/45">Captured at save time. Metric rows are append-only; corrections should be recorded as a new observation.</p>
-          <button type="submit" disabled={saving || !contextReady || !keyword.trim() || !device || (status !== 'unavailable' && sources.length === 0)} className="btn-secondary text-sm disabled:opacity-50">
+          <button type="submit" disabled={saving || !contextReady || !keyword.trim() || !unit.trim() || !device || (status !== 'unavailable' && sources.length === 0)} className="btn-secondary text-sm disabled:opacity-50">
             {saving ? 'Saving metric…' : 'Save metric'}
           </button>
         </div>

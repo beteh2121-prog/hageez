@@ -27,6 +27,27 @@ begin
     and tablename = 'seo_keyword_metrics';
   if v_count <> 2 then raise exception 'Keyword metric policy count differs'; end if;
 
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'seo_keyword_metrics'
+      and policyname = 'Editorial users read keyword metrics'
+      and cmd = 'SELECT'
+      and 'authenticated' = any(roles)
+      and coalesce(qual, '') like '%is_blog_editor%'
+  ) or not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'seo_keyword_metrics'
+      and policyname = 'Editorial users create keyword metrics'
+      and cmd = 'INSERT'
+      and 'authenticated' = any(roles)
+      and coalesce(with_check, '') like '%is_blog_editor%'
+      and coalesce(with_check, '') like '%auth.uid%'
+  ) then
+    raise exception 'Keyword metric policies do not enforce authenticated editorial access';
+  end if;
+
   if has_table_privilege('anon', 'public.seo_keyword_metrics', 'SELECT')
     or has_table_privilege('anon', 'public.seo_keyword_metrics', 'INSERT')
     or has_table_privilege('anon', 'public.seo_keyword_metrics', 'UPDATE')

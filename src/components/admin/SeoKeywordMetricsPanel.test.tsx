@@ -88,6 +88,7 @@ describe('SEO keyword metric capture panel', () => {
 
     expect(await screen.findByText('No keyword metrics have been recorded for this project.')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Metric device scope *'), { target: { value: 'all' } });
+    fireEvent.change(screen.getByLabelText('Unit *'), { target: { value: 'searches/month' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save metric' }));
 
     expect(await screen.findByText('Unavailable')).toBeTruthy();
@@ -123,6 +124,7 @@ describe('SEO keyword metric capture panel', () => {
     await screen.findByText('No keyword metrics have been recorded for this project.');
     fireEvent.change(screen.getByLabelText('Value status *'), { target: { value: 'provider-reported' } });
     fireEvent.change(screen.getByLabelText('Numeric value *'), { target: { value: '42' } });
+    fireEvent.change(screen.getByLabelText('Unit *'), { target: { value: 'searches/month' } });
     fireEvent.change(screen.getByLabelText('Evidence source *'), { target: { value: 'source-1' } });
     fireEvent.change(screen.getByLabelText('Provider name *'), { target: { value: 'Example provider' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save metric' }));
