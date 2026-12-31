@@ -1771,3 +1771,14 @@ Exact implementation head `334bc38d550117e85c2eee78722c3f04d37efd4f` passed vali
 Continue Track A / Phase 2 with a workspace-facing integration slice for the shared SearchContext and evidence contracts. First define how the UI represents missing explicit market and unavailable evidence without implying persistence. Wire only capabilities supported by existing durable fields; keep target-market persistence and tablet DB support as a separate migration-gated task. Add focused tests for missing scope, context mismatch, empty/unavailable evidence, project switching and recoverable errors, then run exact-head validation against `main` and update this document with the resulting SHA and CI run.
 
 No PR was merged, no database was changed, and no deployment occurred during this checkpoint.
+
+
+## 2026-12-31 — Workspace shared search-context readiness slice
+
+- Implementation PR [#149](https://github.com/beteh2121-prog/hageez/pull/149) adds a read-only shared SearchContext readiness panel to the existing research workspace. It maps the saved primary keyword (or topic fallback), locale, language, device and content type through the shared validator.
+- The current project schema has no persisted target-market field. The adapter deliberately leaves market empty, surfaces the validation failure, and blocks evidence readiness. It does not infer market, add an unsaved market input, persist new data, or call a provider.
+- The UI explicitly distinguishes manual related-term/question candidates from SERP observations and provider-reported metrics. Added adapter tests and workspace UI coverage.
+- Validation-only PR [#150](https://github.com/beteh2121-prog/hageez/pull/150) targets `main` to test the full stack at exact head `f51b64e86e6cb02be0bdefcb88e72649f47b52b0`. At this checkpoint, its GitHub Actions run [#53009516332](https://github.com/beteh2121-prog/hageez/actions/runs/53009516332) had started; exact-head result is pending. PR #150 must not be merged; PR #149 is the implementation/review record.
+- No database, provider, production, deployment or publishing changes were made.
+
+**Next:** inspect all five exact-head jobs for PR #150, fix any failures, then continue the migration-baseline-gated target-market persistence design. Do not claim the workspace evidence integration complete: this slice exposes the scope blocker honestly but does not yet persist or capture keyword metrics/SERP observations.
