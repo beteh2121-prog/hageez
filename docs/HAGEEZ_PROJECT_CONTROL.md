@@ -1196,3 +1196,16 @@ Exact-head CI:
 ### Exact next task
 
 Implement the **provider-neutral Phase 2 search-context and observation contracts** as pure TypeScript types/validation plus unit tests, with no provider calls and no DB schema change. Include separate target market, locale, language, device, content type, query, retrieval time, sample size, result format, canonical URL and provenance. After that, design persistence only when migration provenance permits. Do not use production Supabase or add a paid/provider integration.
+
+
+## 2026-12-31 — Search-context contract post-CI review
+
+Initial provider-neutral search-context implementation PR #145 head `fc75e0272dd9d426b780b8fc45dd80cbe2d5fdad` passed exact-head CI 5/5 in run #52989811981. Post-CI code review found that the locale regex was less strict than BCP-47 canonicalization, timestamps could omit timezone information, and the sample-size upper limit was an arbitrary 1000 with no selected provider contract.
+
+These have been corrected on PR #145 head `368f83092c726b09d4d53e2824a51baa432381d9`:
+- use `Intl.getCanonicalLocales` for locale validation;
+- require full ISO date-time including `Z` or explicit numeric timezone;
+- require a positive safe integer sample size, without inventing a provider-specific maximum;
+- add tests for extended/duplicate locale variants, missing timezone and large valid sample sizes.
+
+New exact-head CI run #52991117590 is queued/pending. Prior successful CI does not certify this newer head. PR #146 is a validation-only mirror against main and must not be merged. The incremental changes over PR #143 remain limited to the two files in PR #145. No provider, DB, production or deployment change.
