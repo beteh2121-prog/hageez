@@ -43,7 +43,7 @@ Evidence snapshots should contain source UUID, URL, title, publisher, publicatio
 - No UPDATE or DELETE policies; no UPDATE, DELETE or TRUNCATE grants to app roles.
 - Grant INSERT only on client-supplied fields, excluding `id`, `decided_by` and `decided_at`.
 - BEFORE INSERT trigger sets actor from `auth.uid()` and time from `clock_timestamp()`.
-- Defensive BEFORE UPDATE OR DELETE trigger raises an exception.
+- Defensive BEFORE UPDATE OR DELETE row trigger and BEFORE TRUNCATE statement trigger raise an exception.
 - Trigger functions remain SECURITY INVOKER with fixed/empty search path and qualified references. Do not add another SECURITY DEFINER helper.
 
 The isolated test project reports the existing warning that authenticated users can execute `public.is_blog_editor()`, a SECURITY DEFINER helper with fixed `pg_catalog, public` search path. This proposal does not change that helper; track its exposure separately.
