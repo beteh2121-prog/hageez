@@ -17,5 +17,7 @@
 -- foundation manifest remains a stable baseline for the preceding slice.
 \i supabase/sql/seo_search_result_observations.sql
 \i supabase/tests/seo_search_result_observations.sql
+\i supabase/sql/seo_keyword_metrics.sql
+\i supabase/tests/seo_keyword_metrics.sql
 
 \echo 'SEO workspace clean artifact replay and catalog manifest passed.'
