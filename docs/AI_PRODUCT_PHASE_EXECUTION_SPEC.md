@@ -739,3 +739,24 @@ PR #141 adds direct tests for the existing provider-neutral domain contracts wit
 5. Keep Phase 1A authenticated-browser acceptance and production schema/migration provenance as independent release gates.
 
 **Phase 2 remains In progress.** No PR was merged and no production database, migration, deployment or paid provider was used.
+
+
+
+## 2026-12-31 — P2.11 full-workspace integration acceptance (pending exact-head CI)
+
+### Scope
+Test the existing workspace without adding duplicate editors or publishing systems. The new test iterates through `blog_article`, `merchandise`, `book`, `ebook`, `digital_download` and `collection_category`. For each type it verifies project creation, manual deterministic intent, content-type fit, editor-controlled evidence readiness, immutable decision save, manual related-term capture and refresh/remount persistence.
+
+### Evidence and status
+- PR #143: `test/phase-2-workspace-integration-acceptance`, head `7fdf7d9339b368469b98340903ccdb17014d5571`, open/draft, stacked on PR #141.
+- Temporary validation PR #144 targets main only and must not be merged.
+- Exact-head Actions run #52981912109 is still in progress. Await all five jobs and review the exact diff before marking this work package complete.
+- Test-only isolated Supabase project `bqqyypubmndfvonortbr`: candidate and decision-history tables present; five test migration records; candidate/project/source rows zero after rollback acceptance. Production `ppyvxclxdyyvtrmeklqq` remains untouched.
+
+### Remaining acceptance
+1. Confirm the new all-six-type workspace test passes in the full suite.
+2. Add or verify project/evidence change invalidation, unsupported locale and manual-only behavior at integration level where not already covered.
+3. Keep provider outage/quota/partial-response tests conditional on an explicitly selected provider.
+4. Keep Phase 1A authenticated-browser acceptance and production schema/migration provenance as independent gates.
+
+**Phase 2 remains In progress.** No merge, production SQL, deployment or paid provider selection occurred.
