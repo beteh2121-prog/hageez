@@ -47,6 +47,15 @@ describe('validateSearchContext', () => {
     expect(errors).toContain('Content type is not supported by the HaGeez planning contract.');
   });
 
+  it('accepts a valid extended BCP-47 locale tag', () => {
+    expect(validateSearchContext({ ...context, locale: 'en-US-u-ca-gregory' })).toEqual([]);
+  });
+
+  it('rejects duplicate BCP-47 variants', () => {
+    expect(validateSearchContext({ ...context, locale: 'en-US-abc-abc' }))
+      .toContain('Locale must be a valid BCP-47-style language tag.');
+  });
+
   it('rejects empty and overlong query/context values', () => {
     const errors = validateSearchContext({
       ...context,
@@ -76,6 +85,13 @@ describe('validateSearchObservation', () => {
     })).toEqual([]);
   });
 
+  it('accepts large positive safe-integer sample sizes without imposing a provider-specific cap', () => {
+    expect(validateSearchObservation({
+      ...observation,
+      sampleSize: Number.MAX_SAFE_INTEGER,
+    })).toEqual([]);
+  });
+
   it('rejects invalid timestamps, sample sizes, result formats and unsafe canonical URLs', () => {
     const errors = validateSearchObservation({
       ...observation,
@@ -85,9 +101,16 @@ describe('validateSearchObservation', () => {
       canonicalUrl: 'https://user:secret@example.org/page',
     });
     expect(errors).toContain('Retrieval time must be a valid ISO timestamp with a real calendar date.');
-    expect(errors).toContain('Sample size must be an integer from 1 to 1000.');
+    expect(errors).toContain('Sample size must be a positive safe integer.');
     expect(errors).toContain('Search result format is not supported.');
     expect(errors).toContain('Canonical URL must be a valid HTTP(S) URL without embedded credentials.');
+  });
+
+  it('rejects timestamps without an explicit timezone', () => {
+    expect(validateSearchObservation({
+      ...observation,
+      retrievedAt: '2026-12-31T12:00:00.000',
+    })).toContain('Retrieval time must be a valid ISO timestamp with a real calendar date.');
   });
 
   it('requires complete provenance for manual and provider observations', () => {
