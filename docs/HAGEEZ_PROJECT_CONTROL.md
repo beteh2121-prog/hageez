@@ -2144,3 +2144,28 @@ Continue the read-only source-history reconciliation for the unrecorded candidat
 - SQL artifacts are exercised only in ephemeral CI PostgreSQL. Production `ppyvxclxdyyvtrmeklqq` and persistent test `bqqyypubmndfvonortbr` remain unchanged/read-only. No migration was applied.
 - Keyword-metric and SERP capture are still candidate slices until exact-head CI and authenticated browser acceptance pass. Historical migration provenance remains a separate release gate.
 - Next: finish exact-head CI, prepare authenticated non-production browser acceptance without persistent DB writes, then continue research-to-brief integration. Do not merge, apply SQL or deploy. Phase 2 remains **In Progress**.
+
+
+## Superseding live checkpoint — 2026-12-31 (latest)
+
+### Exact current PR and CI state
+- Integrated Phase 2 candidate PR [#153](https://github.com/beteh2121-prog/hageez/pull/153), branch `feat/phase-2-persisted-search-scope`, exact head `e573290b229e43df8c103263bff9502cd7a52caf`: **5/5 exact-head CI jobs passed** in [run #53033767935](https://github.com/beteh2121-prog/hageez/actions/runs/53033767935). Jobs: lint/TypeScript; isolated PostgreSQL RLS + clean replay + deterministic schema snapshot; isolated B2 diagnostic Worker build; unit tests; application + Cloudflare Worker build.
+- Current pinned clean-replay catalog snapshot SHA-256: `ef54ec555e0f0c61eacfe16bff929ec04b8d71750aae926f9d230259c1abc672`.
+- PR [#120](https://github.com/beteh2121-prog/hageez/pull/120), docs branch, prior head `a3dc2f42e57fcdedfacc106c70f12618e6013894`: **5/5** in [run #53034068095](https://github.com/beteh2121-prog/hageez/actions/runs/53034068095).
+- Added the detailed checkpoint [AI_PRODUCT_PHASE2_CI_AND_PROVENANCE_CHECKPOINT_2026-12-31.md](AI_PRODUCT_PHASE2_CI_AND_PROVENANCE_CHECKPOINT_2026-12-31.md). That documentation update is commit `83797e3ce750c5111bc02f1e3b83b29a00d97e61`; its new exact-head CI is run [#53034997320](https://github.com/beteh2121-prog/hageez/actions/runs/53034997320), currently in progress at the last check. Blog CMS RLS passed; lint/TypeScript and isolated B2 build were still running. Do not mark this new docs head green until all five jobs pass.
+- PR #153 remains draft/open/unmerged. PR #120 remains open/unmerged. No merge, deployment, or persistent Supabase changes.
+
+### Migration-provenance evidence update
+- Git history: foundation SQL first added in commit [763d021](https://github.com/beteh2121-prog/hageez/commit/763d021e4656ad16d44a196bac8f98b2f12f3cb7); decision-history SQL first added in [7e0c0d6](https://github.com/beteh2121-prog/hageez/commit/7e0c0d64b6808e96d7254170a7d744b6788d8bf7); candidate SQL first added in [1d041ab](https://github.com/beteh2121-prog/hageez/commit/1d041ab5645a0e2bc57a684a67c32d1ac32a9623).
+- PR #137 explicitly records that the decision-history schema was applied to isolated test project `bqqyypubmndfvonortbr`, with checks run in rollback transactions.
+- PR #139 explicitly records that the candidate table already existed in that isolated test project without a corresponding migration-ledger entry; it was not recreated. Later candidate normalization and evidence-host hardening were applied as separately recorded test migrations.
+- Current ledger inspection still has no matching creation entries for the decision-history and candidate tables. Their persistent creation events therefore remain out-of-band/unrecorded. Git commits establish source-file history, not database application events. Do not invent timestamps or rewrite applied migration history.
+- Production project `ppyvxclxdyyvtrmeklqq` remains without SEO workspace tables. Both persistent projects remain read-only.
+
+### Exact next task
+1. Finish and verify exact-head CI for docs commit `83797e3ce750c5111bc02f1e3b83b29a00d97e61` / run #53034997320; fix only evidence-backed failures.
+2. Continue read-only investigation of the out-of-band creation events from available operation/connector records. If no record exists, preserve the gap explicitly rather than reconstructing an unsupported event.
+3. Prepare credential-safe authenticated browser acceptance for saved SearchContext, project create/edit/reload, source lifecycle, SERP capture/review, keyword metric capture/provenance, and customer-vs-editor/admin authorization. No persistent DB writes without explicit authorization.
+4. Continue research-to-content-brief integration only after the above contracts and acceptance path are clear.
+
+**Phase 2 remains In Progress.** Passing ephemeral CI does not close authenticated browser acceptance or migration provenance. No persistent database writes, migrations, merges, deployments, secrets changes, or publishing actions are authorized.
