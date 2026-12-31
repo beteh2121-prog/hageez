@@ -1054,4 +1054,25 @@ P2.8 durable decision-history integration is automated-CI verified, but PR accep
 - P2.9 manual related-term/question capture: exact-head CI-verified in PR #139; PR remains open and unmerged.
 - Phase 2 is **not complete**. The next work package is the remaining Phase 2 acceptance matrix: all six catalog content types, unsupported locales, ambiguous/mixed intent, missing metrics, evidence-readiness behavior and manual-only operation. Do not add provider outage/quota tests until a real provider is selected. Keep authenticated-browser acceptance and production schema/migration provenance as separate Phase 1A release gates.
 
-**Single next engineering action:** implement and run the remaining Phase 2 acceptance matrix against the existing domain contracts, without inventing provider metrics or changing production systems.
+**Single next engineering action:** complete the remaining integration-level Phase 2 acceptance matrix in the existing workspace (project/evidence refresh, all six catalog types end-to-end, unsupported locales and manual-only behavior), then review the stacked PR sequence. Do not invent provider metrics or change production systems.
+
+
+## 2026-12-31 — P2.10 intent and keyword-planning acceptance coverage (latest checkpoint)
+
+- PR #141 is open/not-draft/mergeable, stacked on PR #139; head `475c91904b47bf153446472d64277364ee265e12`. It adds direct tests only; no runtime code changes.
+- Exact-head validation run [#52980486308](https://github.com/beteh2121-prog/hageez/actions/runs/52980486308) passed all five jobs: Blog CMS RLS, lint/TypeScript, isolated B2 diagnostic Worker build, unit tests and application/Cloudflare Worker build verification.
+- The full unit suite now passes 33 test files / 218 tests. New tests cover all four supported English intent categories, mixed/unclear/empty intent, whole-phrase boundaries, explicit brand signals, normalization, unsupported locales, no fabricated metrics, lexical deduplication/grouping thresholds, and the complete six-content-type fit matrix across all six intent states.
+- The initial test run found an assertion mismatch with the actual mixed-intent explanation; only the test assertion was corrected. No runtime behavior changed.
+- PR #142 is a temporary validation-only PR against main at the same head; do not merge. PR #141 has no review comments or inline threads at this checkpoint.
+- PR #120 documentation branch head `17ce9b553944293452591f124cdc348ae51d80ab` passed exact-head CI 5/5 in run [#52979573405](https://github.com/beteh2121-prog/hageez/actions/runs/52979573405) before this checkpoint update.
+- PR #139 manual candidate capture remains CI-verified at `406bf6272f584d412c710664c5954d4e4a65cd5b`, run #52978624721 (5/5). PR #137 durable decision history remains CI-verified at `bf242d2b92e03a094947394b00251045cff7722f`, run #52973901861 (5/5).
+
+### Phase 2 status
+- P2.1–P2.6: domain slices CI-verified.
+- P2.7: editor-facing pre-writing workflow CI-verified.
+- P2.8: durable append-only decision history and editor save/reload CI-verified.
+- P2.9: manual related-term/question candidate capture CI-verified.
+- P2.10: direct intent/keyword-planning acceptance tests and full content-type fit matrix CI-verified.
+- Phase 2 remains **In progress**: integration-level acceptance still needs all six catalog types exercised through the full workspace flow, evidence/project refresh and reload behavior, unsupported locales and manual-only operation. No live provider has been selected; provider quota/outage tests remain conditional.
+
+**Next engineering action:** add/run the remaining integration-level Phase 2 acceptance tests against the existing workspace and review the stacked PRs without merging or deploying. Production project `ppyvxclxdyyvtrmeklqq` remains untouched.
