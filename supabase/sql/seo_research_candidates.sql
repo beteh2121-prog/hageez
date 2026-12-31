@@ -46,7 +46,7 @@ create table public.seo_research_candidates (
     check (
       evidence_url is null
       or (
-        evidence_url ~* '^https?://[^[:space:]/?#]+([/?#][^[:space:]]*)?
+        evidence_url ~* '^https?://[^[:space:]/?#]+([/?#][^[:space:]]*)?$'
         and position('@' in split_part(split_part(evidence_url, '://', 2), '/', 1)) = 0
         and length(evidence_url) <= 2048
       )
