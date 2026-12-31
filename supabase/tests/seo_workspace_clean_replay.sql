@@ -1,0 +1,15 @@
+-- Reproducible clean replay of the tracked SEO workspace SQL artifacts.
+-- Run only in a fresh isolated PostgreSQL database after the CI Supabase
+-- primitives (roles, auth.uid(), profiles and is_blog_editor()) are installed.
+-- This is not a Supabase migration and must not be applied to persistent DBs.
+\set ON_ERROR_STOP on
+
+-- Canonical artifact dependency order: foundation -> candidates -> decisions.
+\i supabase/sql/seo_research_assistant_foundation.sql
+\i supabase/sql/seo_research_candidates.sql
+\i supabase/sql/seo_prewrite_decision_history.sql
+
+-- Assert the resulting catalog before exercising role/lifecycle behavior.
+\i supabase/tests/seo_schema_manifest.sql
+
+\echo 'SEO workspace clean artifact replay and catalog manifest passed.'

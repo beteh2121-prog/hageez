@@ -138,4 +138,9 @@ reset role;
 \i supabase/tests/blog_media_b2_multi_account.sql
 \i supabase/tests/blog_media_b2_deletion.sql
 
-\echo 'Blog CMS and B2 media RLS/lifecycle tests passed.'
+\i supabase/tests/seo_workspace_clean_replay.sql
+\i supabase/tests/seo_research_rls.sql
+\i supabase/tests/seo_research_candidates.sql
+\i supabase/tests/seo_prewrite_decision_history.sql
+
+\echo 'Blog CMS, B2 media, and SEO research RLS/lifecycle tests passed.'

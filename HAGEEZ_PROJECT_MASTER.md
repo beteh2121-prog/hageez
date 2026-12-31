@@ -779,3 +779,223 @@ Links:
 - Phase 1A remains manual-first and provider-optional, but its project model and brief templates must be content-type-neutral and support the whole catalog. Initial scope includes project context, source provenance, intent notes, and editable briefs for all supported content types. Do not silently assume every type is a blog article.
 - Keep the current BlogContentEditor and existing publishing flow untouched. Product and book/download editors also remain unchanged in the foundation phase. A future deliberate handoff from an approved brief to an existing editor must preserve existing records and require user action.
 - No arbitrary URL fetching, fabricated metrics, automatic content mutation, auto-publishing, or paid provider dependency in the MVP. Maintain explicit RLS, role checks, source provenance, and regression gates across blog, product, book, download, collection, storefront, and checkout routes.
+
+
+## 38. Unified SEO & AI-search assistant — Phase 1A implementation in progress — 2026-12-28
+
+- Phase 1A implementation is underway on [branch `feat/unified-seo-research-workspace-phase-1a`](https://github.com/beteh2121-prog/hageez/tree/feat/unified-seo-research-workspace-phase-1a). The work follows the whole-catalog scope in Section 37 and the [Phase 1 architecture audit](docs/seo-ai-search-phase-1-architecture-audit.md).
+- The first implementation slice adds an additive research data foundation for `seo_research_projects`, `seo_research_sources`, and `seo_content_briefs`. Projects distinguish blog articles, merchandise, KDP books, eBooks, digital downloads, and collections/categories; source references and briefs are linked to projects rather than existing catalog records.
+- The new admin workspace route is `/admin/seo-research`. It is designed for editor/admin-only use through the existing admin layout and RLS helper. It provides project creation/listing, manual source URL capture with editor-entered evidence, and an editable brief. It does not fetch source URLs, fabricate metrics, generate content with an external model, mutate catalog records, or publish.
+- The existing blog, merchandise, book, download, category, storefront, and checkout editors/routes remain unchanged. Existing SEO Health remains a separate read-only dashboard.
+- The schema SQL and isolated role tests are being added to the repository CI harness. **No production Supabase migration has been applied and no production deployment has been made.** Before production use, convert the reviewed SQL into a proper Supabase migration using the project CLI workflow, run isolated RLS/security checks, review the PR, and only then plan a separately authorized production migration/deployment.
+- Current status: implementation is in progress. CI run #52338879926 passed all five jobs, including PostgreSQL RLS tests. UI/runtime acceptance, project/source lifecycle review, migration preparation, and PR review remain pending. Do not mark Phase 1A complete yet.
+
+
+## 39. PR #118 — second CI finding, correction, and successful rerun — 2026-12-28
+
+- CI run [#52337545944](https://github.com/beteh2121-prog/hageez/actions/runs/52337545944) passed lint/TypeScript, unit tests, application build, and Cloudflare Worker build. The Blog CMS RLS test failed while parsing `supabase/sql/seo_research_assistant_foundation.sql`.
+- PostgreSQL reported a syntax error at `unverified`. Inspection found that the `normalized_url` CHECK expression was truncated and stale SQL fragments remained after the transaction terminator. The SQL file has been repaired and deduplicated; branch verification confirms one source-table definition, one transaction terminator, and a complete URL regex constraint.
+- Fresh CI run [#52338879926](https://github.com/beteh2121-prog/hageez/actions/runs/52338879926) passed all five jobs: lint/TypeScript, unit tests, integrated PostgreSQL RLS tests, application build, and Cloudflare Worker build. PR #118 remains open and unmerged pending review and UI/runtime acceptance. No production Supabase migration or deployment has occurred. See the [Phase 1 architecture audit](docs/seo-ai-search-phase-1-architecture-audit.md) and [implementation roadmap](docs/seo-ai-search-implementation-roadmap.md) for the detailed verification and remaining gates.
+
+
+## 40. PR #118 — project/source lifecycle review — 2026-12-28
+
+- The /admin/seo-research workspace now includes project edit/delete and source edit/delete controls. Project deletion asks for confirmation and relies on the schema's ON DELETE CASCADE relationships for source references and the content brief.
+- Source edits apply the same HTTP/HTTPS-only validation and URL normalization as source creation. Project edits update the project title, topic, primary keyword, and audit timestamp/actor.
+- The isolated PostgreSQL RLS suite has been extended to exercise editor source update/delete permissions and verify that project deletion cascades to both source and brief records. This additional lifecycle test was committed as 6550c6936f868c280d91853e92d1bd2ab0d5551e; it still requires a CI run against that exact head.
+- CI run [#52341650756](https://github.com/beteh2121-prog/hageez/actions/runs/52341650756) passed the RLS job, but its two remaining jobs were still installing dependencies at the last poll. That run predates the lifecycle-test commit and must not be treated as validation of the added assertions.
+- No production migration or deployment has occurred. The CLI baseline and authenticated UI acceptance remain open gates.
+
+
+## 41. Lifecycle test coverage correction — 2026-12-28
+
+- A deeper review found that the earlier lifecycle-test commit message and this guide described source update/delete and project cascade assertions that were not actually present in the checked-in `supabase/tests/seo_research_rls.sql` file.
+- Corrected the test file in commit [`b922e7e`](https://github.com/beteh2121-prog/hageez/commit/b922e7e94a957520d09f46b1639d80c901dc3d8a). It now explicitly exercises editor source update, source deletion, project deletion, and cascading deletion of the project's source and content brief.
+- CI run #52342049953 passed its then-current RLS suite, but it ran before this correction and does **not** validate the new assertions. A fresh CI run against the corrected head is required.
+- PR #118 remains open. No production migration or deployment has occurred.
+
+
+## 42. Corrected lifecycle-test CI verification — 2026-12-28
+
+- Fresh CI run [#52343080375](https://github.com/beteh2121-prog/hageez/actions/runs/52343080375), against the corrected lifecycle assertions, completed successfully across all five jobs: PostgreSQL RLS/lifecycle tests, isolated B2 diagnostic Worker build, lint and TypeScript, unit tests, and application plus Cloudflare Worker build.
+- The application build (`npm run build`) and Cloudflare Worker build both passed. The corrected RLS suite passed, including editor source update/delete and project-deletion cascade assertions.
+- This validates the current automated CI scope only. Authenticated admin UI/runtime acceptance and proper Supabase CLI baseline/migration preparation remain outstanding. No production migration, merge, or deployment has occurred. PR #118 remains open.
+
+
+## 43. Read-only Supabase migration readiness check — 2026-12-28
+
+- Read-only inspection of the linked Supabase project (`ppyvxclxdyyvtrmeklqq`) confirmed the database is healthy and currently has five recorded migrations, ending with `20261226133118` (`blog_featured_image_metadata`).
+- The existing `public.is_blog_editor()` helper is present. The three Phase 1A tables (`seo_research_projects`, `seo_research_sources`, and `seo_content_briefs`) are **not present** in the live schema. This confirms the PR's new SQL has not been applied to production.
+- No database writes, DDL, migration application, or deployment were performed. The repository still needs a reviewed Supabase CLI configuration/baseline and a tracked migration before production use. Authenticated UI acceptance against a non-production schema remains outstanding.
+- A read-only Supabase security scan also surfaced pre-existing findings on unrelated views/functions and Auth settings. They were not changed in this feature PR; track and review them separately to avoid expanding this PR's scope.
+
+
+## 44. Latest PR #118 CI and documentation reconciliation — 2026-12-28
+
+- Latest branch head: `0fe10c0f77cbcdc130ca2ffb7eaad056a941ff2a`; PR [#118](https://github.com/beteh2121-prog/hageez/pull/118) remains open and unmerged.
+- CI run [#52345990184](https://github.com/beteh2121-prog/hageez/actions/runs/52345990184) completed successfully. All five jobs passed: PostgreSQL RLS/lifecycle tests, isolated B2 Worker build, lint/TypeScript, unit tests, and application/Cloudflare build verification. This is the latest verified CI run for the documentation-updated branch head.
+- The architecture audit, implementation roadmap, product blueprint, and this master guide were reconciled with the completed five-job CI run #52345990184; stale 'still running' status text was corrected.
+- The production Supabase database remains unchanged: no new research tables, migration, DDL, or deployment has been applied. Authenticated UI acceptance and proper CLI baseline/migration preparation remain open gates.
+- Existing blog editor, merchandise, books, downloads, publishing, storefront, and checkout workflows remain outside this PR's change scope.
+
+
+## 45. Latest PR #118 verification — 2026-12-28
+
+- Fresh CI run [#52347631113](https://github.com/beteh2121-prog/hageez/actions/runs/52347631113) ran on the documentation-updated branch commit and completed successfully across all five jobs: isolated B2 diagnostic Worker build, PostgreSQL RLS/lifecycle tests, lint/TypeScript, unit tests, and application plus Cloudflare Worker build verification.
+- This is the latest verified CI run and supersedes the earlier run references in Sections 40–44. The corrected lifecycle assertions are included in the passing RLS suite.
+- Earlier statements that lifecycle assertions were still awaiting CI are historical notes only; the corrected assertions passed in run #52343080375 and again in #52347631113.
+- PR #118 remains open and unmerged. No production migration, DDL, or deployment has occurred. Authenticated admin UI acceptance against a non-production schema and reviewed Supabase CLI baseline/migration preparation remain outstanding.
+- No code changes were made to the existing blog, merchandise, book, download, publishing, storefront, or checkout workflows.
+
+
+## Latest verification reconciliation — 2026-12-28
+
+- Fresh GitHub Actions run [#52348925947](https://github.com/beteh2121-prog/hageez/actions/runs/52348925947) completed successfully against commit `e85ca5b3b27a27a46b691b0dc6f2c49234412fab`. All five jobs passed: PostgreSQL RLS/lifecycle tests, isolated B2 diagnostic Worker build, lint/TypeScript, unit tests, and application plus Cloudflare Worker build verification.
+- This run supersedes earlier CI references in this document. Any earlier statement that corrected lifecycle assertions are awaiting CI is historical and no longer current; those assertions passed in this run.
+- The automated CI gate is green. Authenticated admin UI/runtime acceptance against a non-production schema, Supabase CLI baseline/reconciliation, and reviewed tracked migration preparation remain open. The live Supabase database has not been changed; no production migration, merge, or deployment has occurred.
+- PR #118 remains open and unmerged. Existing blog, merchandise, book, download, publishing, storefront, and checkout workflows remain outside the feature's change scope.
+
+
+## Follow-up code review — brief status consistency — 2026-12-28
+
+A focused review of the Phase 1A workspace found that saving a content brief updated the project status to `brief_ready` but ignored a possible database error from that second update, while still showing the new status locally. The brief-save path now reports that partial outcome accurately and only updates the displayed project status when the status write succeeds. This is a narrow additive fix in `SeoResearchWorkspace.tsx`; it does not change existing editors or publishing flows. Commit: `6b15de27466296890cbed642a00777269936cf48`. Fresh CI for this commit is still required; the in-progress run #52349886346 was started on the preceding documentation-only commit and does not validate this fix. Do not treat it as evidence for the new head.
+
+## PR #118 follow-up RLS coverage review — 2026-12-28
+
+- Both current CI runs were checked after completion: [#52350057698](https://github.com/beteh2121-prog/hageez/actions/runs/52350057698) validates the brief-status error-handling fix, and [#52350110922](https://github.com/beteh2121-prog/hageez/actions/runs/52350110922) validates the latest documentation-updated branch head. All five jobs passed in each run.
+- A further focused review found that the customer-role RLS test explicitly checked project read/insert behavior but did not exercise read/insert denial for the source and brief tables. The test now checks customer SELECT visibility across all three research tables and verifies that customer INSERT attempts against projects, sources, and briefs are rejected.
+- This is test-only hardening; no application behavior, existing editor, catalog, storefront, checkout, database, or deployment was changed. The new assertion commit is `f972773d1a7707dd4c24c3bfa07dce6c0a4d9e62` and requires a fresh CI run against its exact head.
+- PR #118 remains open and unmerged. Production Supabase remains unchanged. Authenticated UI acceptance against a non-production schema and proper Supabase CLI baseline/reconciliation plus reviewed migration preparation remain outstanding.
+
+## Customer RLS test delimiter correction — 2026-12-28
+
+- CI run [#52351257790](https://github.com/beteh2121-prog/hageez/actions/runs/52351257790) completed with four of five jobs passing. The PostgreSQL RLS job failed immediately in the newly expanded customer-role test block because its dollar-quote delimiters had been reduced to a single `$` during the GitHub file update. PostgreSQL reported a syntax error at the opening `DO $` statement; this was a test-file syntax issue, not an application or policy failure.
+- Corrected both delimiters to PostgreSQL `$$` in commit [76319e7](https://github.com/beteh2121-prog/hageez/commit/76319e7423fbc867b79a8f8141c73625dce37e7e). No application code, production database, existing editor, catalog, storefront, checkout, or deployment was changed.
+- A fresh CI run against the corrected exact head is required. Do not count the failed RLS job as a successful security verification.
+- PR #118 remains open and unmerged. Authenticated UI acceptance on a non-production schema and proper Supabase CLI baseline/reconciliation plus reviewed migration preparation remain outstanding. No production migration or deployment has occurred.
+
+## RLS customer-block delimiter follow-up — 2026-12-28
+
+- Fresh CI run [#52352541147](https://github.com/beteh2121-prog/hageez/actions/runs/52352541147) completed with four of five jobs passing. The PostgreSQL job reached `supabase/tests/seo_research_rls.sql` and failed at line 33 because the customer-role `DO` block still used a single-dollar delimiter (`DO $`). The remaining four jobs—lint/TypeScript, unit tests, isolated Worker build, and application/Cloudflare build—passed.
+- The earlier correction note was not sufficient: inspection of the exact PR branch file showed the customer block still had the single-dollar opener and closer. Replaced that block's delimiters with the explicit PostgreSQL tag `$customer_rls$` in commit [1b0c90c](https://github.com/beteh2121-prog/hageez/commit/1b0c90c1c02737844a67871d2fb3f3ef64089b5a), avoiding ambiguity in the GitHub file-update path. This is test-only; no application code, production database, migration, merge, or deployment changed.
+- A fresh CI run against the updated exact branch head is required. Do not count the failed RLS job as a successful RLS verification. PR #118 remains open and unmerged; non-production authenticated UI acceptance and reviewed Supabase CLI baseline/migration preparation remain outstanding.
+
+## Customer RLS delimiter fix — successful exact-head CI — 2026-12-28
+
+- Fresh CI run [#52353817172](https://github.com/beteh2121-prog/hageez/actions/runs/52353817172) completed successfully against branch head `0a2e6195fec57b4dffbe312eef83fbbb4212a1ed`. All five jobs passed: PostgreSQL RLS/lifecycle tests, isolated B2 diagnostic Worker build, lint/TypeScript, unit tests, and application plus Cloudflare Worker build.
+- The PostgreSQL suite now parses and passes with the customer-role `DO` block using the explicit `$customer_rls$` delimiter introduced in commit [1b0c90c](https://github.com/beteh2121-prog/hageez/commit/1b0c90c1c02737844a67871d2fb3f3ef64089b5a). This confirms the automated RLS test suite and lifecycle assertions passed in the isolated CI database; it is not a substitute for authenticated UI acceptance against a prepared non-production Supabase schema.
+- No production database writes/DDL, migration, merge, or deployment occurred. PR #118 remains open and unmerged. Authenticated non-production UI acceptance and reviewed Supabase CLI baseline/migration preparation remain outstanding.
+
+
+## Latest PR #118 verification and focused review — 2026-12-28
+
+- Documentation-updated branch head `6b51d0151ca9ffb43f452e5722a22f258173dcb9` passed all five jobs in [GitHub Actions run #52355190000](https://github.com/beteh2121-prog/hageez/actions/runs/52355190000): lint/TypeScript, isolated B2 diagnostic Worker build, PostgreSQL RLS/lifecycle tests, unit tests, and application plus Cloudflare Worker build verification.
+- A focused source review re-read the research foundation SQL, the integrated RLS test entry point, the dedicated SEO RLS/lifecycle test, the workspace Supabase operations, the admin layout, and the existing `public.is_blog_editor()` helper. No confirmed defect requiring an immediate untested patch was identified. The helper is the existing SECURITY DEFINER function with restricted search_path and authenticated-only execution; the workspace uses the browser Supabase client rather than the service-role client.
+- Review scope confirmed the workspace's project/source/brief operations correspond to the additive table relationships and constraints; source URL handling is HTTP/HTTPS-only and does not fetch remote URLs; project deletion explicitly confirms cascading removal of dependent research records. This is source-level review plus isolated CI, not authenticated UI acceptance against a non-production Supabase schema.
+- Remaining acceptance gates are unchanged: (1) authenticated UI/runtime acceptance against a prepared non-production schema; (2) Supabase CLI initialization and remote schema baseline/reconciliation, followed by review and preparation of a tracked migration; (3) full PR review and separately authorized production migration/deployment. The repository still lacks the CLI configuration and migrations baseline needed to do this safely.
+- PR #118 remains open, unmerged, and undeployed. No production DDL, data mutation, migration, or deployment was performed. Existing blog editing, publishing, catalog, merchandise, checkout, and storefront flows remain outside this feature change.
+
+
+## Read-only Supabase baseline and CI confirmation — 2026-12-28
+
+- GitHub Actions run [#52356329586](https://github.com/beteh2121-prog/hageez/actions/runs/52356329586) completed successfully against commit `f7fafa5eab86e66ed3c842fbd4129bedf3938655`. All five workflow jobs passed, including lint, TypeScript, PostgreSQL RLS tests, isolated B2 diagnostic Worker build, unit tests, and application/Cloudflare build verification.
+- Read-only inspection of the connected HaGeez Supabase project `ppyvxclxdyyvtrmeklqq` found five recorded remote migrations, ending at `20261226133118` (`blog_featured_image_metadata`). The database reports PostgreSQL 17.6.1.121. The three Phase 1A tables (`seo_research_projects`, `seo_research_sources`, and `seo_content_briefs`) are not present in the inspected public schema; the feature foundation SQL remains isolated CI SQL and has not been applied to the connected database.
+- The repository tree at this head contains `supabase/sql/` and `supabase/tests/`, but no `supabase/config.toml`, `supabase/config.jsonc`, or `supabase/migrations/`. The connected Supabase account currently exposes no development branches. These facts mean there is not yet a verified non-production database target for authenticated UI acceptance or migration rehearsal.
+- No database writes, DDL, migration, project/branch creation, merge, or deployment were performed. Do not treat the five remote migration records as a complete schema baseline: the live schema contains existing application tables beyond those migration names, so baseline reconciliation must account for the full existing schema and migration history rather than converting legacy SQL scripts blindly.
+- Next safe gate: establish a separately verified non-production Supabase target (including its free-tier/cost implications and access), then validate the CLI version/configuration and reconcile the existing remote schema before generating any tracked migration. Production remains unchanged; PR #118 stays open and unmerged.
+
+
+## Documentation-head CI and staging-cost gate — 2026-12-28
+
+- GitHub Actions run [#52357539876](https://github.com/beteh2121-prog/hageez/actions/runs/52357539876) completed successfully against exact branch head `27c54fd6d2e48d5888a960bfd03c227e9abf5b62`. All five jobs passed: PostgreSQL RLS tests, lint, TypeScript, unit tests, application/Cloudflare build verification, and isolated B2 diagnostic Worker build (the workflow reports five jobs, with the build-verification job covering the application and Cloudflare build steps).
+- PR #118 remains open and unmerged; GitHub reported it mergeable at this check. The successful CI run validates this documentation-updated head but does not replace authenticated UI acceptance.
+- The connected Supabase organization is `Hageez Main` (`xltexhusafciutvfjnfd`); the production project `ppyvxclxdyyvtrmeklqq` is healthy in `us-east-1`. The account currently lists no development branches.
+- A read-only-safe attempt to provision a dedicated development branch was stopped by Supabase's cost-confirmation gate. No branch or project was created. Creating the branch requires obtaining a quoted cost for the selected organization and the user's explicit agreement before confirmation. Do not assume this is free or proceed without that approval. No production database changes were made.
+- Until a no-cost or explicitly approved non-production target is available, keep the authenticated workspace acceptance and migration rehearsal blocked. Do not substitute production for staging, do not create migrations from legacy SQL files by guesswork, and do not merge/deploy PR #118 solely on CI success.
+
+
+## Latest exact-head CI and continued Phase 1A audit — 2026-12-28
+
+- GitHub Actions run [#52359268365](https://github.com/beteh2121-prog/hageez/actions/runs/52359268365) completed successfully against exact PR head `891581b292ebf80ee044bd5eeafd8dc548646265`. All five jobs passed: lint/TypeScript, unit tests, Blog CMS RLS tests (including the integrated SEO research RLS/lifecycle suite), isolated B2 diagnostic Worker build, and application plus Cloudflare Worker build verification.
+- PR #118 remains open and unmerged. This exact-head CI result closes the current automated CI gate only; it does not establish authenticated browser/UI acceptance against a database containing the new schema.
+- Continued source review rechecked the additive three-table foundation SQL, anonymous/customer/editor/admin RLS tests, admin route protection, and the workspace's project/source/brief CRUD. The six content types remain blog article, merchandise, KDP book, eBook, digital download, and collection/category. Source links are stored with HTTP/HTTPS validation and are not fetched. The workspace uses the browser Supabase client; existing editors, publishing, catalog, storefront, and checkout flows remain outside the change scope. No new defect requiring an immediate patch was confirmed in this review.
+- Repository inspection still finds legacy SQL under `supabase/sql/` and isolated tests under `supabase/tests/`, but no Supabase CLI config (`config.toml` or `config.jsonc`) and no `supabase/migrations/` directory. The five remote migration records must not be mistaken for a complete schema baseline; the existing live schema needs full reconciliation.
+- Cost policy: do not create a paid Supabase branch, paid compute, or other cost-incurring resource. If authenticated acceptance or migration rehearsal requires another database, wait for the owner to provide a separate project and connection details; assess free-tier limits before using it. Do not use production as staging.
+- No production SQL/DDL, data writes, migration, branch/project creation, merge, or deployment occurred. Keep PR #118 open until a non-production schema is available, authenticated UI acceptance is complete, the CLI baseline is reconciled and a tracked migration is reviewed, and the PR receives full review.
+
+
+## PR #118 status update — 2026-12-28
+
+- Latest code commit: [87e7b3b](https://github.com/beteh2121-prog/hageez/commit/87e7b3b165c7e401fd1b3fe8344f11a004249728), which resets the detail-loading state when no research project is selected. This is a narrow workspace UI correction.
+- GitHub Actions run [#52362444602](https://github.com/beteh2121-prog/hageez/actions/runs/52362444602) completed successfully against that exact commit. All five jobs passed: Blog CMS RLS tests, isolated B2 diagnostic Worker build, lint/TypeScript, unit tests, and application/Cloudflare build verification.
+- PR [#118](https://github.com/beteh2121-prog/hageez/pull/118) remains open and unmerged. CI success is not authenticated UI acceptance or release approval.
+- Authenticated admin UI acceptance still requires a separate non-production Supabase project. The owner has rejected cost-incurring resources and will create a separate Free project if needed. Do not create paid branches/compute or use production as staging.
+- The production Supabase project remains unchanged: no SQL writes, DDL, migration, merge, or deployment was performed. Supabase CLI configuration, full remote schema/migration-history reconciliation, and reviewed tracked migration preparation remain open gates.
+- Existing blog/editorial, merchandise, books, downloads, catalog, storefront, checkout, and publishing flows remain outside this Phase 1A change scope.
+
+## PR #118 exact-head CI verification — 2026-12-28
+
+- GitHub Actions run [#52363529139](https://github.com/beteh2121-prog/hageez/actions/runs/52363529139) completed successfully against the documentation-updated PR head `a384b4596a1dafbb6dcf545b078f61369dfe6cf5`. All five jobs passed: lint/TypeScript, Blog CMS and SEO research PostgreSQL RLS tests, isolated B2 diagnostic Worker build, unit tests, and application plus Cloudflare Worker build verification.
+- PR #118 remains open and unmerged. GitHub reports the PR as mergeable, but that does not satisfy the remaining release gates.
+- Review-thread inspection found no outstanding inline review threads. This is not a substitute for a complete human/maintainer review.
+- Authenticated admin UI acceptance against a non-production Supabase schema and proper CLI baseline/reconciliation plus reviewed migration preparation remain outstanding. The current conversation does not expose Supabase database tools, so no database inspection or writes were performed in this continuation.
+- No production DDL, data writes, migration, merge, deployment, paid branch, or additional database project was created. Keep the existing storefront, checkout, catalog, book/download, and blog publishing systems protected.
+
+
+## Follow-up UI state isolation fix — 2026-12-28
+
+- Focused review found that when switching between research projects, the previous project's source references and brief could remain visible until the newly selected project's detail queries completed.
+- Fixed in commit [`fda111d`](https://github.com/beteh2121-prog/hageez/commit/fda111dae144e4063c444975354190edea567515): clear the detail state immediately when a project selection changes, before loading the selected project's sources and brief. The existing cancellation guard remains in place to prevent stale asynchronous responses from replacing the current selection.
+- This is an isolated UI-state correction. It does not change the database schema, existing blog/product/book/download editors, storefront, checkout, publishing, or production data.
+- Fresh CI against the updated branch head is required. Authenticated UI acceptance against the connected non-production Supabase project and reviewed CLI baseline/migration preparation remain outstanding. PR #118 remains open and unmerged; no migration or deployment occurred.
+
+## Follow-up asynchronous workspace isolation fix — 2026-12-28
+
+- A second focused review found that an in-flight source/brief/project action could finish after the editor switched to another research project and then update the newly selected project's local UI state.
+- Fixed in commit [`d9bf980`](https://github.com/beteh2121-prog/hageez/commit/d9bf98043b4b5d48d88daff467178fc52351d5e3): capture the target project ID for source and brief writes, and apply project/source/brief UI updates only when the active selection still matches the request's project. Project edit/delete completion also avoids closing the edit UI for a different selection.
+- This is confined to `SeoResearchWorkspace`; no database schema, SQL, existing editor, catalog, storefront, checkout, book/download, or publishing code was changed.
+- CI run [#52374788508](https://github.com/beteh2121-prog/hageez/actions/runs/52374788508) is still running and predates commit `d9bf980`; it does not verify this follow-up fix. Fresh CI against the latest branch head is required before considering the correction verified.
+- PR #118 remains open and unmerged. No production database writes/DDL, migration, merge, or deployment occurred.
+
+## Fresh CI verification — 2026-12-28
+
+- CI run [#52375161385](https://github.com/beteh2121-prog/hageez/actions/runs/52375161385) completed successfully against branch head `64bf952472a0ce03a2637cd10d7538010bd5b15d`.
+- All five jobs passed: lint/TypeScript, Blog CMS RLS tests, isolated B2 diagnostic Worker build, unit tests, and application/Cloudflare build verification.
+- This run includes the asynchronous workspace project-isolation correction in commit [`d9bf980`](https://github.com/beteh2121-prog/hageez/commit/d9bf98043b4b5d48d88daff467178fc52351d5e3).
+- The result verifies this exact head. Any subsequent commits require their own CI verification. Authenticated UI acceptance against the non-production Supabase project and reviewed CLI baseline/migration preparation remain outstanding. PR #118 remains open and unmerged; no production migration, merge, or deployment occurred.
+
+## Follow-up synchronous project-selection guard — 2026-12-28
+
+- Focused review identified a narrow timing window: the selected-project ref used by asynchronous response guards was synchronized in a React effect, so an old request could briefly pass the guard immediately after a selection event.
+- Corrected in commit [`aaaf3e0`](https://github.com/beteh2121-prog/hageez/commit/aaaf3e0e594338ea3beb600c88a8ee22f40131d0): the workspace now updates the selected-project ref and React state together through one selection helper. Project-list auto-selection, project creation, project switching, and deletion all use that helper.
+- This is limited to `SeoResearchWorkspace.tsx`. No database schema, SQL, existing blog/product/book/download editor, catalog, storefront, checkout, publishing flow, production data, or deployment was changed.
+- Fresh CI is required for this commit. Authenticated UI acceptance against the connected non-production Supabase project and reviewed CLI baseline/migration preparation remain outstanding. PR #118 remains open and unmerged.
+
+## Non-production test database readiness audit — 2026-12-28
+
+- The user-designated isolated test project `gbtvtdiyxbhidjhegeih` (display name `HaGeez second`, organization `Hageez Testing`, region `eu-west-1`) is now accessible for read-only inspection. It is **not** the authoritative production HaGeez project; the production reference remains `ppyvxclxdyyvtrmeklqq`.
+- Read-only inspection found no application base tables in the test project's `public` schema. The only recorded Supabase migrations are `20261223134338` (`add_hageez_keepalive_function`) and `20261223134345` (`restrict_hageez_keepalive_execute`). The project does not currently contain `public.profiles` or `public.is_blog_editor()`, both required by the Phase 1A research foundation and existing editorial authorization model.
+- The repository does not contain a canonical `profiles` table baseline/migration. The legacy `profile_trigger.sql` assumes a pre-existing profiles table and is not a complete schema definition. Do not invent a profiles schema or apply the SEO foundation by itself.
+- Supabase security advisor reports a warning for the pre-existing `public.rls_auto_enable()` SECURITY DEFINER event-trigger function being executable by `anon` and `authenticated`. Its definition and grants were inspected read-only. This is outside PR #118 scope and was not changed; review it separately before treating the test project as a trusted acceptance environment.
+- No SQL writes, DDL, migration, seed data, user creation, or configuration changes were performed in this audit. The next prerequisite is to obtain/establish a verified, minimal non-production baseline compatible with the actual HaGeez `profiles` and role model before running authenticated UI acceptance.
+- CI run [#52377727339](https://github.com/beteh2121-prog/hageez/actions/runs/52377727339) passed all five jobs against exact PR head `8a809ef15cf58eff2b92d6a382552933c73bec35`. PR #118 remains open and unmerged. No production migration, merge, or deployment occurred.
+
+
+## Exact-head CI and profile-baseline investigation — 2026-12-28
+
+- GitHub Actions run [#52379041272](https://github.com/beteh2121-prog/hageez/actions/runs/52379041272) completed successfully against exact PR head `8b46091329a9e8d94ae958cb193426fdb83eff6d`. All five jobs passed: lint/TypeScript, Blog CMS and SEO research PostgreSQL RLS tests, isolated B2 diagnostic Worker build, unit tests, and application plus Cloudflare Worker build verification.
+- PR #118 remains open and unmerged. This CI result does not complete authenticated admin UI acceptance or Supabase baseline/migration preparation.
+- Historical inspection of commit [`854a8a6`](https://github.com/beteh2121-prog/hageez/commit/854a8a6cee7fe47b2c5e6a5fe3caebacc6b8d9f5), which introduced the native blog CMS foundation, confirms that `supabase/tests/blog_cms_rls.sql` creates a minimal test-only `public.profiles` table containing `id` and `role`. This is a synthetic RLS fixture, not the canonical HaGeez production profile schema and must not be reused as a production baseline.
+- The historical blog schema and `profile_trigger.sql` depend on an existing `public.profiles` table; neither supplies the complete original profile-table definition. Repository history and the current SQL tree still do not establish the canonical baseline.
+- The test Supabase project remains without application base tables, `public.profiles`, or `public.is_blog_editor()`. The existing read-only audit also identified the unrelated pre-existing `rls_auto_enable()` security-advisor warning; it remains outside this PR and unchanged.
+- No SQL writes, DDL, seed data, Auth user creation, production changes, migration, merge, or deployment were performed. Do not invent a profile schema or apply the Phase 1A SQL foundation alone.
+- Next gate: locate an authoritative original schema artifact or establish a reviewed, minimal test-only baseline from verified application contracts, then run authenticated acceptance without touching production. Review the pre-existing test-project event-trigger warning separately before relying on that project for acceptance.
+
+
+## Exact-head CI verification — 2026-12-28 (run #52381030708)
+
+- GitHub Actions run [#52381030708](https://github.com/beteh2121-prog/hageez/actions/runs/52381030708) completed successfully against exact PR head `0d4f7e863e52810e98eccef4dd2f067129c67a85`.
+- All five jobs passed: isolated B2 diagnostic Worker build, Blog CMS and SEO research PostgreSQL RLS tests, lint/TypeScript, unit tests, and application plus Cloudflare Worker build verification.
+- This verifies automated CI for the exact documentation-updated head. It does not constitute authenticated admin UI acceptance, canonical database-baseline verification, production migration approval, or release approval.
+- PR [#118](https://github.com/beteh2121-prog/hageez/pull/118) remains open and unmerged. The outstanding gates remain authenticated acceptance against a properly prepared non-production schema, verified Supabase CLI baseline/history reconciliation and reviewed migration preparation, and final PR review.
+- No Supabase SQL writes, DDL, seed data, Auth-user creation, production changes, migration, merge, or deployment were performed. Existing blog/editorial, merchandise, books, downloads, catalog, storefront, checkout, and publishing flows remain protected and outside this Phase 1A change.
