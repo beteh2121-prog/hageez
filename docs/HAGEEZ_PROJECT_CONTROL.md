@@ -851,3 +851,23 @@ Do not add a provider, crawler, URL fetcher, persistence schema, UI or paid API 
 - Phase 1A remains open: authenticated non-production browser acceptance and production schema/migration provenance reconciliation are not complete.
 - No production Supabase writes, DDL, migrations, grants, policies or data changes occurred. No secret, environment, Worker, deployment or publishing configuration changed.
 - No product PR was merged and no deployment occurred.
+
+## 2026-12-31 — P2.6 pre-writing decision domain verification
+
+This checkpoint supersedes the prior P2.5 “next delivery slice” note: the editor-controlled pre-writing decision domain has now been implemented and exact-head CI verified.
+
+- PR [#129](https://github.com/beteh2121-prog/hageez/pull/129), branch `feat/phase-2-prewriting-decision`, head `be064a0ca63c9339994b93de35c7d48906d0827d`.
+- PR #129 is open, draft and unmerged; it is stacked on PR #123's branch `feat/phase-2-keyword-planning-domain` at base SHA `de6fcb4e257de67b267e41f290cfd99b85f751f1`.
+- Exact-head Actions run [#52950430365](https://github.com/beteh2121-prog/hageez/actions/runs/52950430365) completed successfully: 5/5 jobs passed — Blog CMS RLS tests, isolated B2 diagnostic Worker build, lint/TypeScript, unit tests and application/Cloudflare build verification.
+- Changed files are limited to `src/lib/seo/prewriting-decision.ts` and `src/__tests__/lib/seo/prewriting-decision.test.ts`.
+- The domain deterministically recommends proceed, revise target or gather more evidence; stop remains editor-selected. It preserves editor-selected action, rationale, override reason, actor and timestamp. Validation rejects unsupported intent/confidence/content-fit/evidence states, malformed timestamps, non-object records and inconsistent override fields.
+- No persistence, UI, provider calls, arbitrary URL fetching, database/schema changes, production changes or deployment were introduced.
+- PR #130 is a temporary exact-head CI validation PR against main, open/draft/unmerged, using the same head SHA. It is not a product dependency and must not be mistaken for a second implementation.
+
+### Phase 2 completion boundary and next action
+
+P2.6's **pure domain slice** is CI-verified, but Phase 2 is not complete. The phase execution spec also requires the editor workflow to display intent/confidence and provenance, provide related terms/questions, preserve manual-only usability and handle missing metrics, unsupported locales, quota exhaustion, provider outages and partial responses. These are not satisfied by the P2.6 domain module alone.
+
+**Next engineering action:** inspect existing Phase 1A research workspace and content-brief UI contracts plus P2.1–P2.6 types, then define the smallest editor-facing Phase 2 workflow integration that reuses existing workspace/content-type contracts. Do not add a new CMS, persistence schema, provider or paid API. Keep Phase 1A authenticated acceptance and production migration-provenance gates separately tracked.
+
+No PR was merged, no production Supabase or Cloudflare state was changed, and no deployment occurred during this checkpoint.
