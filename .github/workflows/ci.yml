@@ -17,8 +17,6 @@ jobs:
           node-version: '22'
           cache: 'npm'
       - run: npm ci
-      - name: Install pinned Playwright types for E2E TypeScript
-        run: npm install --no-save --no-package-lock @playwright/test@1.66.1
       - run: npm run lint
       - run: npx tsc --noEmit
 
@@ -165,6 +163,8 @@ jobs:
         run: node e2e/scripts/seed-users.mjs
       - name: Install pinned Playwright test runner
         run: npm install --no-save --no-package-lock @playwright/test@1.66.1
+      - name: Type-check browser acceptance suite
+        run: npx tsc --noEmit --project tsconfig.e2e.json
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run authenticated browser acceptance
