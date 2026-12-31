@@ -652,3 +652,24 @@ The append-only decision-history SQL received a second defensive review after th
 6. Keep Phase 1A authenticated browser acceptance and production schema/migration provenance as independent release gates.
 
 **Phase 2 remains In progress.** No PR has been merged, no production SQL/migration or deployment has occurred, and no paid provider has been selected.
+
+
+
+## 2026-12-31 — P2.8 durable editor integration CI closure
+
+This update supersedes the pending-CI status recorded in the preceding P2.8 integration checkpoint.
+
+- PR #137 exact head is `419fe0b91ead1ec2d28f3cd36b35ca70c5e6b718`; it remains open/draft/unmerged and is based on PR #133 head `eae17f3a16f8747f6982d9917fc3c658e009fe8a`.
+- Temporary validation PR #138 targets main only. Exact-head Actions run [#52965671902](https://github.com/beteh2121-prog/hageez/actions/runs/52965671902) completed successfully: all five jobs passed (lint/TypeScript, Blog CMS RLS, isolated B2 diagnostic Worker build, unit tests, Build verification).
+- The existing editor now explicitly saves decision events, loads and displays immutable project history, and recovers a previously committed event when a retry returns a duplicate submission-key error. The UI uses the database-returned actor and timestamp; the client does not provide those fields.
+- Tests cover the serializer, all six content types, explicit save/reload and duplicate-response recovery. The test-project table has the matching submission-key unique constraint and rollback acceptance has verified duplicate-key rejection.
+- PR #135 remains the separate schema-foundation PR and does not yet contain the submission-key extension; PR #137's SQL artifact does. Do not conflate their exact contents.
+- No PR was merged; no production SQL/migration, database change or deployment occurred. Phase 1A authenticated browser acceptance and production migration provenance remain separate gates.
+
+### Next work package and acceptance
+1. Review and test invalidation of decision drafts/history when the selected project or evidence changes, including stale async loads.
+2. Add component tests for authorization denial and transient network/database failure, preserving the draft and safely retrying.
+3. Rerun exact-head CI after changes and review the final diff.
+4. Complete related-term/question requirements and the remaining Phase 2 exit matrix, keeping all provider-derived metrics unavailable unless a provider is explicitly selected and approved.
+
+**Phase 2 remains In progress.** CI success verifies this head's automated checks; it does not imply PR acceptance, merge, production migration or deployment.
