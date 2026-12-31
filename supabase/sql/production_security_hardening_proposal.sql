@@ -75,13 +75,21 @@ where
   )
 group by b.id, b.title, b.asin, b.author;
 
-revoke select on table public.affiliate_stats from anon;
-grant select on table public.affiliate_stats to authenticated;
--- Do not revoke service_role access; the service role retains its existing grant.
+-- Views are read-only application surfaces. Remove broad inherited and
+-- explicit ACLs, then grant only the SELECT operations the app requires.
+revoke all privileges on table public.affiliate_stats
+  from public, anon, authenticated, service_role;
+grant select on table public.affiliate_stats
+  to authenticated, service_role;
 
 -- 3. Make public featured content respect each caller's source-table RLS.
--- The view definition and existing SELECT grants remain unchanged.
+-- Preserve public read behavior, but do not leave unnecessary DML privileges.
 alter view public.featured_content
   set (security_invoker = true);
+
+revoke all privileges on table public.featured_content
+  from public, anon, authenticated, service_role;
+grant select on table public.featured_content
+  to anon, authenticated, service_role;
 
 commit;
