@@ -121,3 +121,23 @@ A read-only PostgreSQL catalog query additionally captured the security/structur
 - Public functions include `handle_new_user()`, `is_blog_editor()`, `seo_prewrite_decisions_guard()`, `seo_research_set_audit_fields()` and `set_seo_research_candidate_audit_fields()`. The observed `is_blog_editor()` is SECURITY DEFINER, owned by postgres, has fixed `search_path=pg_catalog, public`, and its observed execute ACL is limited to postgres, authenticated and service_role (no PUBLIC/anon entry). The other function ACL/configuration details are preserved in the read-only catalog result; no function was changed.
 
 This is a structural inventory snapshot, not a complete migration source reconstruction. In particular, it does not resolve the missing creation records for the candidate and decision-history tables. Preserve the full schema/privilege/function/trigger/constraint/index baseline before any bootstrap or migration work.
+
+
+## Fresh production security inventory — 2026-12-31 (read-only)
+
+A read-only catalog/security query on production project `ppyvxclxdyyvtrmeklqq` reconfirmed 19 public tables, all 19 with RLS enabled (0 FORCE RLS), 39 policies, 507 table-grant rows, 3,341 column-grant rows, 19 public functions, 18 non-internal triggers, 2 views, 84 constraints and 68 indexes. Installed extensions match the test project except `supabase_vault` is version 0.3.1 in production versus 0.3.2 in test.
+
+### Confirmed release-blocking security findings
+
+1. **Profile role column is writable by API roles.** Read-only privilege checks return `has_column_privilege(..., 'profiles', 'role', 'UPDATE') = true` for both `anon` and `authenticated` (also service_role). Production has an UPDATE policy named `Users update own profile` with `USING (auth.uid() = id)` and no `WITH CHECK`. Combined with the granted role-column update privilege, this is a confirmed privilege-escalation exposure: a user can attempt to change their own profile role. Do not test this by writing data. It remains a production security blocker.
+2. **Two public views are owner-rights and publicly selectable.** `affiliate_stats` and `featured_content` are owned by postgres, have no `security_invoker=true` reloption, and SELECT is granted to anon and authenticated. These views therefore bypass underlying table RLS under default PostgreSQL view semantics. `affiliate_stats` aggregates affiliate-click activity; `featured_content` reads featured merchandise, downloads and books. Both require a reviewed security decision before release.
+3. **Auth trigger helper hardening.** `public.handle_new_user()` is SECURITY DEFINER with no function-level fixed search_path and its ACL includes PUBLIC/anon/authenticated. It is a trigger-returning function and the body schema-qualifies `public.profiles`; do not overstate direct-call exploitability, but remove unnecessary broad EXECUTE and pin a safe search_path in a separately reviewed forward migration.
+4. `public.is_blog_editor()` is SECURITY DEFINER with fixed `search_path=pg_catalog, public`; observed execute ACL excludes PUBLIC and anon, retaining authenticated/service_role/postgres.
+
+No production data, schema, grants, functions, views or policies were modified. These findings were established only through catalog/privilege reads. Do not attempt exploit validation against production.
+
+### Required remediation sequence
+
+- Build and test a forward-only security remediation in an isolated disposable PostgreSQL fixture first: revoke unnecessary profile role-column UPDATE from anon/authenticated and ensure profile updates cannot change role (column grants plus a restrictive policy/trigger strategy, tested end-to-end); change views to invoker semantics or revoke exposed SELECT if public access is not required; harden trigger helper ACL/search_path.
+- Verify public catalog behavior, anon/authenticated role permissions, existing profile update UX, blog publishing, storefront featured content, affiliate reporting, and function-trigger operation.
+- Reconcile production's exact schema/migration source before any production change. No DDL, grant, policy, function or view change is authorized by this checkpoint.
