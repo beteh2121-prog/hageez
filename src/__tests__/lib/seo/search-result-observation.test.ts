@@ -37,6 +37,21 @@ describe('validateSearchResultObservation', () => {
     })).toContain('Verified observations must identify the reviewer.');
   });
 
+  it('rejects unsupported runtime enum values even when TypeScript types are bypassed', () => {
+    const errors = validateSearchResultObservation({
+      ...validObservation,
+      device: 'all' as never,
+      sourceType: 'automated-crawl' as never,
+      resultType: 'ranked-answer' as never,
+      verificationStatus: 'approved' as never,
+    });
+
+    expect(errors).toContain('Observation device must be desktop, mobile or tablet.');
+    expect(errors).toContain('Observation source type is not supported.');
+    expect(errors).toContain('Observation result type is not supported.');
+    expect(errors).toContain('Observation verification status is not supported.');
+  });
+
   it('rejects unsafe URLs and embedded credentials', () => {
     for (const resultUrl of [
       'javascript:alert(1)',
