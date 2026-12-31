@@ -571,39 +571,43 @@ ${source.title || source.url}`)) return;
     });
 
     setSavingDecision(true);
-    const { data, error } = await supabase
-      .from('seo_prewrite_decisions')
-      .insert(payload)
-      .select(PREWRITING_DECISION_HISTORY_COLUMNS)
-      .single();
-
-    let saved = data as PrewritingDecisionHistoryRow | null;
-    if (error?.code === '23505') {
-      // A retry after a lost response may hit the unique request key. Recover
-      // the already-committed event instead of creating a duplicate decision.
-      const existing = await supabase
+    try {
+      const { data, error } = await supabase
         .from('seo_prewrite_decisions')
+        .insert(payload)
         .select(PREWRITING_DECISION_HISTORY_COLUMNS)
-        .eq('project_id', projectId)
-        .eq('submission_key', decisionSubmissionKey)
-        .maybeSingle();
-      if (!existing.error && existing.data) saved = existing.data as PrewritingDecisionHistoryRow;
-    }
+        .single();
 
-    if (!saved) {
-      toast.error(error?.message || 'Could not save the decision to history. Your draft is still available to retry.');
+      let saved = data as PrewritingDecisionHistoryRow | null;
+      if (error?.code === '23505') {
+        // A retry after a lost response may hit the unique request key. Recover
+        // the already-committed event instead of creating a duplicate decision.
+        const existing = await supabase
+          .from('seo_prewrite_decisions')
+          .select(PREWRITING_DECISION_HISTORY_COLUMNS)
+          .eq('project_id', projectId)
+          .eq('submission_key', decisionSubmissionKey)
+          .maybeSingle();
+        if (!existing.error && existing.data) saved = existing.data as PrewritingDecisionHistoryRow;
+      }
+
+      if (!saved) {
+        toast.error(error?.message || 'Could not save the decision to history. Your draft is still available to retry.');
+        return;
+      }
+
+      if (selectedProjectIdRef.current === projectId) {
+        setDecisionHistory((current) => [saved!, ...current.filter((item) => item.id !== saved!.id)]);
+        clearDecisionDraft();
+      }
+      toast.success(error?.code === '23505'
+        ? 'This decision was already saved. The existing history entry has been restored.'
+        : 'Decision saved to project history.');
+    } catch {
+      toast.error('Could not confirm the decision save. Your draft is still available to retry safely.');
+    } finally {
       setSavingDecision(false);
-      return;
     }
-
-    if (selectedProjectIdRef.current === projectId) {
-      setDecisionHistory((current) => [saved!, ...current.filter((item) => item.id !== saved!.id)]);
-      clearDecisionDraft();
-    }
-    toast.success(error?.code === '23505'
-      ? 'This decision was already saved. The existing history entry has been restored.'
-      : 'Decision saved to project history.');
-    setSavingDecision(false);
   }
 
   async function saveBrief(event: React.FormEvent<HTMLFormElement>) {
