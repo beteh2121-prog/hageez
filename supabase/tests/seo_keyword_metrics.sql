@@ -47,6 +47,25 @@ begin
       and tgname = 'set_seo_keyword_metric_audit_fields'
       and not tgisinternal
   ) then raise exception 'Keyword metric audit/append-only trigger is missing'; end if;
+
+  select count(*) into v_count
+  from pg_constraint
+  where conrelid = 'public.seo_keyword_metrics'::regclass
+    and contype = 'f';
+  if v_count <> 1 or not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.seo_keyword_metrics'::regclass
+      and contype = 'f'
+      and confrelid = 'public.seo_research_projects'::regclass
+  ) then
+    raise exception 'Keyword metric rows must cascade only with their project; evidence is stored as a source snapshot';
+  end if;
+
+  if has_function_privilege('anon', 'public.set_seo_keyword_metric_audit_fields()', 'EXECUTE')
+    or has_function_privilege('authenticated', 'public.set_seo_keyword_metric_audit_fields()', 'EXECUTE')
+    or has_function_privilege('service_role', 'public.set_seo_keyword_metric_audit_fields()', 'EXECUTE') then
+    raise exception 'Keyword metric trigger function must not be directly executable by API roles';
+  end if;
 end;
 $seo_keyword_metric_manifest$;
 
