@@ -201,6 +201,53 @@ begin
     null;
   end;
 
+  -- Missing required evidence fields must not pass via SQL NULL semantics.
+  begin
+    insert into public.seo_prewrite_decisions (
+      project_id, project_snapshot, analyzer_version, intent, intent_confidence,
+      intent_analysis_snapshot, content_type_fit, content_type_fit_rationale,
+      evidence_readiness, evidence_snapshot, recommended_action, selected_action,
+      rationale, override_reason
+    ) values (
+      v_project_id,
+      '{"title":"Missing evidence fields","topic":"Test","primary_keyword":null,"locale":"en-US","content_type":"book","target_content_ref":null}'::jsonb,
+      'intent-rules-v1', 'informational', 'moderate',
+      '{"query":"test","normalized_query":"test","signals":[],"explanation":"test","limitations":[]}'::jsonb,
+      'aligned', 'Test.', 'adequate',
+      '[{"title":"Missing source identity and capture fields"}]'::jsonb,
+      'proceed', 'proceed', 'Test.', null
+    );
+    raise exception 'evidence item missing required fields was accepted';
+  exception when check_violation then
+    null;
+  end;
+
+  -- Timestamp strings must parse as real timestamps, not merely be strings.
+  begin
+    insert into public.seo_prewrite_decisions (
+      project_id, project_snapshot, analyzer_version, intent, intent_confidence,
+      intent_analysis_snapshot, content_type_fit, content_type_fit_rationale,
+      evidence_readiness, evidence_snapshot, recommended_action, selected_action,
+      rationale, override_reason
+    ) values (
+      v_project_id,
+      '{"title":"Invalid capture timestamp","topic":"Test","primary_keyword":null,"locale":"en-US","content_type":"book","target_content_ref":null}'::jsonb,
+      'intent-rules-v1', 'informational', 'moderate',
+      '{"query":"test","normalized_query":"test","signals":[],"explanation":"test","limitations":[]}'::jsonb,
+      'aligned', 'Test.', 'adequate',
+      jsonb_build_array(jsonb_build_object(
+        'source_id', v_source_id::text,
+        'url', 'https://example.org/decision-evidence',
+        'captured_at', 'not-a-timestamp',
+        'verification_status', 'editor_verified'
+      )),
+      'proceed', 'proceed', 'Test.', null
+    );
+    raise exception 'invalid evidence timestamp was accepted';
+  exception when check_violation then
+    null;
+  end;
+
   -- The event survives project/source deletion because its UUID and evidence
   -- are snapshots, not cascading foreign keys.
   delete from public.seo_research_projects where id = v_project_id;
