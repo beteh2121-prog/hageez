@@ -248,6 +248,46 @@ begin
     null;
   end;
 
+  -- Required project snapshot fields cannot be JSON null.
+  begin
+    insert into public.seo_prewrite_decisions (
+      project_id, project_snapshot, analyzer_version, intent, intent_confidence,
+      intent_analysis_snapshot, content_type_fit, content_type_fit_rationale,
+      evidence_readiness, evidence_snapshot, recommended_action, selected_action,
+      rationale, override_reason
+    ) values (
+      v_project_id,
+      '{"title":null,"topic":"Test","primary_keyword":null,"locale":"en-US","content_type":"book","target_content_ref":null}'::jsonb,
+      'intent-rules-v1', 'informational', 'moderate',
+      '{"query":"test","normalized_query":"test","signals":[],"explanation":"test","limitations":[]}'::jsonb,
+      'aligned', 'Test.', 'adequate', '[]'::jsonb,
+      'proceed', 'proceed', 'Test.', null
+    );
+    raise exception 'JSON-null project title was accepted';
+  exception when check_violation then
+    null;
+  end;
+
+  -- Required intent fields and arrays cannot be JSON null.
+  begin
+    insert into public.seo_prewrite_decisions (
+      project_id, project_snapshot, analyzer_version, intent, intent_confidence,
+      intent_analysis_snapshot, content_type_fit, content_type_fit_rationale,
+      evidence_readiness, evidence_snapshot, recommended_action, selected_action,
+      rationale, override_reason
+    ) values (
+      v_project_id,
+      '{"title":"Null intent fields","topic":"Test","primary_keyword":null,"locale":"en-US","content_type":"book","target_content_ref":null}'::jsonb,
+      'intent-rules-v1', 'informational', 'moderate',
+      '{"query":null,"normalized_query":"test","signals":null,"explanation":"test","limitations":[]}'::jsonb,
+      'aligned', 'Test.', 'adequate', '[]'::jsonb,
+      'proceed', 'proceed', 'Test.', null
+    );
+    raise exception 'JSON-null intent fields were accepted';
+  exception when check_violation then
+    null;
+  end;
+
   -- The event survives project/source deletion because its UUID and evidence
   -- are snapshots, not cascading foreign keys.
   delete from public.seo_research_projects where id = v_project_id;
