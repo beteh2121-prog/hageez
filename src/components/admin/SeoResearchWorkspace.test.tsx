@@ -316,6 +316,13 @@ describe('SEO research workspace UI', () => {
     fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
     expect(await screen.findByRole('heading', { name: 'Source lifecycle test' })).toBeTruthy();
 
+    fireEvent.change(screen.getByLabelText('Evidence readiness'), { target: { value: 'adequate' } });
+    fireEvent.change(screen.getByLabelText('Decision rationale'), {
+      target: { value: 'Prepared before adding a new evidence source.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
+    expect(await screen.findByRole('button', { name: 'Save decision to history' })).toBeTruthy();
+
     const sourceSection = screen.getByRole('heading', { name: 'Source references' }).closest('section');
     if (!sourceSection) throw new Error('Source references section was not rendered.');
 
@@ -330,6 +337,8 @@ describe('SEO research workspace UI', () => {
     expect(await within(sourceSection).findByRole('link', { name: 'Reference source' })).toBeTruthy();
     expect(mock.from).toHaveBeenCalledWith('seo_research_sources');
     expect(mockToast.success).toHaveBeenCalledWith('Source reference saved. HaGeez did not fetch the URL.');
+    expect(screen.queryByRole('button', { name: 'Save decision to history' })).toBeNull();
+    expect(screen.getByLabelText('Evidence readiness')).toHaveProperty('value', 'not_reviewed');
 
     fireEvent.click(within(sourceSection).getByRole('button', { name: 'Edit' }));
     fireEvent.change(within(sourceSection).getByPlaceholderText('Source title'), {
@@ -391,6 +400,13 @@ describe('SEO research workspace UI', () => {
     expect(await screen.findByRole('heading', { name: 'Second project' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /First project/ }));
+    fireEvent.change(screen.getByLabelText('Evidence readiness'), { target: { value: 'adequate' } });
+    fireEvent.change(screen.getByLabelText('Decision rationale'), {
+      target: { value: 'Prepared before switching projects.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
+    expect(await screen.findByRole('button', { name: 'Save decision to history' })).toBeTruthy();
+
     fireEvent.click(screen.getByRole('button', { name: 'Edit project' }));
     expect(screen.getByRole('button', { name: 'Save project changes' })).toBeTruthy();
 
@@ -402,6 +418,8 @@ describe('SEO research workspace UI', () => {
     fireEvent.click(secondProjectButton);
     await screen.findByText('No related terms or questions saved for this project.');
     expect(screen.queryByRole('button', { name: 'Save project changes' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Save decision to history' })).toBeNull();
+    expect(screen.getByLabelText('Evidence readiness')).toHaveProperty('value', 'not_reviewed');
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit project' }));
     expect(screen.getByLabelText('Project name')).toHaveProperty('value', 'Second project');
