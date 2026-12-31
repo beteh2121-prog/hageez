@@ -815,3 +815,8 @@ The provider-neutral Phase 2 search-context contract is in draft PR #145 (valida
 The earlier Phase 2 exit review incorrectly described the manual-first SERP observation contract as absent. PR #125 already defines the result-observation record and PR #127 defines snapshot validation/comparison; their exact heads passed 5/5 CI (runs #52720824589 and #52724741121). PR #124 keyword evidence/metric provenance also passed 5/5 (run #52719629054). All remain open/unmerged and outside the PR #143 workspace stack.
 
 PR #145 has been narrowed to a shared search-context domain contract (query, locale, language, market, device and catalog content type) and no longer adds a duplicate observation model. The remaining gap is composition/integration of the shared context and existing evidence/observation records into the editor workspace, plus target-market persistence and the separate provider-acquisition/keyword-suggestion adapter decisions.
+
+
+## 2026-12-31 — Provider evaluation checkpoint
+
+Preliminary free-first research found SearchApi.io advertises 100 free Google SERP requests with no card, but its third-party content rights, default result retention, US processing and Ethiopia/Amharic/Ge'ez quality need review before any use. SerpApi advertises 250 free searches/month but retains results 31 days by default and ZeroTrace is Enterprise-only; Brave requires a card; Google Custom Search JSON API is closed to new users and existing customers must transition by 2027-01-01. Google Search Console and Bing Webmaster APIs are free first-party monitoring sources, not competitor SERP substitutes. No provider is selected or integrated. Manual-first mode remains mandatory. See the detailed evaluation record in the Phase Execution Spec.
