@@ -88,6 +88,18 @@ begin
     'observed', 'en-US', 'United States', 'mobile', v_source_id
   );
 
+  if not exists (
+    select 1 from public.seo_keyword_metrics
+    where project_id = v_project_id
+      and keyword = 'Orthodox study books'
+      and evidence_source_id = v_source_id
+      and evidence_source_url = 'https://example.org/metric-source'
+      and evidence_source_title = 'Metric source'
+      and evidence_source_captured_at is not null
+  ) then
+    raise exception 'Metric evidence source snapshot was not preserved';
+  end if;
+
   begin
     insert into public.seo_keyword_metrics (
       project_id, keyword, metric_type, value, unit, status,
@@ -131,6 +143,16 @@ begin
     raise exception 'Append-only metric row unexpectedly allowed update';
   exception when sqlstate '55000' then null;
   end;
+
+  delete from public.seo_research_sources where id = v_source_id;
+  if not exists (
+    select 1 from public.seo_keyword_metrics
+    where project_id = v_project_id
+      and evidence_source_id = v_source_id
+      and evidence_source_url = 'https://example.org/metric-source'
+  ) then
+    raise exception 'Deleting a source rewrote an existing metric provenance snapshot';
+  end if;
 end;
 $seo_keyword_metric_behavior$;
 rollback;
