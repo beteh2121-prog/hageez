@@ -586,7 +586,7 @@ PR #133's first exact-head run failed because of a backward-incompatible label c
 **Next implementation unit:** add the decision table SQL and comprehensive RLS/immutability/snapshot tests to the existing `supabase/sql/` and `supabase/tests/` convention. First run in CI's disposable PostgreSQL fixture, then validate in the isolated Supabase test project. No production SQL or migration-history reconstruction.
 
 
-## 2026-12-31 — P2.7 CI closure and P2.8 persistence test foundation
+## 2026-12-31 — P2.7 CI closure and P2.8 persistence test foundation (historical checkpoint; superseded)
 
 ### P2.7 editor workflow — exact-head CI verified
 PR #133 is open/draft/unmerged at `eae17f3a16f8747f6982d9917fc3c658e009fe8a`. Exact-head run [#52961125458](https://github.com/beteh2121-prog/hageez/actions/runs/52961125458) passed all five required jobs, including the full application/Cloudflare Worker build. The panel remains manual-first and session-local; it does not yet persist a decision. The existing editor confidence field remains semantically separate from heuristic analyzer confidence.
@@ -626,3 +626,29 @@ The append-only decision-history SQL received a second defensive review after th
 - Read-only verification of isolated project `bqqyypubmndfvonortbr`: status ACTIVE_HEALTHY, PostgreSQL 17.12; Phase 1A research tables exist with RLS enabled and zero rows; three synthetic profile fixtures exist; `seo_prewrite_decisions` does not yet exist. This is the correct isolated target. No SQL has yet been applied.
 - Next gate: finish all five exact-head checks. If green, apply the reviewed test-only SQL to the isolated project, then run role, RLS, grant, actor/timestamp, malformed snapshot, append-only and deletion-retention assertions. Only after isolated DB verification should the editor UI be connected to durable insert/history loading.
 - PR #133 remains separately open/draft/unmerged with its P2.7 session-local editor workflow. No PR was merged; production Supabase `ppyvxclxdyyvtrmeklqq`, Cloudflare Worker and publishing state remain untouched.
+
+
+## 2026-12-31 — P2.8 isolated acceptance and durable editor integration
+
+### Verified schema and database behavior
+- PR #135 remains open/draft/unmerged at `74b1ff5b0485eb305c8deb9215f452f50f96f191`; exact-head run [#52963340983](https://github.com/beteh2121-prog/hageez/actions/runs/52963340983) passed all five jobs.
+- The isolated test project `bqqyypubmndfvonortbr` now contains `public.seo_prewrite_decisions` with RLS enabled, editor/admin SELECT and INSERT policies, client column-scoped insert grants, database-assigned actor/time, immutable UPDATE/DELETE/TRUNCATE triggers and history indexes.
+- The final integration schema includes `submission_key uuid` with a unique constraint on `(project_id, submission_key)`. The client supplies one key per prepared draft and reuses it after an uncertain response. A unique conflict is resolved by selecting the already-committed event for the same project/key.
+- Transactional isolated acceptance passed customer SELECT/INSERT denial, editor insertion, admin history visibility, malformed JSON/evidence rejection, DB actor/time assignment, project deletion with retained history, UPDATE/DELETE/TRUNCATE rejection and duplicate-key rejection. The transaction rolled back; the decision table and Phase 1A research tables contain zero rows. The project's three existing test migration records are unchanged.
+- The existing `public.is_blog_editor()` authenticated-executable SECURITY DEFINER advisor warning remains tracked separately. It was not modified by this feature.
+
+### Durable editor integration — pending exact-head CI
+- PR #137 is open/draft/unmerged, branch `feat/phase-2-prewriting-decision-history-persistence`, based on PR #133's editor branch. Exact head: `12cc74fb0161f98f9d8f856503c61740f0880086`.
+- PR #138 is a temporary validation PR against main, not a product merge target. Exact-head run [#52965026654](https://github.com/beteh2121-prog/hageez/actions/runs/52965026654) is in progress at the latest poll: Blog CMS RLS passed; lint/TypeScript and isolated B2 Worker build remain running.
+- The implementation adds a typed snapshot serializer, explicit Save decision action, durable insert, newest-first history loading/display, database-returned actor/time and duplicate-request recovery. The insert payload excludes the database-owned ID, actor and timestamp. It does not mutate the brief, research project, catalog content or publishing state.
+- Unit and component tests cover snapshot serialization across all six content types, database save/reload, and duplicate-response recovery. Do not claim the integration CI-verified until run #52965026654 completes successfully against the exact final head.
+
+### Remaining acceptance and phase exit gates
+1. Finish exact-head PR #137 CI; inspect failures and rerun after corrections.
+2. Verify stale project/evidence context resets, duplicate retries, network/database failure recovery, authorization denial and refresh/reload on the final head.
+3. Complete related-term/question behavior without fabricating data; keep unavailable until supported evidence exists.
+4. Cover unsupported locales, mixed/unclear intent, missing metrics, all six content types and manual-only behavior.
+5. Provider quota/outage/partial-response behavior remains conditional on a real provider selection and approval.
+6. Keep Phase 1A authenticated browser acceptance and production schema/migration provenance as independent release gates.
+
+**Phase 2 remains In progress.** No PR has been merged, no production SQL/migration or deployment has occurred, and no paid provider has been selected.
