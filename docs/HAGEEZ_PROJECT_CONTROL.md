@@ -1903,3 +1903,44 @@ PR #120 exact head `b079163b4492657251c1a245db996b093ef707bf` passed run #530135
 1. Verify the new PR #120 commit created by this checkpoint and run exact-head CI; inspect all five job conclusions.
 2. Continue with a deterministic clean-replay/catalog-manifest package from reviewed tracked SQL sources. Reconcile the historical foundation migration with current hardened SQL and explicitly include candidate and decision-history table creation in a tracked, ordered replay source. Compare the replay against a manifest without writing to either persistent Supabase project.
 3. Keep Phase 2 open until the full acceptance matrix, durable SearchContext/evidence workflow, target-market/device persistence decision, authenticated non-production browser acceptance, and reproducible schema provenance gates are satisfied.
+
+
+## 2026-12-31 — SEO clean-replay contract strengthened
+
+### Exact tracked-artifact replay order
+
+The isolated PostgreSQL CI suite now replays the reviewed SEO SQL artifacts from a fresh ephemeral database in this order:
+
+1. `supabase/sql/seo_research_assistant_foundation.sql` — projects, sources and briefs.
+2. `supabase/sql/seo_research_candidates.sql` — candidate table and its constraints, indexes, audit trigger, RLS and column-scoped grants.
+3. `supabase/sql/seo_prewrite_decision_history.sql` — append-only decision history, snapshot validation, RLS, scoped insert grants and row/TRUNCATE guards.
+4. `supabase/tests/seo_schema_manifest.sql` — catalog assertions after the role/lifecycle tests.
+
+The order is encoded by the includes in `supabase/tests/seo_research_rls.sql`; candidate and decision test files each include their corresponding table-creation artifact before testing it. This is a **clean replay of tracked SQL artifacts in ephemeral CI PostgreSQL**, not a replay of the persistent Supabase migration ledger and not proof of persistent-project equivalence.
+
+### Manifest coverage added
+
+The manifest now asserts exact named sets for indexes, non-internal triggers and RLS policies; per-table constraint counts; the three expected child-to-project cascade foreign keys; no unexpected workspace foreign keys; expected tracked trigger functions; RLS on all five tables; no anonymous table privileges; candidate column-scoped writes; and append-only decision-history privileges/guards.
+
+The three expected foreign keys are:
+- `seo_research_sources_project_id_fkey`
+- `seo_content_briefs_project_id_fkey`
+- `seo_research_candidates_project_id_fkey`
+
+The foundation actor UUIDs intentionally remain unlinked to `profiles`, and decision history remains free of foreign keys so historical evidence survives profile/project deletion.
+
+### Exact-head verification status
+
+- PR #139 exact head `38c678f4bedff61c34a253d1090198ef2b69bbbb`, run #53016668618: **5/5 jobs passed**.
+- PR #139 exact head `c16dc21d73fad930eae562382592e6ff2e421ca5`, run #53017706291: schema/RLS, lint/TypeScript and isolated B2 Worker jobs passed; remaining unit/build jobs were still running at checkpoint.
+- PR #139 exact head `111324dc1b7f133f697b82a3fc4ad6c6465ceda7`, run #53017882331: schema/RLS job passed after aligning the replay include order with the canonical foundation → candidates → decision-history sequence; lint/TypeScript and isolated B2 Worker jobs were still running at checkpoint.
+- PR #120 remains open/unmerged. This control-document append creates a new PR #120 head and requires fresh exact-head CI.
+
+### Next action and safety boundary
+
+1. Finish and inspect all jobs on PR #139 exact head `111324dc1b7f133f697b82a3fc4ad6c6465ceda7`; fix any failures before proceeding.
+2. Verify CI for the new PR #120 documentation head.
+3. Continue toward a versioned canonical migration set only after resolving the historical foundation divergence and target-market/tablet contract. Do not rewrite applied migration history or claim persistent Supabase projects are clean-replay verified.
+4. Both persistent Supabase projects remain read-only. No database writes, migrations, merges, deployments or publishing actions are authorized by this checkpoint.
+
+Phase 2 remains **In Progress**.
