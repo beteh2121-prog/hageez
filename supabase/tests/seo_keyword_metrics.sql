@@ -224,4 +224,24 @@ end;
 $seo_keyword_metric_behavior$;
 rollback;
 
-\echo 'Keyword metric schema, provenance, scope and append-only tests passed.'
+\echo 'Keyword metric schema, provenance, scope and append-only tests passed.
+-- Runtime customer denial: grants alone must not expose metrics or permit capture.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
+do $seo_keyword_metric_customer$
+begin
+  if (select count(*) from public.seo_keyword_metrics) <> 0 then
+    raise exception 'customer unexpectedly read keyword metrics';
+  end if;
+  begin
+    insert into public.seo_keyword_metrics (project_id, keyword, metric_type, value, unit, status, locale, market, device)
+    values ('00000000-0000-0000-0000-000000000099', 'Customer attempt', 'search_volume', null, 'searches/month', 'unavailable', 'en-US', 'United States', 'mobile');
+    raise exception 'customer unexpectedly inserted a keyword metric';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$seo_keyword_metric_customer$;
+rollback;
+
+\echo 'Keyword metric customer RLS denial passed.''
