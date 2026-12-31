@@ -150,6 +150,14 @@ export default function SeoResearchWorkspace() {
   const [overrideReason, setOverrideReason] = useState('');
   const [decisionDraft, setDecisionDraft] = useState<PrewritingDecisionRecord | null>(null);
 
+  function resetPrewritingReview() {
+    setEvidenceReadiness('not_reviewed');
+    setPrewritingActionTouched(false);
+    setDecisionRationale('');
+    setOverrideReason('');
+    setDecisionDraft(null);
+  }
+
   const loadProjects = useCallback(async () => {
     setLoading(true);
     setPageError('');
@@ -327,6 +335,7 @@ export default function SeoResearchWorkspace() {
     } else {
       setProjects((current) => current.map((item) => item.id === selectedProject.id ? data as ResearchProject : item));
       if (selectedProjectIdRef.current === selectedProject.id) setEditingProject(false);
+      resetPrewritingReview();
       toast.success('Research project updated.');
     }
     setSavingProjectEdit(false);
@@ -395,6 +404,7 @@ export default function SeoResearchWorkspace() {
       if (selectedProjectIdRef.current === data.project_id) {
         setSources((current) => current.map((item) => item.id === sourceId ? data as ResearchSource : item));
         setEditingSourceId(null);
+        resetPrewritingReview();
       }
       toast.success('Source reference updated.');
     }
@@ -413,6 +423,7 @@ ${source.title || source.url}`)) return;
     if (selectedProjectIdRef.current === source.project_id) {
       setSources((current) => current.filter((item) => item.id !== source.id));
       if (editingSourceId === source.id) setEditingSourceId(null);
+      resetPrewritingReview();
     }
     toast.success('Source reference deleted.');
   }
@@ -459,6 +470,7 @@ ${source.title || source.url}`)) return;
     } else if (data) {
       if (selectedProjectIdRef.current === projectId) {
         setSources((current) => [data as ResearchSource, ...current]);
+        resetPrewritingReview();
         setSourceUrl('');
         setSourceTitle('');
         setSourcePublisher('');
