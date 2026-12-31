@@ -1303,3 +1303,15 @@ PR #148 is the validation-only mirror of the exact PR #147 head `334bc38d550117e
 4. Keep PRs #124/#125/#127 open until PR #147 is validated and the replacement/stacking relationship is reconciled; do not close or merge them prematurely.
 
 No PR was merged, no production database change or deployment occurred, and no provider integration was added.
+
+
+### Additional storage migration provenance findings
+
+The earlier native CMS history was checked directly:
+
+- PR #21 introduced `supabase/sql/blog_cms_initial_schema.sql`; it creates the `blog_media` metadata table but contains no `storage.buckets`, `storage.objects` or bucket-creation SQL.
+- PR #28's editor image-upload change explicitly relied on a pre-existing `blog-media` bucket and contains no SQL migration.
+- PR #29's Cloudflare R2 implementation and PR #30's Google Drive implementation changed application code/configuration only; neither contains a Supabase bucket migration.
+- PR #31's B2 multi-account SQL and PR #36's B2 deletion SQL do not reference Supabase Storage buckets or objects.
+
+This evidence makes it less likely that the missing `20261224153134_create_blog_media_storage_bucket` body is in the reviewed native-CMS PR history. It does not establish whether the bucket was created manually in the Supabase dashboard, by a separate unlocated SQL execution, or through another source. Keep its origin classified as **unrecovered/unknown**; do not fabricate a migration file or claim a complete baseline.
