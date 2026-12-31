@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const password = process.env.E2E_TEST_PASSWORD;
+const password = process.env.E2E_TEST_PASSWORD ?? '';
 if (!password) {
   throw new Error('E2E_TEST_PASSWORD must be set for local-only browser acceptance.');
 }
