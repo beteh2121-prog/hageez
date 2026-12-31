@@ -725,4 +725,86 @@ describe('SEO research workspace UI', () => {
     expect(mock.getDecisionInsertCalls()).toBe(1);
   });
 
+  it('invalidates a prepared decision when its evidence-readiness context changes', async () => {
+    const mock = createQueryClient();
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Stale evidence context test' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Ethiopian Orthodox study book' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'Stale evidence context test' })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Evidence readiness'), { target: { value: 'adequate' } });
+    fireEvent.change(screen.getByLabelText('Decision rationale'), {
+      target: { value: 'The editor reviewed the available evidence.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
+    expect(await screen.findByRole('button', { name: 'Save decision to history' })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Evidence readiness'), { target: { value: 'insufficient' } });
+    expect(screen.queryByRole('button', { name: 'Save decision to history' })).toBeNull();
+    expect(mock.getDecisionInsertCalls()).toBe(0);
+  });
+
+  it('keeps the prepared decision available after a transient save failure', async () => {
+    const options: { decisionInsertError?: QueryError } = {
+      decisionInsertError: { message: 'Temporary database connection failure', code: '08006' },
+    };
+    const mock = createQueryClient(options);
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Decision retry test' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Ethiopian Orthodox study book' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'Decision retry test' })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Evidence readiness'), { target: { value: 'adequate' } });
+    fireEvent.change(screen.getByLabelText('Decision rationale'), {
+      target: { value: 'The editor reviewed the available evidence.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
+    const saveButton = await screen.findByRole('button', { name: 'Save decision to history' });
+    fireEvent.click(saveButton);
+
+    await waitFor(() => {
+      expect(mockToast.error).toHaveBeenCalledWith('Temporary database connection failure');
+      expect(screen.getByRole('button', { name: 'Save decision to history' })).toBeTruthy();
+    });
+    expect(mock.getDecisionInsertCalls()).toBe(1);
+
+    options.decisionInsertError = undefined;
+    fireEvent.click(screen.getByRole('button', { name: 'Save decision to history' }));
+    expect(await screen.findByText('Saved by editor account editor-t…')).toBeTruthy();
+    expect(mock.getDecisionInsertCalls()).toBe(2);
+  });
+
+  it('retains an unsaved decision draft when database authorization denies the insert', async () => {
+    const mock = createQueryClient({
+      decisionInsertError: { message: 'new row violates row-level security policy', code: '42501' },
+    });
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Decision authorization test' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Ethiopian Orthodox study book' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'Decision authorization test' })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Evidence readiness'), { target: { value: 'adequate' } });
+    fireEvent.change(screen.getByLabelText('Decision rationale'), {
+      target: { value: 'The editor reviewed the available evidence.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save decision to history' }));
+
+    await waitFor(() => {
+      expect(mockToast.error).toHaveBeenCalledWith('new row violates row-level security policy');
+      expect(screen.getByRole('button', { name: 'Save decision to history' })).toBeTruthy();
+    });
+    expect(screen.getByText('No saved decisions for this project yet.')).toBeTruthy();
+    expect(mock.getDecisionInsertCalls()).toBe(1);
+  });
+
 });
