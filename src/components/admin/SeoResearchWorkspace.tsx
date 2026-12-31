@@ -5,6 +5,7 @@ import { Plus, Search, Link2, Save, FileText, Layers3, Pencil, Trash2, X } from 
 import { toast } from 'sonner';
 import Breadcrumb from '@/components/admin/Breadcrumb';
 import SeoResearchCandidatesPanel from '@/components/admin/SeoResearchCandidatesPanel';
+import SeoSearchObservationsPanel from '@/components/admin/SeoSearchObservationsPanel';
 import { createClient } from '@/lib/supabase/client';
 import { assessResearchProjectForPrewriting } from '@/lib/seo/prewriting-workspace-adapter';
 import { assessResearchProjectSearchContext } from '@/lib/seo/search-context-workspace-adapter';
@@ -924,6 +925,12 @@ ${source.title || source.url}`)) return;
                   </p>
                 </section>
 
+                <SeoSearchObservationsPanel
+                  projectId={selectedProject.id}
+                  context={searchContextAssessment!.context}
+                  contextReady={searchContextAssessment!.ready}
+                  contextErrors={searchContextAssessment!.errors}
+                />
                 <SeoResearchCandidatesPanel projectId={selectedProject.id} supabase={supabase} />
 
                 <section className="rounded-brand-md border border-gold/10 bg-white p-5 shadow-gold-sm">
