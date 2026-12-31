@@ -616,4 +616,4 @@ begin
 end;
 $seo_security_manifest$;
 
-\\echo 'SEO policy semantics and trigger security manifest passed.'
+\echo 'SEO policy semantics and trigger security manifest passed.'
