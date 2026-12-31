@@ -561,9 +561,9 @@ The Phase 2 execution specification requires more than this domain record. Still
 **Status:** UI/domain vertical slice implemented; exact-head CI pending; PR #133 open/draft/unmerged and stacked on Phase 1A PR #118.
 
 - PR: [#133](https://github.com/beteh2121-prog/hageez/pull/133)
-- Branch/head: `feat/phase-2-prewriting-editor-workspace` / `2032aaca0f9313e157c19358ba4a6a64411623cb`
+- Branch/head: `feat/phase-2-prewriting-editor-workspace` / `60a3e516d04c98f3cd593b683bcf8a2a1c574d79`
 - Base: Phase 1A PR #118 branch at `72fe2d86320f3d1958b72dac3ee9f775fe763359`.
-- Temporary exact-head CI PR: #134. Run [#52960139664](https://github.com/beteh2121-prog/hageez/actions/runs/52960139664) was queued at checkpoint; run #52960098696 targeted the preceding head.
+- Temporary exact-head CI PR: #134. Run [#52960251765](https://github.com/beteh2121-prog/hageez/actions/runs/52960139664) was queued at checkpoint; run #52960098696 targeted the preceding head.
 - The existing research workspace now displays deterministic/manual-only intent analysis, confidence, signals/explanation, content-type fit, explicit evidence-readiness assessment, recommendation and editor-controlled action selection. It requires rationale and override explanation.
 - Existing brief confidence remains a separate editor assessment. Source counts are contextual only and never determine evidence readiness.
 - The prepared decision record is local to the current browser session. The UI explicitly states it is not persisted. No database schema or RLS changes are included.
