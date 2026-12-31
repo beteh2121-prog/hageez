@@ -1944,3 +1944,24 @@ The foundation actor UUIDs intentionally remain unlinked to `profiles`, and deci
 4. Both persistent Supabase projects remain read-only. No database writes, migrations, merges, deployments or publishing actions are authorized by this checkpoint.
 
 Phase 2 remains **In Progress**.
+
+
+## 2026-12-31 — Latest verified handover: exact-head CI and column manifest
+
+### CI and implementation checkpoint
+
+- PR [#139](https://github.com/beteh2121-prog/hageez/pull/139) remains open, non-draft and unmerged. Branch: `feat/phase-2-related-terms-questions`; base: `feat/phase-2-prewriting-decision-history-persistence`.
+- Before the latest manifest change, exact head `fd85383826c7bb6099eeeaa33b7525ad6005404e`, run [#53018703510](https://github.com/beteh2121-prog/hageez/actions/runs/53018703510), passed **5/5 jobs**.
+- The next manifest enhancement was committed as `6ac761b69c6283168ef4c0602b6723e1ed7f83a5` on PR #139. It adds exact expected column counts and per-column PostgreSQL type, nullability and default-expression checks for all five SEO tables. This new head requires its own exact-head CI; no run was returned immediately after the push, so it is **pending verification**, not green.
+- PR [#120](https://github.com/beteh2121-prog/hageez/pull/120) remains open, non-draft and unmerged. Its exact head `2e8d4ecb6cfd44f15ddef3c0887a9127ee9a6773`, run [#53018777772](https://github.com/beteh2121-prog/hageez/actions/runs/53018777772), passed **5/5 jobs**.
+- The current manifest still certifies only clean replay of tracked SQL artifacts in ephemeral CI PostgreSQL. It does not certify either persistent Supabase project's schema or migration ledger.
+
+### Exact next action
+
+1. Retrieve the GitHub Actions run for PR #139 head `6ac761b69c6283168ef4c0602b6723e1ed7f83a5`; inspect all five jobs. If the column manifest fails, correct the expected catalog expressions against PostgreSQL's actual catalog output and rerun exact-head CI.
+2. Once verified, extend the deterministic replay harness to compare canonical clean-replay catalog output against a versioned manifest/diff. Keep both persistent Supabase projects read-only.
+3. Continue the Phase 2 acceptance matrix and SearchContext/evidence persistence work only after the market/device schema contract is reconciled. Phase 2 remains **In Progress**.
+
+### Safety
+
+No production or isolated-test Supabase database writes, migrations, grants/policy changes, secrets changes, PR merges, deployments or publishing actions occurred in this checkpoint. PR #139 and PR #120 remain unmerged.
