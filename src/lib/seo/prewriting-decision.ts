@@ -64,6 +64,36 @@ const ACTIONS: readonly PrewritingAction[] = [
   'stop',
 ];
 
+const SEARCH_INTENTS: readonly SearchIntent[] = [
+  'informational',
+  'navigational',
+  'commercial-investigation',
+  'transactional',
+  'mixed',
+  'unclear',
+];
+
+const INTENT_CONFIDENCE_LEVELS: readonly IntentConfidence[] = [
+  'high',
+  'moderate',
+  'low',
+  'none',
+];
+
+const CONTENT_TYPE_FITS: readonly ContentTypeFit[] = [
+  'aligned',
+  'conditional',
+  'misaligned',
+  'unclear',
+];
+
+const EVIDENCE_READINESS_STATES: readonly EvidenceReadiness[] = [
+  'not_reviewed',
+  'insufficient',
+  'conflicting',
+  'adequate',
+];
+
 const CONTENT_TYPES: readonly PlanningContentType[] = [
   'blog_article',
   'merchandise',
@@ -138,6 +168,23 @@ export function validatePrewritingDecisionRecord(
   record: PrewritingDecisionRecord,
 ): string[] {
   const errors: string[] = [];
+
+  if (!record || typeof record !== 'object') {
+    return ['Decision record must be an object.'];
+  }
+
+  if (!SEARCH_INTENTS.includes(record.intent)) {
+    errors.push('Search intent is not supported.');
+  }
+  if (!INTENT_CONFIDENCE_LEVELS.includes(record.intentConfidence)) {
+    errors.push('Intent confidence is not supported.');
+  }
+  if (!CONTENT_TYPE_FITS.includes(record.contentTypeFit)) {
+    errors.push('Content-type fit is not supported.');
+  }
+  if (!EVIDENCE_READINESS_STATES.includes(record.evidenceReadiness)) {
+    errors.push('Evidence readiness is not supported.');
+  }
 
   if (typeof record.id !== 'string' || !record.id.trim() || record.id.length > 128) {
     errors.push('Decision ID must contain 1–128 characters.');
