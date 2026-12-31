@@ -80,6 +80,8 @@ set search_path = ''
 as $seo_prewrite_guard$
 declare
   v_item jsonb;
+  v_captured_at timestamptz;
+  v_published_at date;
 begin
   if tg_op <> 'INSERT' then
     raise exception 'SEO pre-writing decision history is append-only'
@@ -129,18 +131,118 @@ begin
   for v_item in
     select value from jsonb_array_elements(new.evidence_snapshot)
   loop
-    if jsonb_typeof(v_item) <> 'object'
-      or jsonb_typeof(v_item -> 'source_id') <> 'string'
-      or (v_item ->> 'source_id') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
-      or jsonb_typeof(v_item -> 'url') <> 'string'
+    if jsonb_typeof(v_item) is distinct from 'object'
+      or jsonb_typeof(v_item -> 'source_id') is distinct from 'string'
+      or (v_item ->> 'source_id') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}
+  end loop;
+
+  new.decided_by := (select auth.uid());
+  new.decided_at := clock_timestamp();
+  return new;
+end;
+$seo_prewrite_guard$;
+
+revoke all on function public.seo_prewrite_decisions_guard()
+  from public, anon, authenticated;
+
+create trigger seo_prewrite_decisions_append_only
+  before insert or update or delete on public.seo_prewrite_decisions
+  for each row execute function public.seo_prewrite_decisions_guard();
+
+revoke all on table public.seo_prewrite_decisions
+  from public, anon, authenticated;
+
+grant select on table public.seo_prewrite_decisions to authenticated;
+grant insert (
+  project_id,
+  project_snapshot,
+  record_schema_version,
+  analyzer_version,
+  intent,
+  intent_confidence,
+  intent_analysis_snapshot,
+  content_type_fit,
+  content_type_fit_rationale,
+  evidence_readiness,
+  evidence_snapshot,
+  recommended_action,
+  selected_action,
+  rationale,
+  override_reason
+) on table public.seo_prewrite_decisions to authenticated;
+
+create policy "Editorial users read SEO pre-writing decisions"
+  on public.seo_prewrite_decisions for select to authenticated
+  using (public.is_blog_editor());
+
+create policy "Editorial users create SEO pre-writing decisions"
+  on public.seo_prewrite_decisions for insert to authenticated
+  with check (
+    public.is_blog_editor()
+    and decided_by = (select auth.uid())
+  );
+
+commit;
+
+      or jsonb_typeof(v_item -> 'url') is distinct from 'string'
       or char_length(v_item ->> 'url') not between 9 and 2048
-      or (v_item ->> 'url') !~* '^https?://[^[:space:]]+$'
+      or (v_item ->> 'url') !~* '^https?://[^[:space:]]+
+  end loop;
+
+  new.decided_by := (select auth.uid());
+  new.decided_at := clock_timestamp();
+  return new;
+end;
+$seo_prewrite_guard$;
+
+revoke all on function public.seo_prewrite_decisions_guard()
+  from public, anon, authenticated;
+
+create trigger seo_prewrite_decisions_append_only
+  before insert or update or delete on public.seo_prewrite_decisions
+  for each row execute function public.seo_prewrite_decisions_guard();
+
+revoke all on table public.seo_prewrite_decisions
+  from public, anon, authenticated;
+
+grant select on table public.seo_prewrite_decisions to authenticated;
+grant insert (
+  project_id,
+  project_snapshot,
+  record_schema_version,
+  analyzer_version,
+  intent,
+  intent_confidence,
+  intent_analysis_snapshot,
+  content_type_fit,
+  content_type_fit_rationale,
+  evidence_readiness,
+  evidence_snapshot,
+  recommended_action,
+  selected_action,
+  rationale,
+  override_reason
+) on table public.seo_prewrite_decisions to authenticated;
+
+create policy "Editorial users read SEO pre-writing decisions"
+  on public.seo_prewrite_decisions for select to authenticated
+  using (public.is_blog_editor());
+
+create policy "Editorial users create SEO pre-writing decisions"
+  on public.seo_prewrite_decisions for insert to authenticated
+  with check (
+    public.is_blog_editor()
+    and decided_by = (select auth.uid())
+  );
+
+commit;
+
       or (v_item ->> 'url') ~* '^https?://[^/]*@'
       or (
         v_item ? 'title'
         and v_item -> 'title' <> 'null'::jsonb
         and (
-          jsonb_typeof(v_item -> 'title') <> 'string'
+          jsonb_typeof(v_item -> 'title') is distinct from 'string'
           or char_length(v_item ->> 'title') > 500
         )
       )
@@ -148,26 +250,34 @@ begin
         v_item ? 'publisher'
         and v_item -> 'publisher' <> 'null'::jsonb
         and (
-          jsonb_typeof(v_item -> 'publisher') <> 'string'
+          jsonb_typeof(v_item -> 'publisher') is distinct from 'string'
           or char_length(v_item ->> 'publisher') > 250
         )
       )
       or (
         v_item ? 'published_at'
         and v_item -> 'published_at' <> 'null'::jsonb
-        and (
-          jsonb_typeof(v_item -> 'published_at') <> 'string'
-          or (v_item ->> 'published_at') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
-        )
+        and jsonb_typeof(v_item -> 'published_at') is distinct from 'string'
       )
-      or jsonb_typeof(v_item -> 'captured_at') <> 'string'
-      or jsonb_typeof(v_item -> 'verification_status') <> 'string'
+      or jsonb_typeof(v_item -> 'captured_at') is distinct from 'string'
+      or jsonb_typeof(v_item -> 'verification_status') is distinct from 'string'
       or v_item ->> 'verification_status' not in (
         'unverified', 'editor_verified', 'needs_review'
       ) then
       raise exception 'Invalid evidence snapshot item'
         using errcode = '23514';
     end if;
+
+    begin
+      v_captured_at := (v_item ->> 'captured_at')::timestamptz;
+      if v_item ? 'published_at'
+        and v_item -> 'published_at' <> 'null'::jsonb then
+        v_published_at := (v_item ->> 'published_at')::date;
+      end if;
+    exception when others then
+      raise exception 'Invalid evidence snapshot date or timestamp'
+        using errcode = '23514';
+    end;
   end loop;
 
   new.decided_by := (select auth.uid());
