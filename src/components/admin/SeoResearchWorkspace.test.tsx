@@ -667,7 +667,7 @@ describe('SEO research workspace UI', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
 
-    expect((await screen.findByRole('status')).textContent).toContain('not saved until you choose the action below');
+    expect(await screen.findByText(/Decision draft prepared for proceed/)).toBeTruthy();
     expect(mockToast.success).toHaveBeenCalledWith(
       'Decision draft prepared. Save it to the project history when ready.',
     );
@@ -930,5 +930,25 @@ describe('SEO research workspace UI', () => {
       refreshedView.unmount();
     }
   }, 20000);
+
+  it('shows the shared project scope and blocks evidence validation when target market is not persisted', async () => {
+    const mock = createQueryClient();
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Shared context test' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Orthodox study book' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+
+    expect(await screen.findByRole('heading', { name: 'Shared context test' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Shared search context' })).toBeTruthy();
+    const contextRegion = screen.getByRole('region', { name: 'Shared search context' });
+    expect(within(contextRegion).getByRole('status').textContent).toBe('Scope incomplete');
+    expect(within(contextRegion).getByText('Orthodox study book')).toBeTruthy();
+    expect(within(contextRegion).getByText('Not configured')).toBeTruthy();
+    expect(within(contextRegion).getByText(/Target market must contain 2–120 characters/)).toBeTruthy();
+    expect(within(contextRegion).getByText(/will not infer it from locale or language/)).toBeTruthy();
+    expect(within(contextRegion).getByText(/not verified SERP observations/)).toBeTruthy();
+  });
 
 });
