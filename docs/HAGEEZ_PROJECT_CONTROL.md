@@ -2345,3 +2345,13 @@ No merge, deployment, production SQL, persistent test-database write, migration,
 - No user-facing production changes, hosted Supabase writes, migrations, merge, deployment or publishing action occurred.
 
 **Next exact task:** trigger and complete the configured pull-request CI against `5d10bfb0e05f40f253a558d4b7340f44e001dab5` (the current GitHub integration has not produced a new run for the later commits). Then address any real failures and continue with cross-role and project-scoped acceptance. Phase 2 stays In Progress.
+
+## Phase 2 — expanded project-scope browser acceptance — 2027-01-01
+
+- Current PR [#153](https://github.com/beteh2121-prog/hageez/pull/153) head: `12d3c7014e8a9156bb94815ffe0a44f3e66cc641`; still open, draft and unmerged.
+- The project-switch browser scenario now covers all persisted evidence categories: project A has a saved brief, source-backed keyword metric and SERP observation; project B receives its own source and must show no A metrics, observations or brief text; switching back to A must restore A's evidence and hide B's source.
+- The isolated PostgreSQL privilege test also now asserts that authenticated clients have no INSERT privilege on the SERP `verification_status` column. The trigger still force-assigns new rows to `unverified`, and reviewers remain database-assigned.
+- No exact-head workflow run or commit status is currently visible for `12d3c7014e8a9156bb94815ffe0a44f3e66cc641`. The last available run remains #53047800509 on older commit `c39e3e9422380ba6582d5d1854cb0e1f0129f5b6`; its browser, lint/typecheck, RLS and B2 jobs passed, but the stale unit expectation failed. The corrected unit assertion and expanded E2E/SQL checks are awaiting exact-head execution.
+- No hosted Supabase writes, production SQL/migrations, merge, deployment, secrets change or publishing action occurred.
+
+**Next exact task:** have the PR branch synchronized by a workflow-triggering repository push so CI runs against `12d3c7014e8a9156bb94815ffe0a44f3e66cc641`. Inspect the complete run before declaring the database-owned verification fix or project-scope acceptance verified. Keep Phase 2 In Progress.
