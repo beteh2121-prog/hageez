@@ -772,3 +772,12 @@ Test the existing workspace without adding duplicate editors or publishing syste
 - The isolated test DB still has five test migration records and zero project/source/candidate/decision-history rows after rollback tests. Production remains untouched.
 
 **Next action:** finish exact-head run #52982982279, review the final test diff and update this handover with the final CI result. Phase 2 remains In progress.
+
+
+## 2026-12-31 — P2.11 exact-head integration acceptance completed
+
+The P2.11 integration test revision on PR #143 head `716d8a9540066351a431bf293fc47f24c06facb4` passed exact-head CI run [#52982982279](https://github.com/beteh2121-prog/hageez/actions/runs/52982982279), **5/5 jobs**. The successful jobs include Blog CMS RLS, lint/TypeScript, isolated B2 diagnostic Worker build, unit tests, and application/Cloudflare Worker build verification. Unit coverage is 33 test files / 219 tests.
+
+The PR changes only `src/components/admin/SeoResearchWorkspace.test.tsx`. The integration test exercises all six catalog types through the existing manual-first workspace, including project creation, intent/fit display, editor evidence readiness, durable decision save, manual related-term capture, unmount/remount and saved-state reload. Focused tests verify that adding a source invalidates a prepared decision and resets evidence readiness, and that switching projects clears the prepared decision and resets evidence readiness.
+
+**Interpretation:** P2.11 automated integration coverage is green; Phase 2 is **not** thereby complete. Complete a requirement-by-requirement exit review for unsupported locales, mixed/unclear intent, evidence-readiness transitions, missing metrics and manual-only operation. Do not add provider outage/quota/partial-response behavior until a real provider is selected. Phase 1A authenticated non-production browser acceptance and production schema/migration provenance remain independent release gates. PR #143 remains draft/open/unmerged; PR #144 is validation-only and must not be merged. No production database, merge or deployment changes occurred.
