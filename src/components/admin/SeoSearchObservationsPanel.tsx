@@ -100,6 +100,14 @@ export default function SeoSearchObservationsPanel({
 
   useEffect(() => {
     setDevice(context.device === 'all' ? '' : context.device);
+    setSourceType('editor-entered');
+    setProviderName('');
+    setPosition('1');
+    setResultType('organic');
+    setTitle('');
+    setResultUrl('');
+    setDomain('');
+    setSnippet('');
   }, [context.device, projectId]);
 
   async function addObservation(event: FormEvent<HTMLFormElement>) {
@@ -294,7 +302,10 @@ export default function SeoSearchObservationsPanel({
                   </div>
                   <span className="rounded-full bg-white px-2 py-1 text-[10px] capitalize text-charcoal/65">{item.verification_status}</span>
                 </div>
-                <p className="mt-2 text-[11px] text-charcoal/50">
+                <p className="mt-2 break-words text-[11px] text-charcoal/50">
+                  Query: {item.query} · Market: {item.market} · Locale: {item.locale}
+                </p>
+                <p className="mt-1 text-[11px] text-charcoal/50">
                   {item.result_type.replaceAll('-', ' ')} · {item.device} · {item.source_type === 'provider_result' ? item.provider_name : 'Editor entered'} · {new Date(item.observed_at).toLocaleString()}
                 </p>
                 {item.snippet && <p className="mt-1 text-xs leading-relaxed text-charcoal/65">{item.snippet}</p>}
