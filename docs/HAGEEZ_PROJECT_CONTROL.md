@@ -1880,3 +1880,26 @@ Newly verified details:
 PR #120 exact head `b079163b4492657251c1a245db996b093ef707bf` passed run #53013567750, all 5/5 jobs. The new reconciliation document creates a subsequent commit; verify CI against the resulting exact head before calling PR #120 green at its latest revision.
 
 **Next action:** run a clean, isolated migration replay from the proposed canonical source and produce a deterministic catalog manifest/diff. First recover the exact source for candidate and decision table creation and reconcile historical foundation SQL without rewriting applied history. Keep both persistent Supabase projects read-only. Do not merge PR #120/#149/#150 or deploy without explicit authorization.
+
+## 2026-12-31 — Exact-head CI closure: PR #139 and PR #120
+
+### Verified implementation and documentation CI
+
+- PR [#139](https://github.com/beteh2121-prog/hageez/pull/139), branch `feat/phase-2-related-terms-questions`, remains open, non-draft and unmerged. Exact head: `f0b1f06d578b040b67f3f75d4cd88d47c88dd769`; base branch: `feat/phase-2-prewriting-decision-history-persistence`.
+- Exact-head CI run [#53015208404](https://github.com/beteh2121-prog/hageez/actions/runs/53015208404) completed successfully: **5/5 jobs** — Lint & TypeScript, isolated B2 diagnostic Worker build, Blog CMS RLS tests (including the tracked SEO schema-manifest assertion), unit tests, and application/Cloudflare Worker build verification.
+- The manifest test validates the tracked SQL replay in ephemeral CI PostgreSQL: five SEO tables and RLS, expected indexes/triggers/policies, actor-FK contract, candidate column-scoped grants, and append-only decision-history controls. It does **not** prove that either persistent Supabase project matches the manifest or that the persistent test project's historical migration ledger is complete.
+- PR [#120](https://github.com/beteh2121-prog/hageez/pull/120), branch `docs/ai-product-continuity-system`, remains open, non-draft and unmerged. Exact head: `dc87720a23b38b49f880c740ead400c24e6216d6`; base: `main`.
+- Exact-head CI run [#53014844272](https://github.com/beteh2121-prog/hageez/actions/runs/53014844272) completed successfully: **5/5 jobs** — Lint & TypeScript, Blog CMS RLS tests, isolated B2 diagnostic Worker build, unit tests, and application/Cloudflare Worker build verification.
+- The above run verifies the current PR #120 head before this checkpoint append. The append creates a new PR #120 commit, so its resulting exact head must receive a fresh CI run before PR #120 can again be described as green at its latest revision.
+
+### Current phase and safety boundary
+
+- Phase 2 remains **In Progress**. PR #139's CI success verifies the branch's current automated suite; it does not complete Phase 2 or authenticated browser acceptance.
+- PR #139 remains stacked on PR #137. PR #120 remains documentation-only. Neither is authorized for merge.
+- No production or persistent isolated-test Supabase database was changed; no migration was applied; no secrets, deployment or publishing changes were made.
+
+### Exact next action
+
+1. Verify the new PR #120 commit created by this checkpoint and run exact-head CI; inspect all five job conclusions.
+2. Continue with a deterministic clean-replay/catalog-manifest package from reviewed tracked SQL sources. Reconcile the historical foundation migration with current hardened SQL and explicitly include candidate and decision-history table creation in a tracked, ordered replay source. Compare the replay against a manifest without writing to either persistent Supabase project.
+3. Keep Phase 2 open until the full acceptance matrix, durable SearchContext/evidence workflow, target-market/device persistence decision, authenticated non-production browser acceptance, and reproducible schema provenance gates are satisfied.
