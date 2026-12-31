@@ -7,6 +7,11 @@ import Breadcrumb from '@/components/admin/Breadcrumb';
 import { createClient } from '@/lib/supabase/client';
 import { assessResearchProjectForPrewriting } from '@/lib/seo/prewriting-workspace-adapter';
 import {
+  buildPrewritingDecisionHistoryInsert,
+  PREWRITING_DECISION_HISTORY_COLUMNS,
+  type PrewritingDecisionHistoryRow,
+} from '@/lib/seo/prewriting-decision-history';
+import {
   createPrewritingDecisionRecord,
   validatePrewritingDecisionRecord,
   type EvidenceReadiness,
@@ -35,6 +40,7 @@ interface ResearchProject {
   device: 'all' | 'desktop' | 'mobile';
   status: ProjectStatus;
   updated_at: string;
+  target_content_ref: string | null;
 }
 
 interface ResearchSource {
@@ -43,6 +49,7 @@ interface ResearchSource {
   url: string;
   title: string | null;
   publisher: string | null;
+  published_at: string | null;
   evidence_excerpt: string | null;
   verification_status: 'unverified' | 'editor_verified' | 'needs_review';
   captured_at: string;
@@ -116,7 +123,9 @@ export default function SeoResearchWorkspace() {
     setPrewritingActionTouched(false);
     setDecisionRationale('');
     setOverrideReason('');
-    setDecisionDraft(null);
+    clearDecisionDraft();
+    setDecisionHistory([]);
+    setLoadingDecisionHistory(false);
   }
 
   const [title, setTitle] = useState('');
@@ -149,13 +158,22 @@ export default function SeoResearchWorkspace() {
   const [decisionRationale, setDecisionRationale] = useState('');
   const [overrideReason, setOverrideReason] = useState('');
   const [decisionDraft, setDecisionDraft] = useState<PrewritingDecisionRecord | null>(null);
+  const [decisionSubmissionKey, setDecisionSubmissionKey] = useState<string | null>(null);
+  const [savingDecision, setSavingDecision] = useState(false);
+  const [decisionHistory, setDecisionHistory] = useState<PrewritingDecisionHistoryRow[]>([]);
+  const [loadingDecisionHistory, setLoadingDecisionHistory] = useState(false);
+
+  function clearDecisionDraft() {
+    setDecisionDraft(null);
+    setDecisionSubmissionKey(null);
+  }
 
   function resetPrewritingReview() {
     setEvidenceReadiness('not_reviewed');
     setPrewritingActionTouched(false);
     setDecisionRationale('');
     setOverrideReason('');
-    setDecisionDraft(null);
+    clearDecisionDraft();
   }
 
   const loadProjects = useCallback(async () => {
@@ -163,7 +181,7 @@ export default function SeoResearchWorkspace() {
     setPageError('');
     const { data, error } = await supabase
       .from('seo_research_projects')
-      .select('id,title,content_type,topic,primary_keyword,locale,language,device,status,updated_at')
+      .select('id,title,content_type,topic,primary_keyword,locale,language,device,status,updated_at,target_content_ref')
       .order('updated_at', { ascending: false });
 
     if (error) {
@@ -211,6 +229,8 @@ export default function SeoResearchWorkspace() {
       setSources([]);
       setBriefId(null);
       setBrief(EMPTY_BRIEF);
+      setDecisionHistory([]);
+      setLoadingDecisionHistory(false);
       setLoadingDetails(false);
       return;
     }
@@ -221,13 +241,15 @@ export default function SeoResearchWorkspace() {
     setSources([]);
     setBriefId(null);
     setBrief(EMPTY_BRIEF);
+    setDecisionHistory([]);
+    setLoadingDecisionHistory(true);
     setLoadingDetails(true);
 
     async function loadDetails() {
-      const [sourceResult, briefResult] = await Promise.all([
+      const [sourceResult, briefResult, decisionResult] = await Promise.all([
         supabase
           .from('seo_research_sources')
-          .select('id,project_id,url,title,publisher,evidence_excerpt,verification_status,captured_at')
+          .select('id,project_id,url,title,publisher,published_at,evidence_excerpt,verification_status,captured_at')
           .eq('project_id', selectedProjectId)
           .order('captured_at', { ascending: false }),
         supabase
@@ -235,6 +257,12 @@ export default function SeoResearchWorkspace() {
           .select('id,project_id,search_intent,intent_confidence,recommended_format,unique_angle,outline,status')
           .eq('project_id', selectedProjectId)
           .maybeSingle(),
+        supabase
+          .from('seo_prewrite_decisions')
+          .select(PREWRITING_DECISION_HISTORY_COLUMNS)
+          .eq('project_id', selectedProjectId)
+          .order('decided_at', { ascending: false })
+          .order('id', { ascending: false }),
       ]);
 
       // The ref is updated synchronously by selectProject, before React runs this effect's cleanup.
@@ -264,6 +292,13 @@ export default function SeoResearchWorkspace() {
         setBriefId(null);
         setBrief({ ...EMPTY_BRIEF, format: suggestedFormat(selectedProject?.content_type ?? 'blog_article') });
       }
+      if (decisionResult.error) {
+        toast.error('Could not load saved decision history.');
+        setDecisionHistory([]);
+      } else {
+        setDecisionHistory((decisionResult.data ?? []) as PrewritingDecisionHistoryRow[]);
+      }
+      setLoadingDecisionHistory(false);
       setLoadingDetails(false);
     }
 
@@ -289,7 +324,7 @@ export default function SeoResearchWorkspace() {
         target_content_ref: targetRef.trim() || null,
         editorial_context: editorialContext.trim() || null,
       })
-      .select('id,title,content_type,topic,primary_keyword,locale,language,device,status,updated_at')
+      .select('id,title,content_type,topic,primary_keyword,locale,language,device,status,updated_at,target_content_ref')
       .single();
 
     if (error) {
@@ -328,7 +363,7 @@ export default function SeoResearchWorkspace() {
         updated_by: (await supabase.auth.getUser()).data.user?.id ?? null,
       })
       .eq('id', selectedProject.id)
-      .select('id,title,content_type,topic,primary_keyword,locale,language,device,status,updated_at')
+      .select('id,title,content_type,topic,primary_keyword,locale,language,device,status,updated_at,target_content_ref')
       .single();
     if (error) {
       toast.error(error.message || 'Could not update project.');
@@ -396,7 +431,7 @@ export default function SeoResearchWorkspace() {
         updated_at: new Date().toISOString(),
       })
       .eq('id', sourceId)
-      .select('id,project_id,url,title,publisher,evidence_excerpt,verification_status,captured_at')
+      .select('id,project_id,url,title,publisher,published_at,evidence_excerpt,verification_status,captured_at')
       .single();
     if (error) {
       toast.error(error.code === '23505' ? 'This source is already saved in the project.' : error.message || 'Could not update source.');
@@ -462,7 +497,7 @@ ${source.title || source.url}`)) return;
         publisher: sourcePublisher.trim() || null,
         evidence_excerpt: sourceEvidence.trim() || null,
       })
-      .select('id,project_id,url,title,publisher,evidence_excerpt,verification_status,captured_at')
+      .select('id,project_id,url,title,publisher,published_at,evidence_excerpt,verification_status,captured_at')
       .single();
 
     if (error) {
@@ -520,7 +555,55 @@ ${source.title || source.url}`)) return;
       return;
     }
     setDecisionDraft(record);
-    toast.success('Decision draft prepared in this session. Audit-history saving is not enabled yet.');
+    setDecisionSubmissionKey(crypto.randomUUID());
+    toast.success('Decision draft prepared. Save it to the project history when ready.');
+  }
+
+  async function savePrewritingDecision() {
+    if (!selectedProject || !prewritingAssessment || !decisionDraft || !decisionSubmissionKey || savingDecision) return;
+    const projectId = selectedProject.id;
+    const payload = buildPrewritingDecisionHistoryInsert({
+      project: selectedProject,
+      sources,
+      assessment: prewritingAssessment,
+      decision: decisionDraft,
+      submissionKey: decisionSubmissionKey,
+    });
+
+    setSavingDecision(true);
+    const { data, error } = await supabase
+      .from('seo_prewrite_decisions')
+      .insert(payload)
+      .select(PREWRITING_DECISION_HISTORY_COLUMNS)
+      .single();
+
+    let saved = data as PrewritingDecisionHistoryRow | null;
+    if (error?.code === '23505') {
+      // A retry after a lost response may hit the unique request key. Recover
+      // the already-committed event instead of creating a duplicate decision.
+      const existing = await supabase
+        .from('seo_prewrite_decisions')
+        .select(PREWRITING_DECISION_HISTORY_COLUMNS)
+        .eq('project_id', projectId)
+        .eq('submission_key', decisionSubmissionKey)
+        .maybeSingle();
+      if (!existing.error && existing.data) saved = existing.data as PrewritingDecisionHistoryRow;
+    }
+
+    if (!saved) {
+      toast.error(error?.message || 'Could not save the decision to history. Your draft is still available to retry.');
+      setSavingDecision(false);
+      return;
+    }
+
+    if (selectedProjectIdRef.current === projectId) {
+      setDecisionHistory((current) => [saved!, ...current.filter((item) => item.id !== saved!.id)]);
+      clearDecisionDraft();
+    }
+    toast.success(error?.code === '23505'
+      ? 'This decision was already saved. The existing history entry has been restored.'
+      : 'Decision saved to project history.');
+    setSavingDecision(false);
   }
 
   async function saveBrief(event: React.FormEvent<HTMLFormElement>) {
@@ -799,7 +882,7 @@ ${source.title || source.url}`)) return;
                           value={evidenceReadiness}
                           onChange={(event) => {
                             setEvidenceReadiness(event.target.value as EvidenceReadiness);
-                            setDecisionDraft(null);
+                            clearDecisionDraft();
                           }}
                           className="mt-1 w-full rounded-brand border border-gold/20 bg-white px-3 py-2 text-sm text-charcoal"
                         >
@@ -823,7 +906,7 @@ ${source.title || source.url}`)) return;
                               onChange={(event) => {
                                 setSelectedPrewritingAction(event.target.value as PrewritingAction);
                                 setPrewritingActionTouched(true);
-                                setDecisionDraft(null);
+                                clearDecisionDraft();
                               }}
                               className="mt-1 w-full rounded-brand border border-gold/20 bg-white px-3 py-2 text-sm text-charcoal"
                             >
@@ -842,7 +925,7 @@ ${source.title || source.url}`)) return;
                               value={decisionRationale}
                               onChange={(event) => {
                                 setDecisionRationale(event.target.value);
-                                setDecisionDraft(null);
+                                clearDecisionDraft();
                               }}
                               className="mt-1 w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal"
                               placeholder="Explain the editorial decision."
@@ -857,7 +940,7 @@ ${source.title || source.url}`)) return;
                                 value={overrideReason}
                                 onChange={(event) => {
                                   setOverrideReason(event.target.value);
-                                  setDecisionDraft(null);
+                                  clearDecisionDraft();
                                 }}
                                 className="mt-1 w-full rounded-brand border border-gold/20 px-3 py-2 text-sm text-charcoal"
                                 placeholder="Why is the editor choosing a different action?"
@@ -867,10 +950,52 @@ ${source.title || source.url}`)) return;
                           <button type="submit" className="btn-secondary text-sm">Prepare decision record</button>
                         </form>
                         {decisionDraft && (
-                          <p role="status" className="mt-3 rounded-brand border border-amber-200 bg-amber-50 p-2 text-xs leading-relaxed text-amber-900">
-                            Decision draft prepared for {decisionDraft.selectedAction.replaceAll('_', ' ')}. It is held only in this browser session and is not saved to audit history or the database.
-                          </p>
+                          <div className="mt-3 rounded-brand border border-amber-200 bg-amber-50 p-3">
+                            <p role="status" className="text-xs leading-relaxed text-amber-900">
+                              Decision draft prepared for {decisionDraft.selectedAction.replaceAll('_', ' ')}. It is not saved until you choose the action below.
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => void savePrewritingDecision()}
+                              disabled={savingDecision || !decisionSubmissionKey}
+                              className="mt-3 btn-primary text-sm disabled:opacity-50"
+                            >
+                              {savingDecision ? 'Saving decision…' : 'Save decision to history'}
+                            </button>
+                          </div>
                         )}
+                        <div className="mt-4 border-t border-gold/15 pt-3">
+                          <h5 className="text-xs font-semibold uppercase tracking-wide text-brown">Saved decision history</h5>
+                          {loadingDecisionHistory ? (
+                            <p className="mt-2 text-xs text-charcoal/50">Loading saved decisions…</p>
+                          ) : decisionHistory.length === 0 ? (
+                            <p className="mt-2 text-xs text-charcoal/50">No saved decisions for this project yet.</p>
+                          ) : (
+                            <ol className="mt-2 space-y-2">
+                              {decisionHistory.map((entry) => (
+                                <li key={entry.id} className="rounded-brand border border-gold/15 bg-white p-3">
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <p className="text-xs font-semibold text-brown">
+                                      {entry.selected_action.replaceAll('_', ' ')}
+                                      {entry.selected_action !== entry.recommended_action ? ' · editor override' : ''}
+                                    </p>
+                                    <time dateTime={entry.decided_at} className="text-[11px] text-charcoal/45">
+                                      {new Date(entry.decided_at).toLocaleString()}
+                                    </time>
+                                  </div>
+                                  <p className="mt-1 text-xs text-charcoal/65">
+                                    {entry.intent.replaceAll('-', ' ')} · analyzer confidence: {entry.intent_confidence} · content fit: {entry.content_type_fit}
+                                  </p>
+                                  <p className="mt-2 text-xs leading-relaxed text-charcoal/75">{entry.rationale}</p>
+                                  {entry.override_reason && (
+                                    <p className="mt-1 text-xs leading-relaxed text-charcoal/60">Override reason: {entry.override_reason}</p>
+                                  )}
+                                  <p className="mt-2 text-[10px] text-charcoal/40">Saved by editor account {entry.decided_by.slice(0, 8)}…</p>
+                                </li>
+                              ))}
+                            </ol>
+                          )}
+                        </div>
                       </div>
                       <p className="mt-2 text-[11px] leading-relaxed text-charcoal/45">
                         Search-volume and keyword-difficulty metrics are unavailable in this manual-only analysis. No numeric values are estimated. Related terms and questions are not inferred from this heuristic.
