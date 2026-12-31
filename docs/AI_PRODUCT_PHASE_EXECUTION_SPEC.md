@@ -509,3 +509,11 @@ The first candidate is a provider-neutral intent-analysis domain slice: normaliz
 
 ### P2.4 exit boundary
 The domain record is only an observation container. Any later comparison or summary must first establish comparable query, locale, market, device, result-type and capture-time context; preserve source references; disclose missing observations; and avoid implying causal ranking changes from snapshots. Provider acquisition and crawling remain separate approval and security work packages.
+
+## Phase 2 implementation checkpoint — P2.6 domain (2026-12-31)
+
+PR [#129](https://github.com/beteh2121-prog/hageez/pull/129) implements the deterministic pre-writing decision domain at exact head `be064a0ca63c9339994b93de35c7d48906d0827d`. Exact-head CI run [#52950430365](https://github.com/beteh2121-prog/hageez/actions/runs/52950430365) passed all five required jobs. The implementation preserves editor override/rationale and explicitly does not auto-select “stop”. Runtime validation covers supported intent, confidence, content-fit and evidence-readiness values, malformed timestamps, non-object records and override consistency.
+
+This does **not** complete Phase 2. The user-facing workflow, explainable intent/evidence display, related terms/questions, manual-only fallback, unsupported locale, missing metrics, provider outage/quota exhaustion and partial response handling remain to be integrated/tested against the existing HaGeez editor and Phase 1A contracts.
+
+**Next action:** inspect the current research workspace and content-brief UI alongside Phase 2 domain types, then implement a narrowly scoped editor-facing integration without creating a duplicate CMS or prematurely adding provider/persistence infrastructure. Phase 1A authenticated acceptance and production schema/migration provenance remain separate gates.
