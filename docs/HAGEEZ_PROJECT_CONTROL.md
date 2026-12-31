@@ -2309,3 +2309,16 @@ No merge, deployment, production SQL, persistent test-database write, migration,
 - Earlier exact-head run [#53042114473](https://github.com/beteh2121-prog/hageez/actions/runs/53042114473) passed all six jobs for head `98dc9d4fe9de2949131898c38b3027323e607877`. That result does not validate newer commits.
 - Next task: verify run #53044880124 for the latest head. If browser acceptance fails, inspect the exact failing assertion/log and fix the root cause; if it passes, add/confirm remaining role-boundary and acceptance evidence, then update the phase tracker. Do not close Phase 2 until all criteria are met.
 - No hosted Supabase project was linked or written. No production SQL, persistent test-project changes, merge, deployment, secrets change, or publishing action occurred.
+
+
+## Superseding Phase 2 browser checkpoint — 2027-01-01
+
+- Phase 2 remains **In Progress**, Track A. PR [#153](https://github.com/beteh2121-prog/hageez/pull/153) remains open, draft and unmerged.
+- Current PR #153 head: `853810ee864d56381abf9f41b13e06a3a0e2d3bd`.
+- Previous exact-head run [#53045802693](https://github.com/beteh2121-prog/hageez/actions/runs/53045802693) failed only in the authenticated browser job; lint/TypeScript, isolated PostgreSQL/RLS + catalog snapshot, B2 Worker dry-run, unit tests and application/Cloudflare build passed.
+- The browser failure was at the SERP observation success-toast assertion. The panel uses a transient Sonner notification, while the durable acceptance evidence is the saved observation row rendered in the panel. The E2E test now asserts that persisted row instead of depending on the toast remaining visible.
+- New exact-head CI [#53046798862](https://github.com/beteh2121-prog/hageez/actions/runs/53046798862) was queued at this checkpoint. Do not treat the fix as verified until this run completes for the exact head.
+- The expanded editor workflow already covers project create/edit/reload, source edit/delete, source-backed keyword metric capture, manual SERP capture/review, and metric provenance remaining visible after source deletion. Customer route denial and admin workspace access are covered; broader role-boundary acceptance remains to be confirmed against the Phase 2 criteria.
+- No hosted Supabase project was linked or written. No production SQL, persistent test-project changes, merge, deployment, secrets change or publishing action occurred.
+
+**Next exact task:** inspect run #53046798862 when complete. If the SERP workflow still fails, use the exact browser failure evidence to diagnose the underlying insert/response path rather than weakening the persistence assertion. Then close remaining Phase 2 role-boundary and persistent migration-provenance evidence gaps. Keep Phase 2 In Progress.
