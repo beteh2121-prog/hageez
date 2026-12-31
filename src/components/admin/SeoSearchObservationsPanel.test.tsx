@@ -65,7 +65,8 @@ function createClientMock() {
         const row = {
           id: 'observation-1',
           ...payload,
-              verified_by: null,
+          verification_status: 'unverified',
+          verified_by: null,
         } as Row;
         rows.unshift(row);
         return { data: row, error: null };
