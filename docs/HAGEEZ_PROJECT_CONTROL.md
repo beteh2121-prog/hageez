@@ -1400,3 +1400,41 @@ These are catalog counts and current-state observations, not a reproducible migr
 - No PR was merged and no deployment occurred.
 - Keep Phase 1A and Phase 2 gates open. The production bootstrap/provenance gap, profile/view security issues, and credential-safe authenticated non-production browser acceptance remain unresolved. Persisted target-market context and workspace wiring remain blocked on a reviewed migration/baseline plan.
 - Exact next action: finish and record PR #120 exact-head CI; then inspect the isolated test schema against the production inventory and draft a non-production-only target-market migration/acceptance plan. Do not apply it to production.
+
+
+## 2026-12-31 — Isolated research-schema comparison and Phase 2 integration gaps
+
+The isolated test project `bqqyypubmndfvonortbr` was inspected read-only after confirming project identity and ACTIVE_HEALTHY status. No test database writes were performed during this comparison.
+
+### Existing isolated research schema
+
+Five SEO research tables are present: `seo_research_projects`, `seo_research_sources`, `seo_research_candidates`, `seo_content_briefs`, and `seo_prewrite_decisions`. Their current row counts are all zero. Existing editor-only RLS policies, constraints, audit triggers, append-only decision protections and source/candidate validation were inspected from live catalog metadata.
+
+The Phase 1A project schema persists `locale`, `language`, and `device`, but has no target-market column. The existing project device constraint permits only `all`, `desktop`, and `mobile`.
+
+### Shared Phase 2 contract comparison
+
+The current PR #145 `SearchContext` contract requires:
+- query (1–500 characters);
+- valid BCP-47 locale;
+- language (2–80 characters);
+- target market (2–120 characters), explicitly separate from locale;
+- device: `all`, `desktop`, `mobile`, or `tablet`;
+- one of the six existing HaGeez content types.
+
+The database and Phase 1A UI currently support only three device values, while the shared Phase 2 contract includes `tablet`. This is a real contract/persistence/UI mismatch, in addition to the missing target-market field. Do not silently drop tablet or map it to another value.
+
+The existing workspace's project form currently captures locale, language and device, and its project query/insert/update projections do not include target market. It also has no tablet option. Keep this as an additive extension to the existing project workflow; do not create a parallel form or second research workspace.
+
+### Required design before implementation
+
+1. Define one additive, test-only migration plan for `seo_research_projects` that adds a persisted target-market field and reconciles the device constraint with the shared contract. Specify nullability/default/backfill behavior explicitly; do not invent a market for existing rows.
+2. Align TypeScript project types, create/list/update projections and the existing project form with the persisted fields and all supported device values.
+3. Define the explicit query mapping into `SearchContext`. Do not assume that locale, language, audience or a generic topic is the search query without a documented product rule; preserve the distinction between project topic and primary keyword.
+4. Add focused unit, component and database/RLS acceptance tests, including existing-project compatibility, blank/invalid market rejection, tablet persistence, editor-only access, reload fidelity and no fabricated query/market values.
+5. Apply and validate only against the isolated test project after the migration plan and test cases are reviewed. Do not apply to production.
+6. Keep production migration/bootstrap provenance and profile/view security findings as independent release gates. The missing historical Storage migration body remains unrecovered.
+
+### Status
+
+No schema, UI, code or test changes were made for these gaps in this comparison. Phase 2 workspace integration remains incomplete; Phase 1A remains incomplete. No provider, production migration, PR merge or deployment was introduced.
