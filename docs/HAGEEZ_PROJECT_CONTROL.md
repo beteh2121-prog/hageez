@@ -1,7 +1,7 @@
 # HaGeez Project Control — AI Product Continuity and Handover
 
 **Purpose:** durable handover for every new ChatGPT/developer session  
-**Last verified:** 2026-12-30  
+**Last verified:** 2026-12-31  
 **Repository:** https://github.com/beteh2121-prog/hageez  
 **Default branch:** main
 
@@ -62,7 +62,7 @@ Never treat historical values in this document as current without checking.
 - Default branch: `main`.
 - Main SHA verified from GitHub: `ca257b7721a91335a05c830a0720cd9487bac4ab`.
 - Main commit records the unified whole-catalog research assistant architecture (PR #117).
-- The four continuity documents are being introduced on a separate documentation-only branch (PR #120); they are not present on main until reviewed and merged.
+- The four continuity/specification documents plus the decision-history data contract are maintained on the separate documentation branch (PR #120); they are not present on main until reviewed and merged.
 
 ### Existing documentation and architecture
 - `HAGEEZ_PROJECT_MASTER.md` is the top-level application/operations handover.
@@ -88,32 +88,33 @@ Never treat historical values in this document as current without checking.
 - URL: https://github.com/beteh2121-prog/hageez/pull/119
 - Last verified state: open, draft, unmerged.
 - Branch: `security/production-rls-view-hardening`.
-- Last verified head: `e01c6887c5be948fcd9f5084842ad9bf2d8ebc4e`.
+- Current head verified 2026-12-31: `37b12bd62f2a3889809f43a00455a7f7b6156aeb`; exact-head run [#52700544901](https://github.com/beteh2121-prog/hageez/actions/runs/52700544901) passed all five CI jobs.
 - Review-only SQL and isolated tests; production not changed.
 - Keep this security work separate from the AI product workspace. Reverify before acting.
 
 ### Supabase and migrations
-- Production project: `ppyvxclxdyyvtrmeklqq` (unchanged; no writes performed).
-- Dedicated test project: `bqqyypubmndfvonortbr`, project name `Hageez test`, region `us-east-1`, PostgreSQL `17.12`, verified ACTIVE_HEALTHY on 2026-12-29.
-- The test project was initially empty: no public tables and no migration records. It is separate from production and was not populated from production data.
-- Test-only migrations applied:
-  - `20261229092445_test_editor_identity_baseline`: minimal `public.profiles(id, role)` fixture with customer/editor/admin records and a restricted `public.is_blog_editor()` helper matching the existing HaGeez role contract. This is a test fixture, not a reconstruction of the full production profiles table.
-  - `20261229092456_seo_research_workspace_foundation`: the three Phase 1A research tables, indexes, RLS policies, grants and audit triggers from PR #118.
-  - `20261229092850_test_auth_profile_bootstrap`: adds the profile fields required by the real admin layout (`email`, `full_name`), an own-profile SELECT policy and a hardened test-only `auth.users` insert trigger that creates a default-customer profile. No production trigger or profile schema was changed. A foreign key from the fixture profiles to `auth.users` was intentionally not added because the three SQL RLS fixture identities are simulated and have no corresponding Auth users.
-- Verified all three research tables exist and have RLS enabled. The three fixture profiles remain; the three research tables contain zero rows after the acceptance transactions.
-- SQL acceptance passed customer SELECT/INSERT/UPDATE/DELETE denial; editor project/source/brief creation, reading, update and deletion; admin read/update; audit-field protection; and project-delete cascades to sources and briefs. Transactions were rolled back.
-- Additional Auth bootstrap acceptance passed: inserting a temporary `auth.users` row invoked the profile trigger with the expected email/name/customer role; the signed-in identity could read its own profile but not another profile. The transaction was rolled back.
-- `public.is_blog_editor()` was checked explicitly: anon execution is denied; authenticated customer returns false; authenticated editor returns true. Supabase's linter still reports the expected warning because authenticated users can call this SECURITY DEFINER helper through `/rest/v1/rpc/is_blog_editor`. It accepts no user ID and evaluates only `auth.uid()`; the warning is documented for deliberate API-boundary review, not silently suppressed.
-- These checks still do not prove a real browser session or the `/admin/seo-research` UI workflow. A local app run against this test project is the next acceptance step; use only the test project's URL and anon/publishable key in local `.env.local`, never production credentials. Create temporary users in the test project's Supabase Auth dashboard; the test trigger creates customer profiles, then set only the test editor account's `profiles.role` to `editor` in the test SQL editor. Do not send passwords or service-role keys in chat.
-- Production still has the five recorded migration-history entries and repository baseline gap. No production schema, data, grants, policies, migrations or settings were changed. Do not use production for staging.
+- Production project: `ppyvxclxdyyvtrmeklqq`. It was not accessed or changed during this Phase 2 work.
+- Dedicated test project: `bqqyypubmndfvonortbr`, project name `Hageez test`, region `us-east-1`, PostgreSQL `17.12.0.012`, verified ACTIVE_HEALTHY on 2026-12-31.
+- The isolated test project still records exactly three test migrations:
+  - `20261229092445_test_editor_identity_baseline`
+  - `20261229092456_seo_research_workspace_foundation`
+  - `20261229092850_test_auth_profile_bootstrap`
+- Phase 1A research tables and their RLS policies remain present. The three synthetic editor/customer/admin profile fixtures remain.
+- The P2.8 test-only SQL artifact from PR #135 was applied to this isolated project with `execute_sql`; it was not recorded as a migration. The table `public.seo_prewrite_decisions` now exists with RLS enabled, editor/admin SELECT/INSERT policies, column-scoped insert grants, DB-assigned actor/time triggers, UPDATE/DELETE/TRUNCATE guards and project/actor history indexes.
+- A later isolated-test-only DDL adjustment added `submission_key` with a per-project unique constraint and authenticated column INSERT grant to validate safe retry/idempotency. The repository integration branch contains this final form. No production schema or migration history was touched.
+- Transactional acceptance checks passed customer SELECT/INSERT denial, editor insert, admin history visibility, malformed JSON/evidence rejection, DB actor/timestamp assignment, decision retention after project deletion, UPDATE/DELETE/TRUNCATE rejection and duplicate submission-key rejection. The transactions were rolled back; the decision-history table and all Phase 1A research tables contain zero rows afterward.
+- The isolated test project has exactly the three original test migration-history records; no migration record was added for the decision-history test artifact.
+- Supabase security advisor still reports the existing warning that authenticated users can call `public.is_blog_editor()`, a SECURITY DEFINER helper with fixed `pg_catalog, public` search path. This shared helper was not changed by P2.8 and remains a separate security-review item.
+- The isolated test project's minimal `profiles` table is a synthetic test fixture, not the production profile schema. No real authenticated browser E2E has been completed; simulated JWT-role SQL and mocked UI tests do not prove browser authentication.
+- Production schema/migration provenance remains a separate release gate. No production SQL/DDL, data, grants, policies, migration, credentials, deployment or configuration changes occurred.
 
 ## 5. Current roadmap position
 
 | Phase | Name | Current position |
 |---|---|---|
-| 0 | Project recovery, original vision and engineering baseline | Existing read-only audits documented; continuity documents being formalized |
-| 1 | Product architecture and manual-first foundation | Architecture audited; Phase 1A workspace PR #118 open and awaiting acceptance gates |
-| 2 | Search-intent validator and keyword intelligence | Active — P2.1–P2.5 implemented in PRs #122–#127 with exact-head CI green; review/integration remains |
+| 0 | Project recovery, original vision and engineering baseline | Baseline and original-source traceability documented; continuity PR #120 open |
+| 1 | Product architecture and manual-first foundation | Architecture audited; PR #118 open with CI green; authenticated browser and production-baseline gates remain |
+| 2 | Search-intent validator and keyword intelligence | Active — P2.1–P2.6 domain slices CI-verified; P2.7 editor workflow CI-verified; P2.8 schema CI-verified and isolated-test validated; durable save/reload integration PR #137 is in CI |
 | 3 | Deep analysis and research intelligence | Not started |
 | 4 | Competitor research, outline and content strategy | Not started |
 | 5 | Existing-editor writing assistance | Not started |
@@ -132,10 +133,10 @@ Never treat historical values in this document as current without checking.
 - PR #120: https://github.com/beteh2121-prog/hageez/pull/120
 - Title: `docs: establish AI product continuity and detailed roadmap`.
 - Branch: `docs/ai-product-continuity-system`.
-- Live state verified 2026-12-30: open, unmerged, not draft, mergeable.
-- Exact head: `d54e6797d00ad594a81d1df906ba6c5062d89dd6`; base: `ca257b7721a91335a05c830a0720cd9487bac4ab`.
-- Exact-head CI run [#52624926036](https://github.com/beteh2121-prog/hageez/actions/runs/52624926036) completed successfully across all five jobs.
-- Changed files remain the four Markdown continuity/specification documents: `docs/AI_PRODUCT_MASTER_SPEC.md`, `docs/AI_PRODUCT_IMPLEMENTATION_ROADMAP.md`, `docs/AI_PRODUCT_PHASE_EXECUTION_SPEC.md`, and `docs/HAGEEZ_PROJECT_CONTROL.md`.
+- Live state verified 2026-12-31: open, unmerged, not draft.
+- Exact head: `5df71705293478d559e6977cf2923800fda4eb4d`; base: `ca257b7721a91335a05c830a0720cd9487bac4ab`.
+- Exact-head CI run [#52963716681](https://github.com/beteh2121-prog/hageez/actions/runs/52963716681) completed successfully across all five jobs.
+- Changed files: `docs/AI_PRODUCT_MASTER_SPEC.md`, `docs/AI_PRODUCT_IMPLEMENTATION_ROADMAP.md`, `docs/AI_PRODUCT_PHASE_EXECUTION_SPEC.md`, `docs/HAGEEZ_PROJECT_CONTROL.md`, and `docs/AI_PRODUCT_DECISION_HISTORY_DATA_CONTRACT.md`.
 - The docs branch is a working source of truth until merged. It does not change application code, production SQL, or deployment state.
 - User review/authorization is required before merge. Do not merge automatically.
 
@@ -152,13 +153,14 @@ The uploaded original AI blueprint (236 lines) was compared directly with the Gi
 
 ## 7. Exact next actions
 
-1. Continue Phase 1A acceptance only where evidence can be gathered safely. The latest PR #118 exact-head CI is green (head `72fe2d86320f3d1958b72dac3ee9f775fe763359`, run `52687119927`, all five jobs passed). The latest focused code/security review found no confirmed defect in the admin route, middleware/layout boundary, workspace CRUD calls, RLS grants/policies or audit trigger.
-2. Keep hosted authenticated browser E2E explicitly unverified. A read-only aggregate check against the dedicated test project `bqqyypubmndfvonortbr` found one profile per role (customer/editor/admin) but zero linked `auth.users` records for each role. SQL role simulation and mocked UI tests do not establish a live browser session. Do not ask the user to create accounts or perform local setup; do not invent credentials or weaken authentication to manufacture a pass.
-3. Identify a supported credential-safe way to provision temporary Auth users and execute browser acceptance. If the connected tools still provide neither browser automation nor safe Auth-user provisioning/secret handling, record the limitation and do not claim this gate passed.
-4. Separately reconcile the complete production schema and five recorded migration-history entries against repository state through a reviewed Supabase CLI baseline. Do not invent historical migrations or apply DDL.
-5. Keep PR #118 open until acceptance, migration-baseline review, full review and required human authorization are complete. PR #120 remains open/unmerged at head `d54e6797d00ad594a81d1df906ba6c5062d89dd6`, with exact-head CI run `52624926036` green. PR #119 remains a separate draft security proposal.
+1. Finish exact-head CI for PR #137 (feature branch `feat/phase-2-prewriting-decision-history-persistence`, head `12cc74fb0161f98f9d8f856503c61740f0880086`; validation PR #138 run [#52965026654](https://github.com/beteh2121-prog/hageez/actions/runs/52965026654)). At the latest poll, the Blog CMS RLS job passed; lint/TypeScript and the isolated B2 Worker build were still running. Do not mark the integration verified until the exact head finishes.
+2. After CI, review the exact diff and add any missing failure/reload/authorization acceptance cases. PR #137 is stacked on PR #133; PR #138 is temporary validation against main and must not be merged.
+3. Continue the Phase 2 exit matrix: related terms/questions, unsupported locales, mixed/unclear intent, all six content types, manual-only operation, and failure behavior conditional on a selected provider. Phase 2 is not complete.
+4. Keep hosted authenticated browser E2E explicitly unverified. The isolated test project has synthetic role fixtures but no verified browser login session. Do not invent credentials or weaken authentication.
+5. Keep PRs #118, #119, #120, #133, #135 and #137 open/unmerged pending review and required authorization. PR #120 exact-head run [#52963716681](https://github.com/beteh2121-prog/hageez/actions/runs/52963716681) passed 5/5; PR #135 exact-head run [#52963340983](https://github.com/beteh2121-prog/hageez/actions/runs/52963340983) passed 5/5.
+6. Production schema/migration provenance remains a separate gate. No production SQL/DDL, data, grants/policies, migration, secrets, environment variables, merge or deployment is authorized by this checkpoint.
 
-**Environment status:** the dedicated test database was inspected read-only in this step; no test users or Auth records were created. Production project `ppyvxclxdyyvtrmeklqq` was not accessed or changed. No production SQL/DDL, data, grants/policies, migrations, secrets, environment variables, merge or deployment occurred.
+**Environment status:** only isolated test project `bqqyypubmndfvonortbr` was changed, solely for P2.8 test-artifact validation. The decision-history table has zero rows and no migration-history record. Production project `ppyvxclxdyyvtrmeklqq` was not accessed or changed.
 
 ## 8. Session handover template
 
@@ -942,11 +944,21 @@ The append-only decision-history SQL received a second defensive review after th
 - No SQL has been applied to either Supabase project. The isolated test project remains the next target only after exact-head CI passes and final schema review. Production remains untouched.
 
 
-## 2026-12-31 — P2.8 append-only hardening and isolated-test readiness
+## 2026-12-31 — P2.8 schema acceptance and durable editor integration (superseding prior pending notes)
 
-- PR #135 latest head: `74b1ff5b0485eb305c8deb9215f452f50f96f191`; exact-head Actions run [#52963340983](https://github.com/beteh2121-prog/hageez/actions/runs/52963340983) is still in progress. At the latest check, Blog CMS RLS tests, lint/TypeScript and isolated B2 Worker build passed; unit tests were running. Full build verification has not yet appeared. Do not mark the head fully CI-verified.
-- The append-only table now has a defensive BEFORE TRUNCATE trigger in addition to UPDATE/DELETE protection. A regression test attempts owner-level TRUNCATE and expects SQLSTATE 55000. Application roles still have no UPDATE, DELETE or TRUNCATE grants.
-- Current SQL is a clean single-transaction script; the earlier duplicated-tail/syntax defect is no longer present. CI's PostgreSQL/RLS job passed on the current head, including the new truncate test.
-- Read-only verification of isolated project `bqqyypubmndfvonortbr`: status ACTIVE_HEALTHY, PostgreSQL 17.12; Phase 1A research tables exist with RLS enabled and zero rows; three synthetic profile fixtures exist; `seo_prewrite_decisions` does not yet exist. This is the correct isolated target. No SQL has yet been applied.
-- Next gate: finish all five exact-head checks. If green, apply the reviewed test-only SQL to the isolated project, then run role, RLS, grant, actor/timestamp, malformed snapshot, append-only and deletion-retention assertions. Only after isolated DB verification should the editor UI be connected to durable insert/history loading.
-- PR #133 remains separately open/draft/unmerged with its P2.7 session-local editor workflow. No PR was merged; production Supabase `ppyvxclxdyyvtrmeklqq`, Cloudflare Worker and publishing state remain untouched.
+### Verified Phase 2 position
+- PR #133 (P2.7 editor workflow) remains open/draft/unmerged at `eae17f3a16f8747f6982d9917fc3c658e009fe8a`; exact-head CI run [#52961125458](https://github.com/beteh2121-prog/hageez/actions/runs/52961125458) passed 5/5.
+- PR #135 (P2.8 append-only schema/tests) remains open/draft/unmerged at `74b1ff5b0485eb305c8deb9215f452f50f96f191`; exact-head CI run [#52963340983](https://github.com/beteh2121-prog/hageez/actions/runs/52963340983) passed 5/5.
+- PR #137 adds durable decision save, reload/history display and duplicate-request recovery. It is open/draft/unmerged, stacked on PR #133, at exact head `12cc74fb0161f98f9d8f856503c61740f0880086`. Temporary validation PR #138 targets main only to run CI; its exact-head run [#52965026654](https://github.com/beteh2121-prog/hageez/actions/runs/52965026654) is still in progress (Blog CMS RLS passed; lint/TypeScript and isolated B2 Worker build pending at latest poll).
+- PR #120 documentation branch is open/unmerged at `5df71705293478d559e6977cf2923800fda4eb4d`; exact-head run [#52963716681](https://github.com/beteh2121-prog/hageez/actions/runs/52963716681) passed 5/5.
+
+### P2.8 isolated test-project evidence
+- Test-only SQL artifact applied to `bqqyypubmndfvonortbr`; the final repository contract adds `submission_key` and a unique constraint on `(project_id, submission_key)` to recover retries after an uncertain response.
+- Verified RLS enabled; editor/admin SELECT/INSERT policies; no anon privileges; column-scoped authenticated INSERT; DB-assigned `decided_by`/`decided_at`; immutable UPDATE/DELETE/TRUNCATE triggers; project/actor history indexes.
+- Rollback acceptance checks passed customer denial, editor insertion, admin visibility, invalid JSON/evidence rejection, actor/time assignment, project-deletion retention, mutation/truncate rejection and duplicate submission-key rejection.
+- The decision-history table and Phase 1A test tables contain zero rows after tests. The isolated project's three migration-history records are unchanged; the test artifact was not recorded as a migration.
+- Supabase advisor retains the existing authenticated-executable `public.is_blog_editor()` SECURITY DEFINER warning. It was not changed as part of P2.8.
+- Production project `ppyvxclxdyyvtrmeklqq` was not accessed or changed.
+
+### Current next action
+Finish exact-head CI and review PR #137. Then close the remaining P2.8 UI acceptance gaps (refresh/reload, duplicate retry, authorization/failure paths, stale project/evidence state), continue related-term/question requirements and the Phase 2 exit matrix. Phase 2 is not complete; no merge, production migration or deployment has occurred.
