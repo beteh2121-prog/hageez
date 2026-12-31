@@ -1095,7 +1095,7 @@ ${source.title || source.url}`)) return;
                                   {entry.override_reason && (
                                     <p className="mt-1 text-xs leading-relaxed text-charcoal/60">Override reason: {entry.override_reason}</p>
                                   )}
-                                  <p className="mt-2 text-[10px] text-charcoal/40">Saved by editor account {entry.decided_by.slice(0, 8)}…</p>
+                                  <p className="mt-2 text-[10px] text-charcoal/40">Saved by an editor account.</p>
                                 </li>
                               ))}
                             </ol>
