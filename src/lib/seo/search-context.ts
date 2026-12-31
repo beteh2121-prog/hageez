@@ -76,7 +76,11 @@ function hasText(value: unknown, min: number, max: number): value is string {
 }
 
 function isValidLocale(value: string): boolean {
-  return /^[a-zA-Z]{2,8}(?:-[a-zA-Z0-9]{1,8})*$/.test(value);
+  try {
+    return Intl.getCanonicalLocales(value).length === 1;
+  } catch {
+    return false;
+  }
 }
 
 function isValidTimestamp(value: unknown): value is string {
@@ -135,8 +139,8 @@ export function validateSearchObservation(value: unknown): string[] {
   if (!isValidTimestamp(value.retrievedAt)) {
     errors.push('Retrieval time must be a valid ISO timestamp with a real calendar date.');
   }
-  if (!Number.isInteger(value.sampleSize) || (value.sampleSize as number) < 1 || (value.sampleSize as number) > 1000) {
-    errors.push('Sample size must be an integer from 1 to 1000.');
+  if (!Number.isSafeInteger(value.sampleSize) || (value.sampleSize as number) < 1) {
+    errors.push('Sample size must be a positive safe integer.');
   }
   if (
     typeof value.resultFormat !== 'string'
