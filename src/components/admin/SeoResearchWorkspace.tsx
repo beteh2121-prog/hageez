@@ -7,6 +7,7 @@ import Breadcrumb from '@/components/admin/Breadcrumb';
 import SeoResearchCandidatesPanel from '@/components/admin/SeoResearchCandidatesPanel';
 import { createClient } from '@/lib/supabase/client';
 import { assessResearchProjectForPrewriting } from '@/lib/seo/prewriting-workspace-adapter';
+import { assessResearchProjectSearchContext } from '@/lib/seo/search-context-workspace-adapter';
 import {
   buildPrewritingDecisionHistoryInsert,
   PREWRITING_DECISION_HISTORY_COLUMNS,
@@ -210,6 +211,17 @@ export default function SeoResearchWorkspace() {
       evidenceReadiness,
     })
     : null, [selectedProject, evidenceReadiness]);
+
+  const searchContextAssessment = useMemo(() => selectedProject
+    ? assessResearchProjectSearchContext({
+      topic: selectedProject.topic,
+      primaryKeyword: selectedProject.primary_keyword,
+      locale: selectedProject.locale,
+      language: selectedProject.language,
+      device: selectedProject.device,
+      contentType: selectedProject.content_type,
+    })
+    : null, [selectedProject]);
 
   useEffect(() => {
     if (prewritingAssessment && !prewritingActionTouched) {
@@ -840,6 +852,64 @@ ${source.title || source.url}`)) return;
                     ))}
                     {!loadingDetails && sources.length === 0 && <li className="text-xs text-charcoal/40">No source references saved.</li>}
                   </ul>
+                </section>
+
+                <section aria-labelledby="search-context-heading" className="rounded-brand-md border border-gold/10 bg-white p-5 shadow-gold-sm">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <h3 id="search-context-heading" className="font-serif text-lg text-brown">Shared search context</h3>
+                    <span role="status" className={searchContextAssessment?.ready
+                      ? 'rounded-full border border-green-200 bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-800'
+                      : 'rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900'}>
+                      {searchContextAssessment?.ready ? 'Scope ready' : 'Scope incomplete'}
+                    </span>
+                  </div>
+                  <p className="mb-3 text-xs leading-relaxed text-charcoal/55">
+                    This scope is derived only from the selected saved project. It is the common contract for intent, keyword metrics and SERP observations; it does not trigger a provider request.
+                  </p>
+                  {searchContextAssessment && (
+                    <>
+                      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        <div>
+                          <dt className="text-[11px] font-semibold uppercase tracking-wide text-charcoal/45">Query</dt>
+                          <dd className="mt-1 break-words text-sm text-charcoal">{searchContextAssessment.context.query || 'Not configured'}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-[11px] font-semibold uppercase tracking-wide text-charcoal/45">Locale</dt>
+                          <dd className="mt-1 text-sm text-charcoal">{searchContextAssessment.context.locale || 'Not configured'}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-[11px] font-semibold uppercase tracking-wide text-charcoal/45">Language</dt>
+                          <dd className="mt-1 text-sm text-charcoal">{searchContextAssessment.context.language || 'Not configured'}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-[11px] font-semibold uppercase tracking-wide text-charcoal/45">Target market</dt>
+                          <dd className="mt-1 text-sm text-charcoal">{searchContextAssessment.context.market || 'Not configured'}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-[11px] font-semibold uppercase tracking-wide text-charcoal/45">Device</dt>
+                          <dd className="mt-1 text-sm text-charcoal">{searchContextAssessment.context.device}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-[11px] font-semibold uppercase tracking-wide text-charcoal/45">Content type</dt>
+                          <dd className="mt-1 text-sm text-charcoal">{contentTypeLabel(searchContextAssessment.context.contentType)}</dd>
+                        </div>
+                      </dl>
+                      {!searchContextAssessment.ready && (
+                        <div className="mt-3 rounded-brand border border-amber-200 bg-amber-50/60 p-3">
+                          <p className="text-xs font-semibold text-amber-950">Evidence context cannot be validated yet</p>
+                          <ul className="mt-1 list-disc space-y-1 pl-4 text-xs leading-relaxed text-amber-950/80">
+                            {searchContextAssessment.errors.map((error) => <li key={error}>{error}</li>)}
+                          </ul>
+                          <p className="mt-2 text-xs leading-relaxed text-amber-950/80">
+                            Target market is not a saved field on this project. HaGeez will not infer it from locale or language, and this panel does not create temporary or unsaved market scope.
+                          </p>
+                        </div>
+                      )}
+                    </>
+                  )}
+                  <p className="mt-3 text-xs leading-relaxed text-charcoal/55">
+                    Related terms and questions below remain editor-entered research candidates, not verified SERP observations. Keyword metrics and SERP evidence must retain their own provenance and matching query, locale, market and device scope; unavailable values are never estimated.
+                  </p>
                 </section>
 
                 <SeoResearchCandidatesPanel projectId={selectedProject.id} supabase={supabase} />
