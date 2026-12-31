@@ -78,7 +78,7 @@ describe('assessResearchProjectForPrewriting', () => {
     expect(result.intentAnalysis.confidence).toBe('none');
     expect(result.contentTypeFit.fit).toBe('unclear');
     expect(result.recommendation).toBe('gather_more_evidence');
-    expect(result.intentAnalysis.limitations.some((item) => item.includes('locale'))).toBe(true);
+    expect(result.intentAnalysis.explanation.includes('does not yet support locale')).toBe(true);
   });
 
   it('handles a project with no usable keyword or topic without inventing intent', () => {
