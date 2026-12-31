@@ -800,7 +800,7 @@ For clarity, future status reports must identify the roadmap by its full name. T
 
 Phase 2's manual-first deterministic core is substantially implemented and CI-verified, but **Phase 2 remains In progress**. The current code covers the intent taxonomy, mixed/unclear handling, unsupported-locale fallback, six catalog content-type fit, lexical keyword clustering, editor-entered related terms/questions, explicit evidence readiness, pre-writing recommendations and all four editor decision actions, durable decision history, stale-decision invalidation and honest manual-only/no-metrics UI.
 
-The exit review identified two concrete domain gaps: (1) a dedicated target-market field is absent from the research-project contract (locale, language, device and audience exist but are not substitutes); and (2) provider-neutral SERP observation/result-format and keyword-suggestion contracts are not yet implemented. No provider has been evaluated or selected, so live SERP/volume/KD and provider outage/quota/partial-response tests remain deferred until a provider adapter is approved. Authenticated non-production browser acceptance also remains outstanding.
+The exit review identified two concrete integration gaps: (1) a dedicated target-market field is absent from the research-project form/schema (PR #145 defines a shared domain field, not persistence); and (2) existing manual-first SERP observation and snapshot-comparison contracts in PRs #125 and #127 are not yet integrated into the PR #143 workspace stack. No live provider acquisition or automated keyword-suggestion adapter is implemented. No provider has been evaluated or selected, so live SERP/volume/KD and provider outage/quota/partial-response tests remain deferred until a provider adapter is approved. Authenticated non-production browser acceptance also remains outstanding.
 
 Next work package: add pure TypeScript provider-neutral search-context and observation contracts, including separate target market, provenance and validation, with unit tests only. Do not add a database migration or provider integration in that package. Persistence planning waits for migration-baseline/provenance reconciliation. Phase 2 is not complete and Phase 3 must not be declared active until Phase 2 exit criteria are satisfied.
 
@@ -808,3 +808,10 @@ Next work package: add pure TypeScript provider-neutral search-context and obser
 ## 2026-12-31 — Search-context contract review refinement
 
 The provider-neutral Phase 2 search-context contract is in draft PR #145 (validation mirror #146). Its first head passed 5/5 CI, then post-CI review tightened locale validation using BCP-47 canonicalization, required timezone-qualified retrieval timestamps, removed an arbitrary sample-size maximum, and added edge-case tests. Refined head `368f83092c726b09d4d53e2824a51baa432381d9` has exact-head CI run #52991117590 queued/pending. Phase 2 remains in progress; do not treat the prior green run as certification of this refined head.
+
+
+## 2026-12-31 — Superseding correction: reuse existing P2.4/P2.5 records
+
+The earlier Phase 2 exit review incorrectly described the manual-first SERP observation contract as absent. PR #125 already defines the result-observation record and PR #127 defines snapshot validation/comparison; their exact heads passed 5/5 CI (runs #52720824589 and #52724741121). PR #124 keyword evidence/metric provenance also passed 5/5 (run #52719629054). All remain open/unmerged and outside the PR #143 workspace stack.
+
+PR #145 has been narrowed to a shared search-context domain contract (query, locale, language, market, device and catalog content type) and no longer adds a duplicate observation model. The remaining gap is composition/integration of the shared context and existing evidence/observation records into the editor workspace, plus target-market persistence and the separate provider-acquisition/keyword-suggestion adapter decisions.
