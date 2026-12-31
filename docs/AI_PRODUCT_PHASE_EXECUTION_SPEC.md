@@ -673,3 +673,16 @@ This update supersedes the pending-CI status recorded in the preceding P2.8 inte
 4. Complete related-term/question requirements and the remaining Phase 2 exit matrix, keeping all provider-derived metrics unavailable unless a provider is explicitly selected and approved.
 
 **Phase 2 remains In progress.** CI success verifies this head's automated checks; it does not imply PR acceptance, merge, production migration or deployment.
+
+
+## 2026-12-31 — P2.8 expanded failure/stale-context tests (latest pending CI checkpoint)
+
+- PR #137 is open/draft/unmerged, stacked on PR #133, current head `bf242d2b92e03a094947394b00251045cff7722f`.
+- Added component coverage for stale evidence-readiness invalidation, transient database failure with preserved draft/retry, and RLS authorization-denial handling. The earlier save/reload and duplicate-key recovery tests remain.
+- Temporary validation PR #138 runs against main at the same exact head. Exact-head Actions run [#52973901861](https://github.com/beteh2121-prog/hageez/actions/runs/52973901861): Blog CMS RLS, lint/TypeScript, isolated B2 diagnostic Worker build and unit tests have passed; Build verification is still running. Do not report 5/5 until it completes.
+- PR #120 documentation branch is at `40b90c0518b03a2425035ab8714e57ad054e05e2`; exact-head run #52973787832 has passed lint/TypeScript, Blog CMS RLS, isolated B2 Worker build and unit tests; Build verification is still running.
+- Main remains `ca257b7721a91335a05c830a0720cd9487bac4ab`. No merge, production migration or deployment occurred.
+- The original uploaded blueprint remains the product authority. The GitHub Markdown blueprint is a working reference and was previously confirmed not to be identical to the original upload; preserve the original requirements (including keyword autocomplete/metrics, SERP and competitor/AI-answer analysis, persistent brand knowledge, advanced editor/versioning, dual scoring, facts/citations, optimization, bidirectional linking, QA, export, GSC monitoring, community research, evidence/media discovery, hook generation and content-decay monitoring) in the 13-phase traceability. Do not silently narrow the product to the current research workspace.
+
+### Next action
+Finish exact-head PR #137 CI. If green, complete focused diff review and move to the remaining Phase 2 related-term/question and full acceptance work. Phase 2 remains In progress.
