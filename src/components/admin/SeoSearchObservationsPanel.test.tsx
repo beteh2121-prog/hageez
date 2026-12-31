@@ -154,7 +154,7 @@ describe('SEO SERP observation capture panel', () => {
         verification_status: 'verified',
       }]);
       expect(screen.getByText('verified')).toBeTruthy();
-      expect(screen.getByText(/Verified by editor account editor-12345678/)).toBeTruthy();
+      expect(screen.getByText('Verified by an editor account.')).toBeTruthy();
     });
     expect(mockToast.success).toHaveBeenCalledWith('Observation marked editor-verified.');
   });
