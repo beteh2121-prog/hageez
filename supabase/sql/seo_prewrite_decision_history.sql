@@ -133,9 +133,39 @@ begin
   loop
     if jsonb_typeof(v_item) is distinct from 'object'
       or jsonb_typeof(v_item -> 'source_id') is distinct from 'string'
-      or (v_item ->> 'source_id') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}
-  end loop;
+      or jsonb_typeof(v_item -> 'url') is distinct from 'string'
+      or char_length(v_item ->> 'url') not between 9 and 2048
+      or (v_item ->> 'url') !~* '^https?://[^[:space:]]+$'
+      or (v_item ->> 'url') ~* '^https?://[^/]*@'
+      or (v_item ? 'title' and v_item -> 'title' <> 'null'::jsonb
+        and (jsonb_typeof(v_item -> 'title') is distinct from 'string'
+          or char_length(v_item ->> 'title') > 500))
+      or (v_item ? 'publisher' and v_item -> 'publisher' <> 'null'::jsonb
+        and (jsonb_typeof(v_item -> 'publisher') is distinct from 'string'
+          or char_length(v_item ->> 'publisher') > 250))
+      or (v_item ? 'published_at' and v_item -> 'published_at' <> 'null'::jsonb
+        and jsonb_typeof(v_item -> 'published_at') is distinct from 'string')
+      or jsonb_typeof(v_item -> 'captured_at') is distinct from 'string'
+      or jsonb_typeof(v_item -> 'verification_status') is distinct from 'string'
+      or v_item ->> 'verification_status' not in (
+        'unverified', 'editor_verified', 'needs_review'
+      ) then
+      raise exception 'Invalid evidence snapshot item'
+        using errcode = '23514';
+    end if;
 
+    begin
+      perform (v_item ->> 'source_id')::uuid;
+      v_captured_at := (v_item ->> 'captured_at')::timestamptz;
+      if v_item ? 'published_at'
+        and v_item -> 'published_at' <> 'null'::jsonb then
+        v_published_at := (v_item ->> 'published_at')::date;
+      end if;
+    exception when others then
+      raise exception 'Invalid evidence source ID, date or timestamp'
+        using errcode = '23514';
+    end;
+  end loop;
   new.decided_by := (select auth.uid());
   new.decided_at := clock_timestamp();
   return new;
