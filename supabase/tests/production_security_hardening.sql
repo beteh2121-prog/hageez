@@ -156,7 +156,8 @@ select 'book'::text, b.id, b.title, 0, null::text,
        b.asin, now()
 from public.kdp_books b where b.is_featured = true and b.is_published = true;
 
-grant select on public.affiliate_stats, public.featured_content
+-- Mirror the broad current production view ACLs before applying the proposal.
+grant all privileges on public.affiliate_stats, public.featured_content
   to anon, authenticated, service_role;
 
 -- Apply the proposed hardening only to this disposable fixture.
@@ -180,8 +181,36 @@ begin
   if has_table_privilege('anon', 'public.affiliate_stats', 'SELECT') then
     raise exception 'anon retains affiliate_stats SELECT';
   end if;
+  if not has_table_privilege('authenticated', 'public.affiliate_stats', 'SELECT')
+    or not has_table_privilege('service_role', 'public.affiliate_stats', 'SELECT') then
+    raise exception 'authorized affiliate_stats SELECT access was removed';
+  end if;
+  if not has_table_privilege('anon', 'public.featured_content', 'SELECT')
+    or not has_table_privilege('authenticated', 'public.featured_content', 'SELECT')
+    or not has_table_privilege('service_role', 'public.featured_content', 'SELECT') then
+    raise exception 'featured_content public/read access was removed';
+  end if;
 end;
-$$;
+$;
+
+-- Neither view should retain DML/maintenance privileges for client or service roles.
+do $view_privileges$
+declare
+  role_name text;
+  view_name text;
+  privilege_name text;
+begin
+  foreach role_name in array array['anon', 'authenticated', 'service_role'] loop
+    foreach view_name in array array['public.affiliate_stats', 'public.featured_content'] loop
+      foreach privilege_name in array array['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER'] loop
+        if has_table_privilege(role_name, view_name, privilege_name) then
+          raise exception '% retains % on %', role_name, privilege_name, view_name;
+        end if;
+      end loop;
+    end loop;
+  end loop;
+end;
+$view_privileges$;
 
 -- Anonymous clients retain no profile update path even if an old broad grant existed.
 set role anon;
