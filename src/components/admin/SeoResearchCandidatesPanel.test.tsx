@@ -216,4 +216,30 @@ describe('SeoResearchCandidatesPanel', () => {
     await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith('duplicate candidate'));
     expect(screen.queryByText('Orthodox study books')).toBeNull();
   });
+  it('clears the previous project candidates when the selected project changes', async () => {
+    const mock = createMockClient([
+      makeCandidate({ id: 'candidate-project-1', project_id: 'project-1', candidate_text: 'First project term' }),
+      makeCandidate({ id: 'candidate-project-2', project_id: 'project-2', candidate_text: 'Second project term' }),
+    ]);
+    mockCreateClient.mockReturnValue(mock.client);
+
+    const view = render(
+      <SeoResearchCandidatesPanel
+        projectId="project-1"
+        supabase={mock.client as unknown as ReturnType<typeof createClient>}
+      />,
+    );
+
+    expect(await screen.findByText('First project term')).toBeTruthy();
+    view.rerender(
+      <SeoResearchCandidatesPanel
+        projectId="project-2"
+        supabase={mock.client as unknown as ReturnType<typeof createClient>}
+      />,
+    );
+
+    expect(await screen.findByText('Second project term')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText('First project term')).toBeNull());
+  });
+
 });
