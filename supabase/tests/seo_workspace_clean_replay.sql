@@ -13,4 +13,9 @@
 -- Assert the resulting catalog before exercising role/lifecycle behavior.
 \i supabase/tests/seo_schema_manifest.sql
 
+-- Additive SERP observation storage is checked separately so the base
+-- foundation manifest remains a stable baseline for the preceding slice.
+\i supabase/sql/seo_search_result_observations.sql
+\i supabase/tests/seo_search_result_observations.sql
+
 \echo 'SEO workspace clean artifact replay and catalog manifest passed.'
