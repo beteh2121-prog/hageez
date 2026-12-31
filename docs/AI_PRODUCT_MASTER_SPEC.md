@@ -200,3 +200,8 @@ A milestone is not complete until its scoped behavior, error/empty states, autho
 Pre-writing decisions are immutable editorial events, not mutable content-brief fields. Persist them separately from `seo_content_briefs`; never conflate Phase 2 analyzer confidence with the editor-entered brief confidence. Each saved event must retain the decision-time project and evidence context, analyzer version, recommendation, selected action, rationale, override reason, authenticated actor and database-owned timestamp.
 
 The application must not grant update/delete access to saved decision history. RLS permits only editorial users to read and insert; database controls assign actor/time and reject mutation. Project deletion must not cascade-delete historical decisions. Full design and acceptance requirements are maintained in [AI_PRODUCT_DECISION_HISTORY_DATA_CONTRACT.md](./AI_PRODUCT_DECISION_HISTORY_DATA_CONTRACT.md). This contract is provider-neutral and must not introduce fabricated metrics, crawler dependencies or automatic content/publishing changes.
+
+
+## 2026-12-31 — Source and phase-label interpretation
+
+The original blueprint `docs/seo-ai-search-blogging-assistant-blueprint.md` uses Phase A, Phase B and Phase C to describe product experience sections (project-creation wizard, editor workspace and sidebar modules). The earlier technical SEO implementation roadmap separately uses Phase 1A–1D. The later AI-assistant delivery roadmap uses Phase 0–12. These labels refer to different planning layers and must not be conflated. Preserve the original blueprint's A/B/C product requirements while using the 13-phase roadmap to sequence the broader assistant implementation.
