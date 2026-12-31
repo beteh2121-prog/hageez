@@ -224,7 +224,7 @@ describe('SEO research workspace UI', () => {
     fireEvent.change(screen.getByLabelText(/Search intent notes/), {
       target: { value: 'Readers are comparing reliable study resources.' },
     });
-    fireEvent.change(screen.getByLabelText(/Confidence/), { target: { value: 'medium' } });
+    fireEvent.change(screen.getByLabelText(/Editor Confidence \(brief\)/), { target: { value: 'medium' } });
     fireEvent.change(screen.getByLabelText(/Recommended format/), { target: { value: 'Detailed guide' } });
     fireEvent.change(screen.getByLabelText(/Unique angle/), { target: { value: 'Grounded source notes and clear context.' } });
     fireEvent.change(screen.getByLabelText(/Outline/), { target: { value: 'Overview\nKey details' } });
@@ -481,7 +481,7 @@ describe('SEO research workspace UI', () => {
     fireEvent.change(screen.getByLabelText(/Search intent notes/), {
       target: { value: 'Readers need a reliable comparison.' },
     });
-    fireEvent.change(screen.getByLabelText(/Confidence/), { target: { value: 'high' } });
+    fireEvent.change(screen.getByLabelText(/Editor Confidence \(brief\)/), { target: { value: 'high' } });
     fireEvent.change(screen.getByLabelText(/Recommended format/), { target: { value: 'Evidence-led guide' } });
     fireEvent.change(screen.getByLabelText(/Unique angle/), {
       target: { value: 'Use verified sources and clear context.' },
@@ -501,7 +501,7 @@ describe('SEO research workspace UI', () => {
         'value',
         'Readers need a reliable comparison.',
       );
-      expect(screen.getByLabelText(/Confidence/)).toHaveProperty('value', 'high');
+      expect(screen.getByLabelText(/Editor Confidence \(brief\)/)).toHaveProperty('value', 'high');
       expect(screen.getByLabelText(/Recommended format/)).toHaveProperty('value', 'Evidence-led guide');
       expect(screen.getByLabelText(/Unique angle/)).toHaveProperty(
         'value',
@@ -546,6 +546,47 @@ describe('SEO research workspace UI', () => {
       expect(screen.queryByRole('button', { name: 'Save project changes' })).toBeNull();
       expect(mockToast.success).toHaveBeenCalledWith('Research project updated.');
     });
+  });
+
+  it('shows manual intent analysis and requires a reason for an editor override', async () => {
+    const mock = createQueryClient();
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Prewriting decision test' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Ethiopian Orthodox study book' } });
+    fireEvent.change(screen.getByLabelText(/Locale/), { target: { value: 'am-ET' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+
+    expect(await screen.findByRole('heading', { name: 'Prewriting decision test' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Search intent & pre-writing decision' })).toBeTruthy();
+    expect(screen.getByText('unclear')).toBeTruthy();
+    expect(screen.getByText(/does not yet support locale "am-ET"/)).toBeTruthy();
+    expect(screen.getByText(/not a live SERP result/)).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Evidence readiness'), { target: { value: 'adequate' } });
+    fireEvent.change(screen.getByLabelText('Selected action'), { target: { value: 'proceed' } });
+    fireEvent.change(screen.getByLabelText('Decision rationale'), {
+      target: { value: 'The editor has reviewed the available first-party evidence.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
+
+    await waitFor(() => {
+      expect(mockToast.error).toHaveBeenCalledWith(
+        'Explain why the selected action differs from the recommendation.',
+      );
+    });
+
+    fireEvent.change(screen.getByLabelText(/Override reason/), {
+      target: { value: 'Manual review supports proceeding despite unsupported automated locale rules.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
+
+    expect((await screen.findByRole('status')).textContent).toContain('held only in this browser session');
+    expect(mockToast.success).toHaveBeenCalledWith(
+      'Decision draft prepared in this session. Audit-history saving is not enabled yet.',
+    );
   });
 
 });
