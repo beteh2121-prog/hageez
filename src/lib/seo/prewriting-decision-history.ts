@@ -107,10 +107,10 @@ export function buildPrewritingDecisionHistoryInsert(input: {
     project_snapshot: {
       title: project.title,
       topic: project.topic,
-      primary_keyword: project.primary_keyword,
+      primary_keyword: project.primary_keyword ?? null,
       locale: project.locale,
       content_type: project.content_type,
-      target_content_ref: project.target_content_ref,
+      target_content_ref: project.target_content_ref ?? null,
     },
     record_schema_version: PREWRITING_DECISION_SCHEMA_VERSION,
     analyzer_version: PREWRITING_ANALYZER_VERSION,
