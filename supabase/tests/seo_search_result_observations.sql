@@ -118,6 +118,21 @@ begin
   ) then
     raise exception 'The database did not force new observations to unverified state';
   end if;
+
+  update public.seo_search_result_observations
+  set verification_status = 'verified'
+  where project_id = v_project_id
+    and title = 'Client attempted pre-verification';
+
+  if not exists (
+    select 1 from public.seo_search_result_observations
+    where project_id = v_project_id
+      and title = 'Client attempted pre-verification'
+      and verification_status = 'verified'
+      and verified_by = '00000000-0000-0000-0000-000000000099'::uuid
+  ) then
+    raise exception 'The database did not assign the authenticated reviewer identity';
+  end if;
 end;
 $seo_serp_observation_constraints$;
 rollback;
