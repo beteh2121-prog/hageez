@@ -967,3 +967,27 @@ After the last documentation update, PR #120 head `ddba3058cc3c2d85004cec9b8c500
 
 ### Next action
 Complete the current exact-head CI check, then continue the baseline dossier with view owner/ACL/dependency review and effective privileges for all 19 tables. Keep all DB and Auth operations read-only until the baseline is complete and separately reviewed.
+
+
+## 2026-12-31 — Coordinated delivery tracks (execution overlay)
+
+The four tracks below coordinate parallel work; they do not replace or renumber the 13 phases.
+
+| Track | Phase coverage | Delivery focus |
+|---|---|---|
+| A — Foundation and search intelligence | Phase 1 closure; Phase 2 | Existing research workspace, search context, intent/keyword intelligence, evidence contracts, manual-first UX |
+| B — Research and content intelligence | Phases 3–4 | Deep research, competitor analysis, evidence-backed briefs and outlines |
+| C — Writing and optimization | Phases 5–9 | Existing-editor assistance, entity/AI-search intelligence, diff-based optimization, internal links, pre-publish QA |
+| D — Publishing and growth | Phases 10–12 | Existing publishing/export, monitoring and refresh, advanced differentiation |
+
+### Acceleration without quality reduction
+- Select work by critical-path dependency and user-visible value, not by phase-number ceremony.
+- Deliver complete vertical slices with UI/domain behavior, authorization, error/empty/retry/reload handling and tests.
+- Batch cohesive implementation and verification into fewer, well-scoped PRs. Avoid repeated documentation-only or validation-only PRs unless they isolate a real risk.
+- Parallelize only work that has stable interfaces and no unresolved shared schema/runtime dependency.
+- Keep database provenance/migration, production ACL/Auth hardening and deployment approvals as explicit gates. Continue safe provider-neutral/UI work in parallel when it does not depend on those gates.
+- Keep all original phase deliverables and acceptance criteria intact. Report engineering progress separately from editor-visible product completion.
+- Reuse the existing HaGeez research workspace, native Blog CMS editor, catalog models and publishing flows; do not build duplicate systems.
+
+### Resume protocol
+At every new session, verify the live main SHA, current PRs and branch heads, exact-head CI and the latest project-control checkpoint. Continue from its single next action. Treat ChatGPT memory as a reminder only; GitHub project-control is authoritative.
