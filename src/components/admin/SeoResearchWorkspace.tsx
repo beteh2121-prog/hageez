@@ -1103,7 +1103,7 @@ ${source.title || source.url}`)) return;
                         </div>
                       </div>
                       <p className="mt-2 text-[11px] leading-relaxed text-charcoal/45">
-                        Search-volume and keyword-difficulty metrics are unavailable in this manual-only analysis. No numeric values are estimated. Related terms and questions are not inferred from this heuristic.
+                        The heuristic analyzer does not fetch or estimate search-volume or keyword-difficulty values. Record source-backed metrics in the Keyword metrics panel; unavailable values remain null. Related terms and questions are not inferred from this heuristic.
                       </p>
                     </section>
                   )}
