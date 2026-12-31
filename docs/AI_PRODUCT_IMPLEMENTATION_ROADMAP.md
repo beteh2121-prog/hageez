@@ -1029,3 +1029,18 @@ The four tracks below coordinate parallel work; they do not replace or renumber 
 
 ### Resume protocol
 At every new session, verify the live main SHA, current PRs and branch heads, exact-head CI and the latest project-control checkpoint. Continue from its single next action. Treat ChatGPT memory as a reminder only; GitHub project-control is authoritative.
+
+
+## 2026-12-31 — Phase 2 CI and schema-provenance checkpoint
+
+### Exact-head verification
+PR #149 implementation head `beec41cb596cfc3d0dc4b25fdec5adff09288927` passed exact-head run [#53010774773](https://github.com/beteh2121-prog/hageez/actions/runs/53010774773), 5/5 jobs. PR #149 remains open/draft/unmerged; PR #150 is a validation-only mirror and must not be merged.
+
+### Database findings (read-only)
+- Production project `ppyvxclxdyyvtrmeklqq` has five recorded blog/media migrations and no public `seo_%` tables. The research workspace schema is not installed in production.
+- Isolated test project `bqqyypubmndfvonortbr` has five SEO tables with RLS enabled: projects, sources, briefs, candidates and pre-writing decisions.
+- The test migration history does not include a matching `seo_prewrite_decision_history` entry even though that table exists and its tracked SQL artifact is available. Treat its application provenance as unresolved/out-of-band until proven otherwise.
+- Target market remains absent from the persisted project schema; stored device values remain `all`, `desktop`, `mobile`.
+
+### Phase status and next action
+Phase 2 remains **In progress**. Do not treat the production task as a single-column market migration: production has no SEO research foundation. Continue read-only reconciliation of the test decision-history schema provenance and the complete production baseline. Then prepare one ordered, reviewed SEO schema rollout contract covering the full workspace foundation plus target-market/device requirements. No database writes, migrations, merges or deployments were made.
