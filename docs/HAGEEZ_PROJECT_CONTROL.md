@@ -2334,3 +2334,14 @@ No merge, deployment, production SQL, persistent test-database write, migration,
 - Hosted production and persistent test Supabase remain read-only. No migration, SQL write, merge, deployment, secrets change, or publishing action occurred.
 
 **Next exact task:** obtain exact-head CI for `51597e6e4d8b2deefb936de6fb37cd7d333bc1a2`. If the GitHub integration does not trigger a new run for the latest commits, the repository owner must push/synchronize the branch through GitHub or Codespaces to trigger the configured pull-request workflow. Then inspect the browser isolation assertions and unit suite. Keep Phase 2 In Progress.
+
+## Phase 2 — exact-head follow-up and privilege regression guard — 2027-01-01
+
+- Supersedes the previous checkpoint's feature head: PR [#153](https://github.com/beteh2121-prog/hageez/pull/153) is open/draft/unmerged at `5d10bfb0e05f40f253a558d4b7340f44e001dab5`.
+- The unit-test correction removes the obsolete expected `verification_status` insert property while asserting that the browser client payload does not contain it.
+- The authenticated browser test now also exercises project switching: it creates a second project, checks that the first project's metric and SERP observation are absent there, then returns to the first project and confirms its evidence is restored.
+- Added an explicit PostgreSQL privilege regression assertion that authenticated clients must not have INSERT privilege on the SERP `verification_status` column. This protects the database-owned verification state from future client-side regression.
+- The last available exact-head CI is still run [#53047800509](https://github.com/beteh2121-prog/hageez/actions/runs/53047800509) for the older head `c39e3e9422380ba6582d5d1854cb0e1f0129f5b6`; browser, lint/typecheck, RLS and B2 jobs passed, but one unit assertion failed. The later commits have no workflow run or status checks visible yet, so the latest code is not verified.
+- No user-facing production changes, hosted Supabase writes, migrations, merge, deployment or publishing action occurred.
+
+**Next exact task:** trigger and complete the configured pull-request CI against `5d10bfb0e05f40f253a558d4b7340f44e001dab5` (the current GitHub integration has not produced a new run for the later commits). Then address any real failures and continue with cross-role and project-scoped acceptance. Phase 2 stays In Progress.
