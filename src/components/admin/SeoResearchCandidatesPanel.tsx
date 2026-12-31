@@ -104,7 +104,7 @@ export default function SeoResearchCandidatesPanel({
           toast.error(errorMessage(error, 'Could not load related terms and questions.'));
           setCandidates([]);
         } else {
-          setCandidates((data ?? []) as ResearchCandidate[]);
+          setCandidates((data ?? []) as unknown as ResearchCandidate[]);
         }
       } catch (error) {
         if (!cancelled) {
@@ -146,7 +146,7 @@ export default function SeoResearchCandidatesPanel({
         toast.error(errorMessage(error, 'Could not save this research candidate.'));
       } else if (data) {
         if (activeProjectId.current === targetProjectId) {
-          setCandidates((current) => [data as ResearchCandidate, ...current]);
+          setCandidates((current) => [data as unknown as ResearchCandidate, ...current]);
           setCandidateText('');
           setEvidenceUrl('');
           setEvidenceTitle('');
