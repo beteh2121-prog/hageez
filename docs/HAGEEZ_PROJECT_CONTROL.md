@@ -1457,3 +1457,35 @@ The remaining migration/UI design is therefore:
 - Keep this as one additive integration of the existing workspace and contracts, with no duplicate workspace and no production migration.
 
 No implementation or database change was made by this clarification.
+
+
+## 2026-12-31 — Superseding checkpoint: documentation CI passed; baseline source gap remains
+
+### Documentation CI
+
+- PR #120 documentation head `054c9ecf95e771267d11c519dfc46150cbf3174b` passed exact-head CI run [#52999777355](https://github.com/beteh2121-prog/hageez/actions/runs/52999777355): **5/5** (Lint & TypeScript, Blog CMS RLS tests, isolated B2 diagnostic Worker build, unit tests, and application build verification).
+- PR #120 remains open, unmerged and mergeable. No PR merge or deployment occurred.
+
+### Recursive source-tree reconciliation
+
+A fresh recursive Git tree inspection of `main` confirms the repository has no `supabase/migrations/` directory and no `supabase/config.toml`. The only SQL files under `supabase/sql/` are:
+
+- `blog_cms_initial_schema.sql`
+- `blog_featured_image_metadata.sql`
+- `blog_media_b2_deletion.sql`
+- `blog_media_b2_multi_account.sql`
+- `catalog_sync_migration.sql`
+- `categories.sql`
+- `categories_tree.sql`
+- `downloads_kind_migration.sql`
+- `hageez_keepalive.sql`
+- `profile_trigger.sql`
+- `site_settings.sql`
+
+The remaining SQL files under `supabase/tests/` are test scripts, not historical migration bodies. The source set does not constitute a complete ordered bootstrap for the 19 current production public tables, all their columns, grants, policies, functions, triggers, constraints, indexes, views, extension dependencies and Storage configuration. In particular, the exact original body of `20261224153134_create_blog_media_storage_bucket` is still absent.
+
+### Correction to earlier proposed next step
+
+An earlier note proposed drafting a test-only target-market migration immediately after baseline comparison. The controlling Phase Execution Specification and the existing project-control release gate require a reproducible, reviewed migration baseline first. **That baseline has not been established.** Therefore no target-market or tablet schema migration should be applied even to the isolated test project yet. The isolated DB can continue to be used for read-only validation, but schema-writing waits for the baseline plan and an explicitly reviewed test migration.
+
+The current correct next action is to complete a table-by-table source-to-catalog provenance matrix and record which objects are backed by reviewed SQL, only partially represented, or unrecovered. Keep the missing Storage migration, profile/view security findings and authenticated browser acceptance as separate blockers. No schema, data, grants, policies, migration or deployment was changed by this checkpoint.
