@@ -318,6 +318,7 @@ $$;
 reset role;
 
 \echo 'SEO research workspace RLS and lifecycle tests passed.'
+\i supabase/tests/seo_research_candidates.sql
 \i supabase/tests/seo_prewrite_decision_history.sql
 
 -- Deleting a profile must not be blocked by audit-field immutability, and
@@ -380,4 +381,3 @@ end;
 $profile_delete_audit_check$;
 
 
-\i supabase/tests/seo_research_candidates.sql
