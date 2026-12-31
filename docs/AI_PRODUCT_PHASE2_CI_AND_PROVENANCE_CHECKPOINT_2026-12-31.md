@@ -141,3 +141,19 @@ No production data, schema, grants, functions, views or policies were modified. 
 - Build and test a forward-only security remediation in an isolated disposable PostgreSQL fixture first: revoke unnecessary profile role-column UPDATE from anon/authenticated and ensure profile updates cannot change role (column grants plus a restrictive policy/trigger strategy, tested end-to-end); change views to invoker semantics or revoke exposed SELECT if public access is not required; harden trigger helper ACL/search_path.
 - Verify public catalog behavior, anon/authenticated role permissions, existing profile update UX, blog publishing, storefront featured content, affiliate reporting, and function-trigger operation.
 - Reconcile production's exact schema/migration source before any production change. No DDL, grant, policy, function or view change is authorized by this checkpoint.
+
+
+### Existing remediation workstream found — PR #119
+
+The open PR inventory confirms the security remediation is already being handled in [PR #119](https://github.com/beteh2121-prog/hageez/pull/119), branch `security/production-rls-view-hardening`, head `a9fb3f2ad79865e2085b19d5b2c60c3fbe9dfe60`. Do not create a duplicate remediation branch.
+
+Its proposal-only SQL:
+- Revokes broad profile UPDATE from PUBLIC/anon/authenticated and grants authenticated UPDATE only on `full_name` and `avatar_url`; retains service_role administration.
+- Replaces the profile self-update policy with explicit `USING` and `WITH CHECK`.
+- Converts `affiliate_stats` and `featured_content` to SECURITY INVOKER views.
+- Restricts affiliate aggregate reads to authenticated admins/service_role and preserves public featured-content SELECT through source-table RLS.
+- Removes broad view DML/maintenance ACLs and grants only required SELECT.
+
+The proposal is accompanied by an isolated PostgreSQL regression suite that begins with broad production-shaped grants and checks customer/editor/admin/service_role behavior, role-field denial, profile UX fields, aggregate visibility, featured-content visibility and view ACLs. Exact-head CI [run #52994588002](https://github.com/beteh2121-prog/hageez/actions/runs/52994588002) passed **5/5** (lint/TypeScript, isolated PostgreSQL RLS/security tests, B2 diagnostic Worker build, unit tests, application/Cloudflare Worker build).
+
+PR #119 remains draft/open/unmerged. Its SQL is a proposal under `supabase/sql`, not a recorded migration, and has not been applied to either persistent project. The additional `handle_new_user()` function ACL/search_path finding remains explicitly outside PR #119 and requires separate compatibility review. No production fix is authorized by the passing CI result.
