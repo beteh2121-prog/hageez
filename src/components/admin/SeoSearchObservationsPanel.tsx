@@ -161,7 +161,6 @@ export default function SeoSearchObservationsPanel({
         result_url: record.resultUrl,
         domain: record.domain,
         snippet: record.snippet,
-        verification_status: 'unverified',
       })
       .select('id,project_id,query,locale,market,device,observed_at,source_type,provider_name,position,result_type,title,result_url,domain,snippet,verification_status,verified_by,editorial_note')
       .single();
