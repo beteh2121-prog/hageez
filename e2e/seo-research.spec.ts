@@ -99,7 +99,7 @@ test('editors can create, edit, and reload a persisted whole-catalog research pr
   await metrics.getByLabel('Provider name *').fill('Example Keyword Provider');
   await metrics.getByRole('button', { name: 'Save metric' }).click();
   await expect(metrics.getByText('1200 searches/month')).toBeVisible();
-  await expect(metrics.getByText('Edited E2E evidence source', { exact: false })).toBeVisible();
+  await expect(metrics.getByRole('link', { name: 'Edited E2E evidence source', exact: true })).toBeVisible();
 
   // Capture and review a manual SERP observation under the saved project scope.
   const observations = page.getByRole('region', { name: 'SERP observations' });
