@@ -1219,3 +1219,15 @@ The prior exit review incorrectly stated that no SERP observation contract exist
 - PR #127: search-result snapshot validation, summary and comparison in src/lib/seo/search-result-snapshot.ts; exact-head run #52724741121 passed 5/5.
 
 These PRs remain open/unmerged and are not in the PR #143 workspace stack. PR #145 has therefore been narrowed to a shared SearchContext domain type/validator only; it no longer duplicates the P2.4 observation record. The shared context is not yet composed into PR #124/#125 or wired to the workspace. Target-market persistence remains a separate gap pending migration-baseline reconciliation. No live provider acquisition adapter or automated keyword-suggestion adapter has been selected or implemented. This correction supersedes the earlier inaccurate no-observation-contract statement.
+
+
+## 2026-12-31 — Free-first provider research checkpoint (no account/API use)
+
+Preliminary public-doc research only; no provider account was created, no key was requested, and no API was called.
+- SearchApi.io Google SERP: advertises 100 free requests with no card; rate limit is 20% of plan searches per hour. Candidate for a bounded non-sensitive POC only. Terms leave third-party content rights with origin owners; default caching/retention applies; zero-retention is Enterprise-only; US infrastructure is disclosed. Data persistence/display rights and Ethiopia/Amharic/Ge'ez result quality remain unverified. Sources: https://www.searchapi.io/pricing/ ; https://www.searchapi.io/docs/google ; https://www.searchapi.io/legal/terms ; https://www.searchapi.io/legal/privacy
+- SerpApi: free tier advertises 250 searches/month, 50/hour and no card (official blog); however results are retained 31 days and ZeroTrace is Enterprise-only. Public Google litigation adds legal/continuity risk. Not selected. Sources: https://serpapi.com/pricing ; https://serpapi.com/faq ; https://serpapi.com/zero-trace-mode ; https://serpapi.com/blog/google-v-serpapi-threatening-access-to-public-data/
+- Brave Search API: excluded because a credit card is required to activate the plan, including free credits. Sources: https://api-dashboard.search.brave.com/documentation/pricing ; https://api-dashboard.search.brave.com/documentation/quickstart
+- Google Custom Search JSON API: closed to new customers; existing customers must transition by 2027-01-01. Excluded for new integration. Source: https://developers.google.com/custom-search/v1/overview
+- Google Search Console and Bing Webmaster APIs are free first-party property-performance sources, suitable for the later monitoring phase, not competitor SERP substitutes. Sources: https://developers.google.com/webmaster-tools/pricing ; https://learn.microsoft.com/bingwebmaster/getting-access
+
+No provider is approved. SearchApi.io is only a research candidate pending data-rights/retention review and a manual quality test for Ethiopia and Amharic/Ge'ez. Keep the manual-first fallback; do not send private brand knowledge, personal data or unpublished HaGeez content to a provider. No credentials, provider integration, production DB or deployment changes.
