@@ -183,12 +183,6 @@ export default function SeoSearchObservationsPanel({
 
   async function reviewObservation(item: StoredObservation, status: 'verified' | 'rejected') {
     setReviewingId(item.id);
-    const userResult = status === 'verified' ? await supabase.auth.getUser() : null;
-    if (status === 'verified' && !userResult?.data.user?.id) {
-      toast.error('A signed-in editor is required to verify this observation.');
-      setReviewingId(null);
-      return;
-    }
     const { data, error } = await supabase
       .from('seo_search_result_observations')
       .update({ verification_status: status })
