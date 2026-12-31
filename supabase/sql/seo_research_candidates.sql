@@ -153,7 +153,6 @@ create policy "Editorial users update SEO research candidates"
   using (public.is_blog_editor())
   with check (
     public.is_blog_editor()
-    and created_by = (select auth.uid())
     and updated_by = (select auth.uid())
   );
 
