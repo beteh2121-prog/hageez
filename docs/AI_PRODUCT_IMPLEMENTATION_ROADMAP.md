@@ -10,6 +10,42 @@
 
 Deliver a unified whole-catalog assistant in controlled increments. Preserve the original user blueprint and existing HaGeez systems. Do not confuse the manual-first Phase 1A research workspace with the final product vision.
 
+### Accelerated execution overlay — four coordinated tracks
+
+The 13-phase roadmap (Phase 0 through Phase 12) remains the authoritative product scope and completion model. The four tracks below coordinate delivery; they do not replace, renumber, merge, skip or automatically complete phases.
+
+- **Track A — Foundation and search intelligence:** close Phase 1 acceptance; complete Phase 2 shared search context, intent validation, keyword/evidence contracts and workspace integration. Keep manual-first workflows useful without paid providers.
+- **Track B — Research and content intelligence:** deliver Phase 3 deep research and Phase 4 competitor research, outline intelligence and content strategy with traceable evidence.
+- **Track C — Writing and optimization:** deliver Phase 5 existing-editor writing assistance, Phase 6 entity and AI-search fact intelligence, Phase 7 reviewable diff-based Auto-Optimize, Phase 8 bidirectional internal linking and Phase 9 pre-publish QA.
+- **Track D — Publishing and growth:** deliver Phase 10 publishing/export integration, Phase 11 monitoring and content refresh, and Phase 12 differentiation/commercial readiness.
+
+Execution rules:
+1. Work from the live critical path and current source, not stale chronological handovers.
+2. Prefer complete, user-observable vertical slices over isolated scaffolding or documentation-only milestones.
+3. Parallelize only independent work behind explicit contracts; keep one primary implementation lane for shared UI, domain types and database boundaries.
+4. Preserve all security, provenance, role, regression, accessibility, exact-head CI and release gates. Faster delivery never means weaker acceptance.
+5. Mark a phase complete only when its own documented acceptance criteria are evidenced; passing CI or completing a related track is not sufficient.
+
+### Live execution checkpoint — 2026-12-31
+
+- **Phase 0:** baseline and product scope are documented; historical database/migration provenance and several operational acceptance claims remain evidence-gated.
+- **Phase 1:** manual-first research workspace implementation exists in the active PR stack, but authenticated non-production browser acceptance and migration/security provenance gates remain open. Do not mark Phase 1 complete.
+- **Phase 2:** active. The current implementation stack contains intent/content-type decision workflows, persisted decision history, related-term/question candidates, whole-workspace acceptance coverage, shared SearchContext and keyword/SERP evidence-scope validators. These changes are open/unmerged and are not on `main`.
+- **Phase 3–12:** not started. Preserve their full scope; do not begin provider-dependent work ahead of Phase 2 evidence and acquisition controls.
+
+Current Phase 2 evidence:
+- PR #139 adds the manual-first related-term/question candidate panel to the existing workspace; open and unmerged.
+- PR #141 adds intent and whole-catalog acceptance coverage; open and unmerged.
+- PR #143 adds full-workspace acceptance tests; open/draft and unmerged.
+- PR #145 defines the shared search context; open/draft and unmerged.
+- PR #147 integrates keyword metrics, SERP observations and snapshots with that shared context; open/draft and unmerged.
+- PR #148 is validation-only and must not be merged. Exact head `334bc38d550117e85c2eee78722c3f04d37efd4f` passed all five CI jobs in run [#52996513051](https://github.com/beteh2121-prog/hageez/actions/runs/52996513051): lint/TypeScript, isolated B2 diagnostic Worker build, Blog CMS RLS tests, unit tests and application/Cloudflare Worker build verification.
+
+**Remaining Phase 2 integration gap:** the shared SearchContext and evidence validators are domain contracts, not yet wired into the research workspace UI. The current project record has no persisted target-market field and its stored device constraint does not include tablet. Do not infer a market from locale or audience, add an ephemeral UI-only substitute, alter the database, or claim persistence. First resolve the reviewed migration-baseline/provenance gate and define an approved additive persistence contract; meanwhile continue only UI/domain work that does not pretend the missing scope is durable.
+
+**Next critical-path task:** implement the workspace-facing integration for the shared context and evidence contracts using explicit user-supplied scope, with clear missing-market/unavailable-evidence states and no fabricated metrics. Keep target-market persistence/tablet support as a separately gated schema change. Add tests for project switching, scope mismatch, missing scope, empty evidence, invalid evidence and recoverable failures; then validate the exact combined stack against `main`.
+
+
 ### Work lifecycle required in every phase
 
 1. **Requirements:** map each original requirement to an explicit deliverable or documented deferral.
