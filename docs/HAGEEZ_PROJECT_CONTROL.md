@@ -1722,3 +1722,52 @@ A document, audit, test-only PR, commit count or green CI run is not by itself a
 
 ### Session handoff rule
 Every session must end with a concise checkpoint in `docs/HAGEEZ_PROJECT_CONTROL.md`: current phase/track, latest verified commit and CI, completed user-visible slice, outstanding gates, and one exact next action. The next session must start from that checkpoint and verify it against live GitHub state, not restart the project or repeat completed audits.
+
+
+## 2026-12-31 — Authoritative accelerated-delivery and Phase 2 checkpoint
+
+This section is the newest status snapshot and supersedes older chronological handovers where they conflict. Historical entries remain for audit context; they are not the current task queue.
+
+### Delivery model
+
+The 13 phases (0–12) remain intact. Execute them through four coordinated tracks:
+- **A — Foundation and search intelligence:** Phase 1 closure and Phase 2 intent/search-context/evidence/workspace integration.
+- **B — Research and content intelligence:** Phase 3 deep research and Phase 4 competitor/outline/content strategy.
+- **C — Writing and optimization:** Phases 5–9, integrated with existing editors and reviewable changes.
+- **D — Publishing and growth:** Phases 10–12, reusing existing publishing and monitoring systems.
+
+Use complete vertical slices, parallelize only independent work behind explicit contracts, and preserve security, evidence provenance, role boundaries, regression coverage, accessibility, exact-head CI and release gates. This is a coordination overlay, not a replacement roadmap or permission to skip phase acceptance.
+
+### Live repository state
+
+Repository: `beteh2121-prog/hageez`. Main baseline observed: `ca257b7721a91335a05c830a0720cd9487bac4ab`.
+
+The current Phase 2 implementation is a stacked, open/unmerged PR series. Relevant records:
+- [PR #139](https://github.com/beteh2121-prog/hageez/pull/139): manual-first related-term/question capture panel and candidate persistence; open, non-draft.
+- [PR #141](https://github.com/beteh2121-prog/hageez/pull/141): intent and six-content-type acceptance matrix; open, non-draft.
+- [PR #143](https://github.com/beteh2121-prog/hageez/pull/143): full-workspace acceptance tests; open/draft.
+- [PR #145](https://github.com/beteh2121-prog/hageez/pull/145): shared SearchContext contract; open/draft.
+- [PR #147](https://github.com/beteh2121-prog/hageez/pull/147): shared-context validation for keyword metrics, SERP observations and snapshots; open/draft.
+- [PR #148](https://github.com/beteh2121-prog/hageez/pull/148): validation-only mirror of the combined stack; do not merge.
+
+Exact implementation head `334bc38d550117e85c2eee78722c3f04d37efd4f` passed validation-only run [#52996513051](https://github.com/beteh2121-prog/hageez/actions/runs/52996513051), all 5/5 jobs: lint/TypeScript, isolated B2 diagnostic Worker build, Blog CMS RLS tests, unit tests and application/Cloudflare Worker build. This is evidence of CI only, not authenticated browser acceptance or production readiness.
+
+### Phase status
+
+- **Phase 0:** documented baseline exists; historical migration provenance and operational evidence still require reconciliation.
+- **Phase 1:** implementation is present in the active stack; authenticated non-production browser acceptance and migration/security provenance gates remain open. Not complete.
+- **Phase 2:** active. Intent and content-type fit, editor pre-writing decisions/history, related-term/question candidates, acceptance tests, SearchContext and evidence-context contracts exist in the open stack. The SearchContext/evidence validators are not yet connected to the actual workspace UI. Not complete.
+- **Phases 3–12:** not started; preserve all original scope.
+
+### Critical integration constraints
+
+- The existing research project schema has no persisted target-market field. The current project device values are `all`, `desktop`, and `mobile`; the shared search contract additionally supports `tablet`.
+- Never infer target market from locale or audience. Do not introduce an ephemeral UI-only field and present it as durable project scope.
+- Do not change production or isolated-test schemas, apply SQL, change RLS/grants, use providers/scrapers, deploy, merge or publish without the applicable explicit authorization and reviewed baseline.
+- Manual notes and editor-entered observations must remain distinct from provider data, verified evidence, rankings, search volume, difficulty or traffic.
+
+### Exact next task
+
+Continue Track A / Phase 2 with a workspace-facing integration slice for the shared SearchContext and evidence contracts. First define how the UI represents missing explicit market and unavailable evidence without implying persistence. Wire only capabilities supported by existing durable fields; keep target-market persistence and tablet DB support as a separate migration-gated task. Add focused tests for missing scope, context mismatch, empty/unavailable evidence, project switching and recoverable errors, then run exact-head validation against `main` and update this document with the resulting SHA and CI run.
+
+No PR was merged, no database was changed, and no deployment occurred during this checkpoint.
