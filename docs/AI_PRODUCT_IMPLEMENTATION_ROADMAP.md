@@ -735,3 +735,17 @@ PR #141 adds direct unit coverage for the deterministic intent classifier and pr
 Exact-head validation run [#52980486308](https://github.com/beteh2121-prog/hageez/actions/runs/52980486308) passed all five CI jobs at `475c91904b47bf153446472d64277364ee265e12`; the full suite passed 33 test files / 218 tests. PR #141 remains open/unmerged and is stacked on PR #139. Temporary PR #142 is validation-only and must not be merged.
 
 **Remaining Phase 2 work:** integration-level acceptance of all six catalog types through the full workspace, project/evidence change invalidation and refresh/reload, unsupported locales and manual-only operation. Provider outage/quota/partial-response behavior remains conditional on selecting an actual provider. No production changes occurred.
+
+
+
+## 2026-12-31 — P2.11 full-workspace acceptance suite (pending)
+
+PR #143 adds test-only integration coverage through the existing research workspace for all six HaGeez catalog content types. For each type, the test creates a project, checks deterministic English intent and content-type fit, sets editor evidence readiness, persists a pre-writing decision, captures a manual related-term candidate, unmounts/remounts the workspace, and checks that the decision and candidate reload. The test uses a manual heuristic and makes no live SERP, ranking, volume or difficulty claims.
+
+- Branch: `test/phase-2-workspace-integration-acceptance`
+- Head: `7fdf7d9339b368469b98340903ccdb17014d5571`
+- PR #143 is open/draft and stacked on PR #141; PR #144 is validation-only against main.
+- Exact-head CI run #52981912109 is in progress. Do not mark P2.11 complete until all five jobs pass and the final diff is reviewed.
+- The authorized isolated test database has the candidate and decision-history tables, five test migration records, and zero candidate/project/source rows after rollback acceptance. Production remains untouched.
+
+**Next:** complete exact-head CI and focused review, then verify whether any remaining integration gaps require another test-only slice before Phase 2 exit. Phase 1A authenticated-browser acceptance and production migration/schema provenance remain separate release gates.
