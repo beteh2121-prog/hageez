@@ -16,7 +16,7 @@ function normalizeQuery(value: string): string {
 function validateScopeMatch(
   context: SearchContext,
   record: {
-    query: string;
+    query?: string;
     locale: string;
     market: string;
     device: 'all' | 'desktop' | 'mobile' | 'tablet';
@@ -24,7 +24,7 @@ function validateScopeMatch(
 ): string[] {
   const errors: string[] = [];
 
-  if (normalizeQuery(record.query) !== normalizeQuery(context.query)) {
+  if (record.query !== undefined && normalizeQuery(record.query) !== normalizeQuery(context.query)) {
     errors.push('Query does not match the shared search context.');
   }
   if (record.locale.toLowerCase() !== context.locale.toLowerCase()) {
@@ -53,7 +53,11 @@ export function validateKeywordMetricSearchContext(
   return [
     ...validateSearchContext(context).map((error) => `Search context: ${error}`),
     ...validateKeywordMetricRecord(metric).map((error) => `Keyword metric: ${error}`),
-    ...validateScopeMatch(context, metric).map((error) => `Keyword metric: ${error}`),
+    ...validateScopeMatch(context, {
+      locale: metric.locale,
+      market: metric.market,
+      device: metric.device,
+    }).map((error) => `Keyword metric: ${error}`),
   ];
 }
 
