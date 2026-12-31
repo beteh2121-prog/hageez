@@ -1315,3 +1315,25 @@ The earlier native CMS history was checked directly:
 - PR #31's B2 multi-account SQL and PR #36's B2 deletion SQL do not reference Supabase Storage buckets or objects.
 
 This evidence makes it less likely that the missing `20261224153134_create_blog_media_storage_bucket` body is in the reviewed native-CMS PR history. It does not establish whether the bucket was created manually in the Supabase dashboard, by a separate unlocated SQL execution, or through another source. Keep its origin classified as **unrecovered/unknown**; do not fabricate a migration file or claim a complete baseline.
+
+
+## 2026-12-31 — Superseding live verification: Phase 2 evidence-context integration
+
+### Repository and CI evidence
+- Live default branch remains `main`; latest main commit returned by GitHub commit search is `ca257b7721a91335a05c830a0720cd9487bac4ab`.
+- PR #120 remains open, unmerged and non-draft. Documentation branch head is `7e21bf09ad5bad71cb713a2d0d5f02b2b801b8e2`; exact-head run [#52994171264](https://github.com/beteh2121-prog/hageez/actions/runs/52994171264) completed successfully with all five jobs passed.
+- PR #119 remains open/draft and unapplied to production. Head `a9fb3f2ad79865e2085b19d5b2c60c3fbe9dfe60`; exact-head run [#52994588002](https://github.com/beteh2121-prog/hageez/actions/runs/52994588002) completed successfully 5/5. This is a proposal only.
+- PR #147 is the implementation record for the Phase 2 evidence-context integration. Its validated head is `334bc38d550117e85c2eee78722c3f04d37efd4f`. Validation-only PR #148 ran the full main-targeted CI against that exact head; run [#52996513051](https://github.com/beteh2121-prog/hageez/actions/runs/52996513051) completed successfully 5/5, including lint, TypeScript, isolated B2 Worker build, Blog CMS RLS tests, unit tests, application build and Cloudflare Worker build verification.
+- PR #147 changed only `src/lib/seo/search-evidence-context.ts` and its focused unit test. It composes the existing keyword-metric, SERP-observation and snapshot validators with shared query/locale/market/device context. It preserves unavailable metrics as null, keeps keyword terms distinct from the broader query, and treats `device: all` as a scope accepting concrete observations. No UI, database schema, provider, scraping or production behavior was added.
+- PR #148 is validation-only and must not be merged. PR #147 remains open/draft and stacked on PR #145. PR #124/#125/#127 remain open pending integration/review reconciliation. No submitted review or unresolved review thread was returned for PR #147; PR #120 and #119 also returned no review submissions/threads at this check.
+
+### Current phase and dependencies
+- Phase 1 remains not complete: authenticated non-production browser acceptance is still unverified, and production migration provenance/baseline reconciliation remains incomplete.
+- Phase 2 remains in progress. P2 domain contracts and the new evidence-context composition are CI-verified, but the workspace has not yet been wired to the combined contracts.
+- The existing Phase 1A project schema persists locale, language and device but does not persist target market. The shared Phase 2 `SearchContext` requires a target market. Do not invent a market, silently derive it from locale/audience, or add an ephemeral UI-only field. Persisted target-market context and workspace wiring remain blocked on a reviewed migration/baseline plan.
+- The production project `ppyvxclxdyyvtrmeklqq` was not accessed or changed during this verification. No production SQL/DDL, migration, data, grants/policies, secrets, merge or deployment occurred. No provider was selected or integrated.
+
+### Exact next task
+1. Continue read-only migration provenance reconciliation, beginning with the unrecovered `20261224153134_create_blog_media_storage_bucket` source and the existing SQL/PR history. Keep evidence levels explicit; do not synthesize historical migration bodies or claim an ordered bootstrap chain without proof.
+2. Once the baseline is reproducible and separately reviewed, design a test-only migration and authenticated non-production acceptance for persisted target market; then wire the existing workspace to the shared search-context/evidence contracts.
+3. Keep Phase 1 browser acceptance and Phase 2 workspace integration/exit review open. Do not merge PRs or deploy.
