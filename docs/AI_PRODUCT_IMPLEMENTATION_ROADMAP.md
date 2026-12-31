@@ -1080,3 +1080,34 @@ The integrated PR #153 candidate now contains manual SERP observation capture/re
 Both panels are integrated with saved SearchContext and use explicit target-market and device scope. No search provider API, scraping, invented metric, persistent database change or deployment is involved.
 
 Exact-head CI [#53033767935](https://github.com/beteh2121-prog/hageez/actions/runs/53033767935) for `e573290b229e43df8c103263bff9502cd7a52caf` has passed lint/TypeScript, isolated PostgreSQL replay/RLS/grant/provenance checks, schema snapshot verification and isolated B2 Worker build; unit tests and dependent application/Cloudflare build are still running at this checkpoint. Do not mark complete until all jobs pass. Persistent Supabase projects remain read-only. Authenticated browser acceptance and historical migration provenance remain open. Phase 2 stays **In Progress**.
+
+
+## Superseding live execution checkpoint — 2026-12-31 (latest)
+
+This section supersedes earlier pending statuses and stale candidate-head references above. It does not change or renumber the 13-phase roadmap.
+
+### Current verified implementation
+- **Phase 2 remains In Progress.** PR [#153](https://github.com/beteh2121-prog/hageez/pull/153) is the integrated draft/open/unmerged candidate at exact head `e573290b229e43df8c103263bff9502cd7a52caf`.
+- Exact-head CI [#53033767935](https://github.com/beteh2121-prog/hageez/actions/runs/53033767935) passed **5/5**: lint/TypeScript; isolated PostgreSQL RLS + clean SEO replay + deterministic catalog snapshot; isolated B2 diagnostic Worker build; unit tests; application and Cloudflare Worker build.
+- The integrated candidate includes persisted target-market and tablet scope, shared SearchContext, evidence/readiness contracts, related-term/question capture, pre-writing decision history, manual SERP observation capture/review, and append-only source-backed keyword metrics.
+- Pinned clean-replay catalog snapshot SHA-256: `ef54ec555e0f0c61eacfe16bff929ec04b8d71750aae926f9d230259c1abc672`.
+- CI validates the tracked SQL only in ephemeral PostgreSQL. It does not prove either persistent Supabase project's schema equivalence or authorize applying the SQL.
+
+### Documentation CI
+- PR #120's previous docs head `a3dc2f42e57fcdedfacc106c70f12618e6013894` passed **5/5** in [run #53034068095](https://github.com/beteh2121-prog/hageez/actions/runs/53034068095).
+- A detailed provenance/CI checkpoint was added in commit `83797e3ce750c5111bc02f1e3b83b29a00d97e61`. New exact-head CI [#53034997320](https://github.com/beteh2121-prog/hageez/actions/runs/53034997320) is in progress; the prior docs run does not validate this newer commit.
+
+### Persistent migration provenance
+- Git first-add commits are foundation `763d021`, decision history `7e0c0d6`, and related-term candidates `1d041ab`.
+- PR #137 records applying the decision-history schema to the isolated test project in rollback-tested acceptance.
+- PR #139 records that the candidate table already existed in the isolated test project without a matching migration-ledger entry; the table was not recreated, while later hardening changes were recorded as test migrations.
+- The live test ledger still lacks creation entries for both tables. Their creation events are out-of-band/unrecorded. Do not infer exact timestamps, rewrite history, or treat Git commits as database migrations.
+- Production `ppyvxclxdyyvtrmeklqq` has no SEO workspace tables. Both persistent projects remain read-only.
+
+### Remaining exit gates and next action
+1. Complete the new documentation exact-head CI.
+2. Finish read-only provenance reconciliation; if the original creation operation cannot be recovered, record it as an irrecoverable history gap and design a forward-only, reviewable bootstrap path.
+3. Complete authenticated non-production browser acceptance for project/search-scope persistence, sources, SERP observations, keyword metrics and role restrictions. No persistent DB writes without explicit authorization.
+4. Continue research-to-content-brief integration after these acceptance contracts are verified.
+
+Do not mark Phase 2 complete, merge PRs, apply candidate SQL, deploy, or publish. The 13-phase roadmap and four-track accelerated delivery model remain unchanged.
