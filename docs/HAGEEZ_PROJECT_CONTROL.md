@@ -909,3 +909,24 @@ Decision history must not be placed in `metadata_recommendations`. The proposed 
 - Existing repository convention is `supabase/sql/` and CI includes `supabase/tests/seo_research_rls.sql` through `supabase/tests/blog_cms_rls.sql`. Do not invent a new migration baseline or use the synthetic test profile as production baseline.
 
 **Next:** verify PR #133 exact-head CI; then implement the SQL and acceptance tests as a reviewed additive test-only slice in the existing repository convention. Apply only to the isolated test project after the migration and test code are reviewed. Production remains untouched.
+
+
+## 2026-12-31 — Phase 2 pre-writing UI CI and decision-history SQL checkpoint
+
+### P2.7 — editor integration
+- PR [#133](https://github.com/beteh2121-prog/hageez/pull/133) remains open/draft/unmerged on branch `feat/phase-2-prewriting-editor-workspace`.
+- Exact head: `eae17f3a16f8747f6982d9917fc3c658e009fe8a`.
+- Exact-head workflow run [#52961125458](https://github.com/beteh2121-prog/hageez/actions/runs/52961125458) completed successfully: all five jobs passed, including lint/TypeScript, Blog CMS RLS tests, unit tests, isolated B2 Worker build and full application/Cloudflare Worker build verification.
+- The existing research workspace includes manual-first intent analysis, analyzer confidence, rule signals/explanation, content-type fit, explicit editor evidence-readiness assessment, recommendation, editor-selected action, rationale and override reason. Existing brief confidence remains separate.
+- Decision preparation remains session-local; the UI explicitly discloses that it is not saved to database/audit history. No database change, merge or deployment occurred.
+
+### P2.8 — append-only decision-history persistence foundation
+- PR [#135](https://github.com/beteh2121-prog/hageez/pull/135) remains open/draft/unmerged on branch `feat/phase-2-prewriting-decision-history-schema`, based on Phase 1A PR #118.
+- Exact head at this checkpoint: `2535fb9f231db1488e688a9a6788d918347b1ec4`.
+- Exact-head run [#52961346402](https://github.com/beteh2121-prog/hageez/actions/runs/52961346402): Blog CMS RLS tests, lint/TypeScript, unit tests and isolated B2 Worker build passed; full Build verification remained in progress at the last poll. Do not call P2.8 CI-verified until the run completes successfully.
+- Test-only SQL artifact `supabase/sql/seo_prewrite_decision_history.sql` defines a separate append-only table, immutable project/intent/evidence snapshots, database-assigned actor/time, editor/admin SELECT/INSERT RLS, no client UPDATE/DELETE/TRUNCATE grants, defensive mutation trigger and indexes. The project UUID deliberately has no FK so historical decisions survive project deletion.
+- SQL acceptance tests cover customer denial, editor/admin access, actor/time assignment, spoof prevention, invalid overrides/evidence, project-deletion retention and mutation rejection. CI's PostgreSQL test harness has passed.
+- This is not a production migration and has not been applied to either connected Supabase database. After full exact-head CI and final review, validate it only in isolated test project `bqqyypubmndfvonortbr`; production project `ppyvxclxdyyvtrmeklqq` remains untouched.
+
+### Current next action
+Finish PR #135's exact-head full build. If green, apply the reviewed SQL only to the isolated test project using a clearly named test migration, then verify table shape, indexes, RLS, grants, triggers, customer/editor/admin behavior, append-only protection and deletion retention. Only after that should durable save/reload be implemented in the existing editor workflow. Phase 2 and Phase 1A release gates remain open; no merge or deployment is authorized by CI.
