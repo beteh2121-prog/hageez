@@ -121,6 +121,25 @@ test('editors can create, edit, and reload a persisted whole-catalog research pr
   await expect(sourceReferences.getByText('Edited E2E evidence source')).toHaveCount(0);
   await expect(metrics.getByText('1200 searches/month')).toBeVisible();
   await expect(metrics.getByText('Edited E2E evidence source', { exact: false })).toBeVisible();
+
+  // Switch projects and prove project-scoped evidence is not leaked into another workspace.
+  const secondProjectTitle = `Isolation target ${Date.now()}`;
+  await page.getByLabel(/Project name/).first().fill(secondProjectTitle);
+  await page.getByLabel(/Content type/).first().selectOption('digital_download');
+  await page.getByLabel(/^Topic/).first().fill('Second project isolation fixture');
+  await page.getByLabel(/Primary keyword/).first().fill('Second project keyword');
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await expect(page.getByRole('heading', { name: secondProjectTitle })).toBeVisible();
+
+  await expect(metrics.getByText('No keyword metrics have been recorded for this project.')).toBeVisible();
+  await expect(observations.getByText('No SERP observations have been recorded for this project.')).toBeVisible();
+  await expect(observations.getByText('3. E2E observed search result')).toHaveCount(0);
+
+  // Returning to the original project restores only its own saved evidence.
+  await page.getByRole('button', { name: new RegExp(projectTitle) }).click();
+  await expect(page.getByRole('heading', { name: projectTitle })).toBeVisible();
+  await expect(metrics.getByText('1200 searches/month')).toBeVisible();
+  await expect(observations.getByText('3. E2E observed search result')).toBeVisible();
 });
 
 test('admins can enter the same editorial research workspace', async ({ page }) => {
