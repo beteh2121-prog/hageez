@@ -554,3 +554,22 @@ PR #127 is stacked on PR #125 and must be reviewed as part of that dependency ch
 The Phase 2 execution specification requires more than this domain record. Still outstanding: integrate the workflow into the existing editor/research workspace; show explainable intent/confidence and evidence provenance; surface related terms/questions where supported by existing data; preserve a useful manual-only path; and exercise missing metrics, unsupported locale, provider outage/quota exhaustion and partial/malformed provider responses. Do not claim Phase 2 complete until those requirements and full phase exit tests are met.
 
 **Next work package:** inspect existing Phase 1A UI and Phase 2 domain interfaces, then implement a minimal editor-facing integration using the existing workspace and content contracts. Keep provider selection/integration and persistence separate until their architecture and free-tier/terms/security gates are reviewed.
+
+
+## 19. Phase 2 pre-writing editor workflow integration (2026-12-31)
+
+**Status:** UI/domain vertical slice implemented; exact-head CI pending; PR #133 open/draft/unmerged and stacked on Phase 1A PR #118.
+
+- PR: [#133](https://github.com/beteh2121-prog/hageez/pull/133)
+- Branch/head: `feat/phase-2-prewriting-editor-workspace` / `2032aaca0f9313e157c19358ba4a6a64411623cb`
+- Base: Phase 1A PR #118 branch at `72fe2d86320f3d1958b72dac3ee9f775fe763359`.
+- Temporary exact-head CI PR: #134. Run [#52960139664](https://github.com/beteh2121-prog/hageez/actions/runs/52960139664) was queued at checkpoint; run #52960098696 targeted the preceding head.
+- The existing research workspace now displays deterministic/manual-only intent analysis, confidence, signals/explanation, content-type fit, explicit evidence-readiness assessment, recommendation and editor-controlled action selection. It requires rationale and override explanation.
+- Existing brief confidence remains a separate editor assessment. Source counts are contextual only and never determine evidence readiness.
+- The prepared decision record is local to the current browser session. The UI explicitly states it is not persisted. No database schema or RLS changes are included.
+- The prior adapter test assertion expecting `high` was corrected to `moderate`, matching the actual deterministic analyzer output. Run #52959513775 is a failed historical head and must not be treated as current verification.
+
+### Remaining Phase 2 requirements
+Related-term/question presentation, durable decision history, provider error/quota/partial-response handling if/when a provider is selected, and the full phase acceptance matrix remain outstanding. Manual mode works without a provider; unsupported locales remain explicitly unclear. Phase 2 is not complete.
+
+No production Supabase changes, merges, deployments, or paid provider integrations occurred.
