@@ -71,7 +71,11 @@ function createClientMock() {
       if (operation === 'update') {
         const index = rows.findIndex((row) => row.id === selectedId);
         if (index < 0) return { data: null, error: { message: 'not found' } };
-        rows[index] = { ...rows[index], ...payload } as Row;
+        rows[index] = {
+          ...rows[index],
+          ...payload,
+          verified_by: payload.verification_status === 'verified' ? 'editor-12345678' : null,
+        } as Row;
         return { data: rows[index], error: null };
       }
       return { data: null, error: null };
