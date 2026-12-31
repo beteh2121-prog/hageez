@@ -1231,3 +1231,43 @@ Preliminary public-doc research only; no provider account was created, no key wa
 - Google Search Console and Bing Webmaster APIs are free first-party property-performance sources, suitable for the later monitoring phase, not competitor SERP substitutes. Sources: https://developers.google.com/webmaster-tools/pricing ; https://learn.microsoft.com/bingwebmaster/getting-access
 
 No provider is approved. SearchApi.io is only a research candidate pending data-rights/retention review and a manual quality test for Ethiopia and Amharic/Ge'ez. Keep the manual-first fallback; do not send private brand knowledge, personal data or unpublished HaGeez content to a provider. No credentials, provider integration, production DB or deployment changes.
+
+
+## 2026-12-31 — Current exact-head and read-only production baseline checkpoint
+
+### Exact-head CI reconciliation
+
+- PR #120 documentation branch head `80675c0c34b2114a9d4f2ccadeb4f9e631b69f3f`: run #52992355645 completed **5/5**.
+- PR #143 full-workspace test-only head `bca438c589c611090758629435c3d6463bee92c2`: run #52985037299 completed **5/5**.
+- PR #145 shared search-context head `e99b51e528e62b614cfc2575c1301ad2ad8eb6fc`: run #52991816916 completed **5/5**. PR #146 mirrors this head against main for validation only; do not merge PR #146.
+- PRs #124, #125 and #127 retain 5/5 exact-head results (runs #52719629054, #52720824589 and #52724741121). All are open/unmerged; PR #127 is stacked on PR #125. These results do not mean the independent PRs are integrated into the PR #143 workspace branch.
+- No PR was merged and no deployment occurred.
+
+### Phase 2 acceptance coverage review
+
+The existing tests already cover the deterministic manual-first acceptance areas previously listed as possibly missing: unsupported locales explicitly remain unclear (including `am-ET`, `fr-FR` and `ar`); competing intent signals remain mixed; all six catalog content types have fit coverage; evidence readiness is editor-selected rather than inferred from source count; prepared decisions are invalidated when evidence/project context changes; missing search-volume and keyword-difficulty metrics remain unavailable rather than estimated; and the workspace's manual-only flow is exercised across all six content types with reload behavior. Do not add duplicate tests for already-covered requirements. Provider outage/quota/partial-response behavior remains conditional on a provider being approved and integrated.
+
+### Read-only production database inventory (no writes)
+
+The correct production project `ppyvxclxdyyvtrmeklqq` was checked read-only. Project status is `ACTIVE_HEALTHY`, Postgres 17.6.1.121. Supabase migration history lists exactly five versions:
+
+- `20261224142457_native_blog_cms_initial_schema`
+- `20261224153134_create_blog_media_storage_bucket`
+- `20261225170526_blog_media_b2_multi_account`
+- `20261225221304_blog_media_b2_deletion`
+- `20261226133118_blog_featured_image_metadata`
+
+Catalog inventory: 19 public tables (all RLS enabled), 2 public views, 39 public RLS policies, 18 non-internal public trigger objects (23 information_schema trigger-event rows), 19 public functions, 68 public indexes, 84 constraints (19 primary keys, 17 unique, 26 check and 22 foreign keys), and 5 installed extensions. The two views are `affiliate_stats` and `featured_content`; both currently have default owner-rights behavior (no `security_invoker=true` reloption). Public SECURITY DEFINER functions are `handle_new_user` and `is_blog_editor`; their grants/configuration remain part of the separate security review.
+
+No `seo_*` research tables or research-named public relations exist in production. This confirms Phase 1A research workspace schema is not deployed to production. No data or schema was changed during this inspection.
+
+### Migration provenance conclusion
+
+The production migration history is visible, but it does not contain SQL bodies or execution checksums. Main still lacks an ordered `supabase/migrations/` chain and `supabase/config.toml`. Current source SQL files provide corroborating source for the native blog CMS, B2 multi-account, B2 deletion and featured-image metadata work. The original SQL for `20261224153134_create_blog_media_storage_bucket` remains unrecovered. Other legacy `supabase/sql/*.sql` files are not a proven, ordered full-database bootstrap. Therefore the repository is not yet safe to use as a verified fresh-database bootstrap source. Do not run remote `db pull` or apply any migration as part of this read-only checkpoint; no production DDL or migration was executed.
+
+### Current blockers and next action
+
+1. Phase 2 remains **In progress**. The manual-first acceptance cases above are covered, but PR #124/#125/#127 are still independent open PRs and their evidence/observation models are not yet composed into the PR #143 workspace. PR #145 supplies only shared query scope; it is intentionally not wired to a project form because no persisted target-market field exists.
+2. Target-market persistence must wait until a complete, reproducible migration baseline and historical provenance are established. Do not add an ephemeral UI-only field or silently map market to locale/audience.
+3. Phase 1A remains **not complete** until credential-safe authenticated non-production browser acceptance is performed and the production schema/migration provenance and security gates are resolved.
+4. The next engineering task is read-only migration-source reconciliation and a safe test-only/authenticated acceptance plan. No provider is selected; manual-first remains the supported mode.
