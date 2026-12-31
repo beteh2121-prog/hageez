@@ -2124,3 +2124,23 @@ Continue the read-only source-history reconciliation for the unrecorded candidat
 - The new SQL is exercised only by ephemeral CI PostgreSQL. Production `ppyvxclxdyyvtrmeklqq` and persistent test `bqqyypubmndfvonortbr` remain unchanged and read-only.
 - Keyword-metric capture/persistence remains a separate unfinished slice. Authenticated non-production browser acceptance and complete historical migration provenance remain open gates.
 - Do not merge PR #153, apply SQL, create a paid database branch, or deploy. Phase 2 remains **In Progress**.
+
+
+## 2026-12-31 — Phase 2 keyword metrics + SERP capture integrated checkpoint
+
+### Latest candidate state
+- PR #153 current integrated draft head: `e573290b229e43df8c103263bff9502cd7a52caf`.
+- The candidate now contains two coordinated, source-provenance-aware capture slices: manual SERP observations and append-only keyword metrics.
+- SERP records retain query, locale, target market, concrete device, timestamp, source/provider, result position/type and supplied result details. New rows are forced unverified. Database assigns reviewer identity; UI shows only a generic editor attribution, not the UUID.
+- Keyword metrics support search volume, keyword difficulty, CPC, competition, impressions and clicks. Statuses distinguish observed, provider-reported, estimated and unavailable. Unavailable values are NULL; zero remains valid; negative and non-finite values are rejected. Every available value requires a source from the same project. The database snapshots source URL/title/publisher/capture time so later source edits/deletion cannot rewrite provenance. Metric rows are append-only and API roles cannot set audit or source-snapshot fields.
+- Both panels are integrated into the research workspace using persisted SearchContext; target market and locale remain distinct; an `all` device scope requires explicit actual capture scope for observations and metrics.
+
+### Exact-head verification
+- [Run #53033767935](https://github.com/beteh2121-prog/hageez/actions/runs/53033767935) is the exact-head CI run for `e573290b229e43df8c103263bff9502cd7a52caf`.
+- At this checkpoint, lint/TypeScript, isolated PostgreSQL clean replay (including SERP and metric schema, RLS, grants, provenance/append-only constraints), deterministic schema snapshot verification and isolated B2 Worker build have passed. The unit-test job is still running; dependent application/Cloudflare build has not completed. Do not mark exact-head CI green until all five jobs pass.
+- The preceding run #53033214762 passed lint, SQL and B2 checks; its single unit-test failure was an assertion expecting a partial reviewer UUID in the UI. The UI now avoids exposing that identifier and the test expects the generic editor attribution.
+
+### Boundaries and next work
+- SQL artifacts are exercised only in ephemeral CI PostgreSQL. Production `ppyvxclxdyyvtrmeklqq` and persistent test `bqqyypubmndfvonortbr` remain unchanged/read-only. No migration was applied.
+- Keyword-metric and SERP capture are still candidate slices until exact-head CI and authenticated browser acceptance pass. Historical migration provenance remains a separate release gate.
+- Next: finish exact-head CI, prepare authenticated non-production browser acceptance without persistent DB writes, then continue research-to-brief integration. Do not merge, apply SQL or deploy. Phase 2 remains **In Progress**.
