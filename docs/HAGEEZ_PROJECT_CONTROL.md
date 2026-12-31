@@ -2081,3 +2081,26 @@ Both persistent Supabase projects remain read-only. No persistent database write
 - PR #153 remains draft/open/unmerged. This is CI evidence only; it does not establish authenticated browser acceptance or persistent Supabase schema equivalence.
 - The candidate SQL migration remains unexecuted on production and isolated Supabase projects. Historical migration provenance remains an independent release gate.
 - No persistent DB writes, migrations, secrets changes, PR merges, deployments or publishing actions occurred. Phase 2 remains **In Progress**.
+
+
+## 2026-12-31 — Superseding integrated-scope and migration-ledger checkpoint
+
+### Exact-head verification
+- PR #120 documentation branch head before this checkpoint, `e811245e98549f934f0a9b1869057655fbb839dd`, passed all **5/5** jobs in [run #53028329851](https://github.com/beteh2121-prog/hageez/actions/runs/53028329851): lint/TypeScript, unit tests, isolated Blog CMS RLS tests, isolated B2 diagnostic Worker build, and application/Cloudflare Worker build.
+- PR #153 current integrated candidate head `cd90906e33174e7ade64665f0295dd8bcb030963` passed all **5/5** jobs in [run #53027598562](https://github.com/beteh2121-prog/hageez/actions/runs/53027598562). It remains draft/open/unmerged.
+
+### Read-only ledger and live-schema confirmation
+- Re-read both Supabase migration ledgers. Production `ppyvxclxdyyvtrmeklqq` still has only five blog/media migration rows and no SEO workspace tables.
+- Isolated test `bqqyypubmndfvonortbr` has exactly these five ledger rows: `20261229092445 test_editor_identity_baseline`, `20261229092456 seo_research_workspace_foundation`, `20261229092850 test_auth_profile_bootstrap`, `20261231134717 seo_research_candidate_normalization_trim`, and `20261231135526 seo_research_candidate_evidence_host_validation`.
+- The test catalog still contains the five SEO tables, but its saved project schema does **not** yet include `target_market` or `tablet` in the device constraint. This is the persistent test project's state; it does not contradict PR #153's proposed candidate SQL and ephemeral CI replay.
+- The live test constraints confirm profile actor FKs with `ON DELETE SET NULL` on projects, sources and briefs, and the older device constraint `all | desktop | mobile`. The two later candidate migrations in the ledger only alter the existing candidates table. Neither candidate-table creation nor pre-write decision-table creation has a matching migration-ledger row.
+- The tracked `supabase/` directory on `main` contains `sql/` and `tests/`, but no ordered `supabase/migrations/` directory or `config.toml`. The tracked SQL files are not a complete historical bootstrap.
+
+### Reconciliation decision
+- Keep PR #153's market/tablet SQL as an unexecuted candidate. Do not apply it to either persistent project; the test project's missing ledger entries and historical foundation divergence remain unresolved.
+- The ephemeral clean-replay tests prove the tracked candidate artifacts can be replayed in CI, not that the persistent test project matches them.
+- Both persistent Supabase projects remain read-only. No SQL writes, DDL, migration, grant/policy change, merge, deployment, secrets change or publishing action occurred.
+- Phase 2 remains **In Progress**. Phase 1A authenticated browser acceptance and production bootstrap/security provenance remain separate open gates.
+
+### Next engineering action
+Continue the read-only source-history reconciliation for the unrecorded candidate and decision-table creation events and the historical foundation. Then produce a single canonical ordered migration package and authenticated non-production browser acceptance plan. Do not create a new persistent database branch or run any migration: the user requires free-tier/no-billing operation and explicit authorization for persistent database changes.
