@@ -42,6 +42,32 @@ declare
     'seo_prewrite_decisions_append_only',
     'seo_prewrite_decisions_no_truncate'
   ];
+  v_expected_policies text[] := array[
+    'Editorial users read SEO research projects',
+    'Editorial users create SEO research projects',
+    'Editorial users update SEO research projects',
+    'Editorial users delete SEO research projects',
+    'Editorial users read SEO research sources',
+    'Editorial users create SEO research sources',
+    'Editorial users update SEO research sources',
+    'Editorial users delete SEO research sources',
+    'Editorial users read SEO content briefs',
+    'Editorial users create SEO content briefs',
+    'Editorial users update SEO content briefs',
+    'Editorial users delete SEO content briefs',
+    'Editorial users read SEO research candidates',
+    'Editorial users create SEO research candidates',
+    'Editorial users update SEO research candidates',
+    'Editorial users delete SEO research candidates',
+    'Editorial users read SEO pre-writing decisions',
+    'Editorial users create SEO pre-writing decisions'
+  ];
+  v_expected_functions text[] := array[
+    'seo_research_set_audit_fields',
+    'set_seo_research_candidate_audit_fields',
+    'seo_prewrite_decisions_guard'
+  ];
+  v_expected_constraint_counts integer[] := array[14, 11, 12, 13, 17];
   v_actual_count integer;
 begin
   -- All five workspace tables must exist and have RLS enabled.
@@ -94,12 +120,19 @@ begin
   select count(*) into v_actual_count
   from pg_indexes
   where schemaname = 'public'
-    and tablename = any(v_expected_tables)
-    and indexname = any(v_expected_indexes);
+    and tablename = any(v_expected_tables);
 
-  if v_actual_count <> cardinality(v_expected_indexes) then
-    raise exception 'SEO schema manifest: expected % named indexes, found %',
-      cardinality(v_expected_indexes), v_actual_count;
+  if v_actual_count <> cardinality(v_expected_indexes)
+    or exists (
+      select 1 from unnest(v_expected_indexes) expected(name)
+      where not exists (
+        select 1 from pg_indexes actual
+        where actual.schemaname = 'public'
+          and actual.tablename = any(v_expected_tables)
+          and actual.indexname = expected.name
+      )
+    ) then
+    raise exception 'SEO schema manifest: index set differs from the exact expected set';
   end if;
 
   -- Assert every expected trigger exists.
@@ -109,25 +142,68 @@ begin
   join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public'
     and not t.tgisinternal
-    and t.tgname = any(v_expected_triggers);
+    and c.relname = any(v_expected_tables);
 
-  if v_actual_count <> cardinality(v_expected_triggers) then
-    raise exception 'SEO schema manifest: expected % named triggers, found %',
-      cardinality(v_expected_triggers), v_actual_count;
+  if v_actual_count <> cardinality(v_expected_triggers)
+    or exists (
+      select 1 from unnest(v_expected_triggers) expected(name)
+      where not exists (
+        select 1 from pg_trigger t
+        join pg_class c on c.oid = t.tgrelid
+        join pg_namespace n on n.oid = c.relnamespace
+        where n.nspname = 'public'
+          and c.relname = any(v_expected_tables)
+          and not t.tgisinternal
+          and t.tgname = expected.name
+      )
+    ) then
+    raise exception 'SEO schema manifest: trigger set differs from the exact expected set';
   end if;
 
-  -- Four editorial policies on each mutable workspace table and two
-  -- read/insert policies on append-only decision history.
-  foreach v_table in array v_expected_tables loop
-    select count(*) into v_actual_count
-    from pg_policies
-    where schemaname = 'public' and tablename = v_table;
+  -- Assert the exact named policy set across all five workspace tables.
+  select count(*) into v_actual_count
+  from pg_policies
+  where schemaname = 'public' and tablename = any(v_expected_tables);
 
-    if v_actual_count <> (case when v_table = 'seo_prewrite_decisions' then 2 else 4 end) then
-      raise exception 'SEO schema manifest: unexpected policy count % on %',
-        v_actual_count, v_table;
+  if v_actual_count <> cardinality(v_expected_policies)
+    or exists (
+      select 1 from unnest(v_expected_policies) expected(name)
+      where not exists (
+        select 1 from pg_policies actual
+        where actual.schemaname = 'public'
+          and actual.tablename = any(v_expected_tables)
+          and actual.policyname = expected.name
+      )
+    ) then
+    raise exception 'SEO schema manifest: policy set differs from the exact expected set';
+  end if;
+
+  -- Constraint counts are pinned per table to catch missing or unexpected
+  -- PK, FK, UNIQUE and CHECK constraints during a clean replay.
+  for i in 1..cardinality(v_expected_tables) loop
+    select count(*) into v_actual_count
+    from pg_constraint c
+    join pg_class t on t.oid = c.conrelid
+    join pg_namespace n on n.oid = t.relnamespace
+    where n.nspname = 'public' and t.relname = v_expected_tables[i];
+
+    if v_actual_count <> v_expected_constraint_counts[i] then
+      raise exception 'SEO schema manifest: expected % constraints on %, found %',
+        v_expected_constraint_counts[i], v_expected_tables[i], v_actual_count;
     end if;
   end loop;
+
+  -- Only the three tracked SEO trigger functions should exist in this slice.
+  select count(*) into v_actual_count
+  from pg_proc p
+  join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public'
+    and p.proname = any(v_expected_functions);
+
+  if v_actual_count <> cardinality(v_expected_functions) then
+    raise exception 'SEO schema manifest: expected % tracked functions, found %',
+      cardinality(v_expected_functions), v_actual_count;
+  end if;
 
   -- Candidate writes are column-scoped. Identity, normalized text and audit
   -- fields are owned by the database; table-level INSERT/UPDATE must stay off.
