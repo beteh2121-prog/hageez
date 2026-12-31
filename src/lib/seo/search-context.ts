@@ -113,7 +113,7 @@ export function validateSearchContext(value: unknown): string[] {
 
   const errors: string[] = [];
   if (!hasText(value.query, 1, 500)) errors.push('Query must contain 1–500 characters.');
-  if (!hasText(value.locale, 2, 35) || !isValidLocale(value.locale)) {
+  if (!hasText(value.locale, 2, 255) || !isValidLocale(value.locale)) {
     errors.push('Locale must be a valid BCP-47-style language tag.');
   }
   if (!hasText(value.language, 2, 80)) errors.push('Language must contain 2–80 characters.');
