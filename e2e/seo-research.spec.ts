@@ -21,7 +21,7 @@ test('unauthenticated visitors are redirected away from the editorial workspace'
 test('customers cannot enter the SEO research workspace', async ({ page }) => {
   await signIn(page, 'seo-customer@hageez-e2e.invalid');
   await page.goto('/admin/seo-research');
-  await expect(page).toHaveURL('http://127.0.0.1:3000/');
+  await expect.poll(() => new URL(page.url()).pathname).toBe('/');
 });
 
 test('editors can create, edit, and reload a persisted whole-catalog research project', async ({ page }) => {
