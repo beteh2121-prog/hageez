@@ -145,7 +145,6 @@ describe('SEO SERP observation capture panel', () => {
       device: 'mobile',
       source_type: 'editor_entered',
       result_type: 'organic',
-      verification_status: 'unverified',
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Verify' }));
