@@ -14,8 +14,10 @@ type StoredMetric = {
   status: 'observed' | 'provider_reported' | 'estimated' | 'unavailable';
   captured_at: string; locale: string; market: string;
   device: 'all' | 'desktop' | 'mobile' | 'tablet';
-  evidence_source_id: string | null; provider_name: string | null;
-  methodology: string | null; notes: string | null;
+  evidence_source_id: string | null; evidence_source_url: string | null;
+  evidence_source_title: string | null; evidence_source_publisher: string | null;
+  evidence_source_captured_at: string | null;
+  provider_name: string | null; methodology: string | null; notes: string | null;
 };
 
 const METRIC_TYPES: Array<{ value: KeywordMetricType; label: string }> = [
@@ -62,7 +64,7 @@ export default function SeoKeywordMetricsPanel({
     setLoading(true);
     const { data, error } = await supabase
       .from('seo_keyword_metrics')
-      .select('id,project_id,keyword,metric_type,value,unit,status,captured_at,locale,market,device,evidence_source_id,provider_name,methodology,notes')
+      .select('id,project_id,keyword,metric_type,value,unit,status,captured_at,locale,market,device,evidence_source_id,evidence_source_url,evidence_source_title,evidence_source_publisher,evidence_source_captured_at,provider_name,methodology,notes')
       .eq('project_id', projectId)
       .order('captured_at', { ascending: false })
       .order('id', { ascending: false });
@@ -141,7 +143,7 @@ export default function SeoKeywordMetricsPanel({
         methodology: record.methodology,
         notes: record.notes,
       })
-      .select('id,project_id,keyword,metric_type,value,unit,status,captured_at,locale,market,device,evidence_source_id,provider_name,methodology,notes')
+      .select('id,project_id,keyword,metric_type,value,unit,status,captured_at,locale,market,device,evidence_source_id,evidence_source_url,evidence_source_title,evidence_source_publisher,evidence_source_captured_at,provider_name,methodology,notes')
       .single();
 
     if (error) {
@@ -265,6 +267,12 @@ export default function SeoKeywordMetricsPanel({
                   {item.market} · {item.locale} · {item.device} · {new Date(item.captured_at).toLocaleString()}
                 </p>
                 {item.provider_name && <p className="mt-1 text-[11px] text-charcoal/50">Provider: {item.provider_name}</p>}
+                {item.evidence_source_url && (
+                  <p className="mt-1 break-all text-[11px] text-charcoal/50">
+                    Evidence: <a href={item.evidence_source_url} target="_blank" rel="noopener noreferrer" className="underline">{item.evidence_source_title || item.evidence_source_url}</a>
+                    {item.evidence_source_publisher ? ' · ' + item.evidence_source_publisher : ''}
+                  </p>
+                )}
                 {item.methodology && <p className="mt-1 text-xs text-charcoal/60">{item.methodology}</p>}
                 {item.notes && <p className="mt-1 text-xs text-charcoal/60">{item.notes}</p>}
               </li>
