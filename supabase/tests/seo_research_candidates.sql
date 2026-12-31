@@ -166,6 +166,19 @@ begin
 
   begin
     insert into public.seo_research_candidates (
+      project_id, candidate_type, candidate_text, source_type,
+      evidence_url, verification_status
+    ) values (
+      v_project, 'related_term', 'Evidence URL without a host',
+      'editor_entered', 'https://', 'unverified'
+    );
+    raise exception 'evidence URL without a host was accepted';
+  exception when check_violation then
+    null;
+  end;
+
+  begin
+    insert into public.seo_research_candidates (
       project_id, candidate_type, candidate_text, source_type, verification_status
     ) values (
       v_project, 'unsupported_type', 'Invalid type', 'editor_entered', 'unverified'
