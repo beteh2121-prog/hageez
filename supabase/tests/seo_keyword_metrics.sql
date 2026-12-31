@@ -136,6 +136,30 @@ begin
       project_id, keyword, metric_type, value, unit, status,
       locale, market, device, evidence_source_id
     ) values (
+      v_project_id, 'Negative metric', 'search_volume', -1, 'searches/month',
+      'observed', 'en-US', 'United States', 'mobile', v_source_id
+    );
+    raise exception 'Negative metric value unexpectedly passed';
+  exception when check_violation then null;
+  end;
+
+  begin
+    insert into public.seo_keyword_metrics (
+      project_id, keyword, metric_type, value, unit, status,
+      locale, market, device, evidence_source_id
+    ) values (
+      v_project_id, 'Non-finite metric', 'search_volume', 'NaN'::numeric, 'searches/month',
+      'observed', 'en-US', 'United States', 'mobile', v_source_id
+    );
+    raise exception 'Non-finite metric value unexpectedly passed';
+  exception when check_violation then null;
+  end;
+
+  begin
+    insert into public.seo_keyword_metrics (
+      project_id, keyword, metric_type, value, unit, status,
+      locale, market, device, evidence_source_id
+    ) values (
       v_project_id, 'Cross-project source', 'search_volume', 100, 'searches/month',
       'observed', 'en-US', 'United States', 'mobile', v_source_id
     );
