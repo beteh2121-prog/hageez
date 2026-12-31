@@ -108,6 +108,8 @@ test('editors can create, edit, and reload a persisted whole-catalog research pr
   await observations.getByLabel('Result title *').fill('E2E observed search result');
   await observations.getByLabel('Result URL (optional)').fill('https://example.org/e2e-result');
   await observations.getByRole('button', { name: 'Save observation' }).click();
+  // Assert the save acknowledgement first so a rejected insert exposes its database error.
+  await expect(page.getByText('SERP observation saved as unverified evidence.')).toBeVisible();
   await expect(observations.getByText('3. E2E observed search result')).toBeVisible();
   await observations.getByRole('button', { name: 'Verify', exact: true }).click();
   await expect(observations.getByText('verified', { exact: true })).toBeVisible();
