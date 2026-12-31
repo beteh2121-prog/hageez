@@ -2322,3 +2322,15 @@ No merge, deployment, production SQL, persistent test-database write, migration,
 - No hosted Supabase project was linked or written. No production SQL, persistent test-project changes, merge, deployment, secrets change or publishing action occurred.
 
 **Next exact task:** inspect run #53046798862 when complete. If the SERP workflow still fails, use the exact browser failure evidence to diagnose the underlying insert/response path rather than weakening the persistence assertion. Then close remaining Phase 2 role-boundary and persistent migration-provenance evidence gaps. Keep Phase 2 In Progress.
+
+## Phase 2 — observation persistence fix and project-switch acceptance — 2027-01-01
+
+- PR [#153](https://github.com/beteh2121-prog/hageez/pull/153) remains open, draft and unmerged. Latest feature head: `51597e6e4d8b2deefb936de6fb37cd7d333bc1a2`.
+- Exact-head run [#53047800509](https://github.com/beteh2121-prog/hageez/actions/runs/53047800509) completed with 4 passing jobs and 1 failed job; build verification was skipped because the unit-test job failed.
+- Authenticated browser acceptance passed, confirming the manual SERP observation can now be inserted with verification status assigned by the database trigger. Lint/TypeScript, isolated RLS tests, and B2 diagnostic Worker build also passed.
+- The sole unit-test failure was a stale expected-value assertion that still required the client insert payload to include `verification_status: 'unverified'`. The implementation correctly omits this protected field. The assertion was removed while retaining an explicit negative assertion that the client payload must not contain `verification_status`.
+- The browser suite was extended to create a second project, switch to it, assert that the first project's keyword metrics and SERP observation are absent, then switch back and confirm the original project's evidence reappears. This is UI/data-scope acceptance for the same editorial user; it is not a claim that editors are isolated from each other's projects.
+- Commits after run #53047800509 have no new Actions run or status checks visible yet. The latest head is therefore **not CI-verified**. Do not treat the passing browser job from the older head as verification of the new project-switch test or unit-test correction.
+- Hosted production and persistent test Supabase remain read-only. No migration, SQL write, merge, deployment, secrets change, or publishing action occurred.
+
+**Next exact task:** obtain exact-head CI for `51597e6e4d8b2deefb936de6fb37cd7d333bc1a2`. If the GitHub integration does not trigger a new run for the latest commits, the repository owner must push/synchronize the branch through GitHub or Codespaces to trigger the configured pull-request workflow. Then inspect the browser isolation assertions and unit suite. Keep Phase 2 In Progress.
