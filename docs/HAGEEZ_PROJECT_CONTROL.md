@@ -1965,3 +1965,32 @@ Phase 2 remains **In Progress**.
 ### Safety
 
 No production or isolated-test Supabase database writes, migrations, grants/policy changes, secrets changes, PR merges, deployments or publishing actions occurred in this checkpoint. PR #139 and PR #120 remain unmerged.
+
+
+## 2026-12-31 — Verified Phase 2 replay/security manifest checkpoint
+
+### Exact-head CI results
+
+- PR [#139](https://github.com/beteh2121-prog/hageez/pull/139), branch `feat/phase-2-related-terms-questions`, base `feat/phase-2-prewriting-decision-history-persistence`, remains open, non-draft and unmerged.
+- Latest PR #139 head: `ca733bf066e88387e0ac4ee4b189abd014dae7e8`.
+- Exact-head CI [run #53021578783](https://github.com/beteh2121-prog/hageez/actions/runs/53021578783) passed **5/5 jobs**: Blog CMS RLS/isolated PostgreSQL replay, lint & TypeScript, isolated B2 diagnostic Worker build, unit tests, and application/Cloudflare Worker build verification.
+- The manifest now pins exact table columns, PostgreSQL types, nullability and defaults across all five SEO workspace tables, in addition to catalog object sets and security invariants. New security assertions cover RLS policy role/command/predicate semantics and trigger-function configuration, execution privileges, trigger-function mapping and event timing.
+- The first run of the security-manifest addition failed only because its final psql `\\echo` marker had an extra escape. The corrected exact head above passed the full suite. The earlier failure is resolved; do not treat it as a remaining schema assertion failure.
+- PR [#120](https://github.com/beteh2121-prog/hageez/pull/120), branch `docs/ai-product-continuity-system`, remains open, non-draft and unmerged. Exact head `a1e01e099ae2fe9e5e76f3cab98511577bd15629`; exact-head CI [run #53020473949](https://github.com/beteh2121-prog/hageez/actions/runs/53020473949) passed **5/5 jobs**.
+
+### What this proves—and what it does not
+
+- The tracked SQL artifacts replay and satisfy the checked catalog/security contracts in the isolated ephemeral PostgreSQL environment used by CI.
+- It does not establish that either persistent Supabase project is equivalent to the clean replay, nor does it repair or validate historical migration-ledger completeness.
+- Phase 2 remains **In Progress**. Passing CI is one engineering gate, not completion of the SearchContext/evidence workflow, full acceptance matrix, target-market/device persistence decision, or authenticated browser acceptance.
+
+### Exact next actions
+
+1. Build a deterministic, machine-comparable catalog snapshot/diff for the clean replay, covering columns/defaults, constraints, indexes, FKs, RLS policies, table/column grants, function definitions/ACL/configuration, triggers, views and extension dependencies.
+2. Reconcile the historical foundation migration divergence and ensure candidate/decision-history creation artifacts have an explicit, ordered, reviewable provenance path. Do not rewrite applied migration history.
+3. Continue the SearchContext/evidence workflow and acceptance matrix, preserving the unresolved target-market/tablet contract; do not infer market from locale or language.
+4. Run exact-head CI for this documentation commit after it is pushed.
+
+### Safety boundary
+
+Both persistent Supabase projects remain read-only. No persistent database writes, migrations, grants/policy changes, secrets changes, PR merges, deployments or publishing actions are authorized by this checkpoint.
