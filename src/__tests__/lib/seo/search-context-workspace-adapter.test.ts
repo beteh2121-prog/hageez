@@ -6,6 +6,7 @@ const project = {
   primaryKeyword: 'Orthodox study book',
   locale: 'en-US',
   language: 'English',
+  targetMarket: null,
   device: 'all' as const,
   contentType: 'book' as const,
 };
