@@ -19,16 +19,23 @@ create table public.seo_keyword_metrics (
   ),
   market text not null check (char_length(btrim(market)) between 2 and 120),
   device text not null check (device in ('all', 'desktop', 'mobile', 'tablet')),
-  evidence_source_id uuid references public.seo_research_sources(id) on delete restrict,
+  evidence_source_id uuid,
+  evidence_source_url text,
+  evidence_source_title text,
+  evidence_source_publisher text,
+  evidence_source_captured_at timestamptz,
   provider_name text,
   methodology text,
   notes text,
   created_by uuid not null,
   created_at timestamptz not null default now(),
   constraint seo_keyword_metrics_value_status_check check (
-    (status = 'unavailable' and value is null and evidence_source_id is null)
+    (status = 'unavailable' and value is null and evidence_source_id is null
+      and evidence_source_url is null and evidence_source_captured_at is null)
     or
-    (status <> 'unavailable' and value is not null and value >= 0 and evidence_source_id is not null)
+    (status <> 'unavailable' and value is not null and value >= 0
+      and evidence_source_id is not null and evidence_source_url is not null
+      and evidence_source_captured_at is not null)
   ),
   constraint seo_keyword_metrics_provider_check check (
     (status = 'provider_reported'
@@ -58,6 +65,11 @@ language plpgsql
 security invoker
 set search_path = ''
 as $function$
+declare
+  v_source_url text;
+  v_source_title text;
+  v_source_publisher text;
+  v_source_captured_at timestamptz;
 begin
   if (select auth.uid()) is null then
     raise exception using errcode = '42501',
@@ -69,14 +81,29 @@ begin
       message = 'Keyword metric observations are append-only.';
   end if;
 
-  if new.evidence_source_id is not null and not exists (
-    select 1
+  if new.evidence_source_id is not null then
+    select s.url, s.title, s.publisher, s.captured_at
+      into v_source_url, v_source_title, v_source_publisher, v_source_captured_at
     from public.seo_research_sources s
     where s.id = new.evidence_source_id
-      and s.project_id = new.project_id
-  ) then
-    raise exception using errcode = '23503',
-      message = 'Metric evidence source must belong to the same research project.';
+      and s.project_id = new.project_id;
+
+    if not found then
+      raise exception using errcode = '23503',
+        message = 'Metric evidence source must belong to the same research project.';
+    end if;
+
+    -- Preserve a source snapshot so later source edits/deletion cannot rewrite
+    -- the evidence provenance of an already-recorded metric.
+    new.evidence_source_url := v_source_url;
+    new.evidence_source_title := v_source_title;
+    new.evidence_source_publisher := v_source_publisher;
+    new.evidence_source_captured_at := v_source_captured_at;
+  else
+    new.evidence_source_url := null;
+    new.evidence_source_title := null;
+    new.evidence_source_publisher := null;
+    new.evidence_source_captured_at := null;
   end if;
 
   new.created_by := (select auth.uid());
