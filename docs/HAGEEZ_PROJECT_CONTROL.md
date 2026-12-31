@@ -1994,3 +1994,35 @@ No production or isolated-test Supabase database writes, migrations, grants/poli
 ### Safety boundary
 
 Both persistent Supabase projects remain read-only. No persistent database writes, migrations, grants/policy changes, secrets changes, PR merges, deployments or publishing actions are authorized by this checkpoint.
+
+
+## 2026-12-31 — Deterministic SEO catalog snapshot and drift gate
+
+### Implementation
+
+- Added PR [#151](https://github.com/beteh2121-prog/hageez/pull/151), branch `test/seo-catalog-snapshot`, stacked on PR #139. It adds a normalized JSON catalog exporter, a jq-based semantic snapshot diff helper with tests, a pinned SHA-256 baseline, CI artifact retention and operating documentation.
+- Validation-only PR [#152](https://github.com/beteh2121-prog/hageez/pull/152) targets `main` to exercise the complete stack; **do not merge PR #152**. PR #151 is the implementation/review record.
+- Snapshot format v1 captures all five SEO workspace tables and their ordered columns/defaults/RLS flags, 62 constraints, 18 indexes, 18 RLS policies, 50 table-grant rows, 516 column-grant rows, three trigger functions with definitions/ACL/configuration, six triggers, public views, extensions and extension-owned object identities. The CI capture has no public views and one installed extension (`plpgsql`).
+- The snapshot exporter omits OIDs and capture timestamps. Two independent ephemeral PostgreSQL 16 CI replays produced byte-identical JSON.
+- Pinned clean-replay snapshot SHA-256: `339c3b6256a83bee8280af6d743bfebbc24e1ccfab47650581b215c86e1c1032`. The committed fixture is `supabase/tests/fixtures/seo_schema_catalog.sha256`; CI fails if the replay differs. Snapshot artifacts are retained for 90 days, and intentional changes require a reviewed JSON diff and explicit hash/document update.
+- Operating guide: `docs/SEO_SCHEMA_CATALOG_SNAPSHOT.md`.
+
+### Exact-head CI
+
+- PR #151 current head: `4d46faac3585ba97a9096b423e9e32e129bcbc25`.
+- Validation run [#53024488475](https://github.com/beteh2121-prog/hageez/actions/runs/53024488475): isolated PostgreSQL replay, manifest, snapshot diff test, pinned hash check and artifact upload all passed. Lint/TypeScript and isolated B2 build were still running at this checkpoint; unit tests and final application/Cloudflare build had not yet completed. Do not describe this head as fully CI-green until all jobs pass.
+- PR #139 remains open/unmerged at `ca733bf066e88387e0ac4ee4b189abd014dae7e8`, exact-head CI run #53021578783 passed 5/5.
+- PR #120 current head `a5b2dc8c2f8a9af79b943e209dde89c6c58a2e4d`, exact-head CI run #53022531151 passed 5/5 before this new documentation update. The new documentation commit must receive its own exact-head CI.
+
+### What this does not prove
+
+- It verifies only the tracked SQL clean replay in ephemeral CI PostgreSQL. It does not prove equivalence with production project `ppyvxclxdyyvtrmeklqq` or isolated test project `bqqyypubmndfvonortbr`.
+- Historical migration provenance, the target-market/tablet persistence contract, authenticated non-production browser acceptance and complete Phase 2 workflow acceptance remain open.
+- Both persistent Supabase projects remain read-only. No database writes, migrations, grants/policy changes, secrets changes, PR merges, deployments or publishing actions occurred.
+
+### Next actions
+
+1. Finish all five exact-head CI jobs for PR #151 head `4d46faac3585ba97a9096b423e9e32e129bcbc25`; fix only evidence-backed failures.
+2. Review the final PR #151 diff and retain PR #152 as validation-only.
+3. Continue historical schema provenance reconciliation and the SearchContext/evidence workflow. Do not add target-market UI-only state or infer market from locale/language.
+4. Keep Phase 2 **In Progress** until the full acceptance matrix and independent Phase 1A release gates are satisfied.
