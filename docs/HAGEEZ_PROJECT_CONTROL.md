@@ -1782,3 +1782,34 @@ No PR was merged, no database was changed, and no deployment occurred during thi
 - No database, provider, production, deployment or publishing changes were made.
 
 **Next:** inspect all five exact-head jobs for PR #150, fix any failures, then continue the migration-baseline-gated target-market persistence design. Do not claim the workspace evidence integration complete: this slice exposes the scope blocker honestly but does not yet persist or capture keyword metrics/SERP observations.
+
+
+## 2026-12-31 — Phase 2 exact-head CI and SEO schema provenance correction
+
+### Implementation verification
+- PR #149 implementation head `beec41cb596cfc3d0dc4b25fdec5adff09288927` passed exact-head workflow run [#53010774773](https://github.com/beteh2121-prog/hageez/actions/runs/53010774773), **5/5 jobs**: isolated B2 diagnostic Worker build, lint/TypeScript, Blog CMS RLS tests, unit tests and application/Cloudflare Worker build verification.
+- The initial run exposed three test-only failures. The assertions were corrected (decision-draft status selection, creating/selecting a project before checking its scope panel, and using a genuinely malformed locale fixture). No runtime feature behavior or database schema was changed to make the tests pass.
+- PR #149 remains the implementation/review record, open/draft/unmerged. PR #150 is validation-only, targets `main`, and remains open/unmerged; do not merge it.
+
+### Read-only database provenance findings
+Projects were verified by exact IDs before querying:
+- Production: `ppyvxclxdyyvtrmeklqq`, ACTIVE_HEALTHY.
+- Isolated test: `bqqyypubmndfvonortbr`, ACTIVE_HEALTHY.
+
+**Production**
+- Migration history contains only five existing blog/media versions: `20261224142457`, `20261224153134`, `20261225170526`, `20261225221304`, and `20261226133118`.
+- A read-only public-catalog query returned no `seo_%` tables, including `seo_research_projects`, `seo_research_sources`, `seo_content_briefs`, `seo_research_candidates` and `seo_prewrite_decisions`.
+- Therefore the Phase 1A/Phase 2 research workspace schema is not installed in production. Green CI and an isolated test schema do not imply production schema readiness.
+
+**Isolated test project**
+- Its migration list contains `20261229092445 test_editor_identity_baseline`, `20261229092456 seo_research_workspace_foundation`, `20261229092850 test_auth_profile_bootstrap`, `20261231134717 seo_research_candidate_normalization_trim` and `20261231135526 seo_research_candidate_evidence_host_validation`.
+- Five SEO tables currently exist: `seo_research_projects`, `seo_research_sources`, `seo_content_briefs`, `seo_research_candidates` and `seo_prewrite_decisions`. All five have RLS enabled.
+- The four foundation/candidate tables have editor-only policies and no anonymous table privileges in the inspected ACL results. Candidate writes are column-scoped; table-level `has_table_privilege` alone reports false for its insert/update because those privileges are granted at column level.
+- `seo_prewrite_decisions` has editor-only SELECT/INSERT policies, no anonymous privileges, no client UPDATE/DELETE/TRUNCATE privileges, and no client INSERT privilege on database-owned `decided_by`/`decided_at`. Its append-only and no-TRUNCATE triggers and expected history/unique indexes are present.
+- **Provenance gap:** `seo_prewrite_decisions` exists in the isolated test catalog and has a tracked SQL artifact (`supabase/sql/seo_prewrite_decision_history.sql`), but the test project's migration list has no matching `seo_prewrite_decision_history` migration entry. Treat this as out-of-band/untracked schema until its exact application history is reconciled; do not assume a clean replay reproduces it.
+- The test `seo_research_projects` schema still has no target-market field; its device constraint remains `all`, `desktop`, `mobile`. The shared domain contract's `tablet` support is not persisted by this schema.
+
+### Consequences and next action
+- Do not design this as merely an `ALTER TABLE` against production: production currently has no SEO research tables at all. A future release plan must first establish the complete ordered SEO foundation (projects, sources, briefs, candidates, pre-writing decision history), reconcile all source/test migration records, and then include target-market/device scope in a reviewed additive contract.
+- Continue read-only reconciliation of the isolated test schema's out-of-band decision-history installation and remaining production baseline objects. No production/test DB writes, migrations, RLS/grant changes, PR merges or deployments were performed in this session.
+- Phase 2 remains **In progress**. The exact-head CI milestone is complete; authenticated non-production browser acceptance, reproducible schema/migration provenance, workspace evidence persistence, and the target-market/tablet schema decision remain open.
