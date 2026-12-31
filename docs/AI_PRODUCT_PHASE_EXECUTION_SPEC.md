@@ -950,3 +950,24 @@ PR #147 composes the existing keyword-evidence, SERP-observation and snapshot co
 A new read-only production catalog pass reconfirmed 19 public tables (all RLS-enabled), 2 views, 19 functions, 68 indexes, 39 policies, 18 non-internal triggers, 84 constraints and 5 extensions. Storage buckets currently include `avatars`, `blog-media`, `covers` and `downloads`. Current categories schema has `parent_id` and no `kind`, while tracked `categories.sql` and `categories_tree.sql` describe different schema generations; their deployed sequence is not proven. Eleven tracked SQL files contain base CREATE TABLE definitions for only 11 of 19 production tables. The eight tables without a tracked base CREATE definition are `affiliate_clicks`, `download_purchases`, `downloads`, `kdp_books`, `merch`, `orders`, `profiles` and `webhook_logs`. The original SQL for migration `20261224153134_create_blog_media_storage_bucket` remains unrecovered. The current files are not a complete ordered bootstrap.
 
 **Next action:** continue read-only, object-level reconciliation of the 11 tables with tracked CREATE sources against live columns/defaults, constraints, indexes, triggers, policies and grants, then record all source-only/live-only differences. Do not apply even a test-schema migration until the baseline and additive migration plan have been reviewed. No production or test database writes, merges or deployments occurred.
+
+
+## 2026-12-31 — Exact-head CI completion and object-level source reconciliation
+
+### CI correction
+The exact PR #120 head `d3744a72f8599e477b3418b5b83b9872fa83f935` completed CI run [#53002385182](https://github.com/beteh2121-prog/hageez/actions/runs/53002385182) successfully: **5/5 jobs passed** (Blog CMS RLS tests, isolated B2 diagnostic Worker build, Lint & TypeScript, Unit tests, Build verification). This supersedes the earlier “queued/in progress” status. PR #120 remains open/unmerged.
+
+### Object-level reconciliation results — source-backed subset
+The current production definitions for the 11 source-backed tables were compared against tracked SQL at the level of indexes, constraints and trigger definitions:
+- The observed indexes for the source-backed blog tables, storage-account table, category tree and site settings/pages correspond to the tracked CREATE/CREATE INDEX statements reviewed. The media storage-account index and the deletion lifecycle status check are later additive definitions in the B2 SQL files, not part of the initial blog CMS schema.
+- The live blog constraints include the expected PK/unique/FK/check definitions from the initial CMS schema and later media lifecycle scripts. The final live `blog_media.upload_status` check includes `uploading`, `reconciling`, `ready`, `deleting` and `deleted`; this is the later deletion-script state, not the earlier multi-account script's intermediate check.
+- The 18 live non-internal public triggers were enumerated. The three initial CMS updated-at triggers, two media-reference protection triggers, three category-tree triggers, four merch/download category triggers and six updated-at triggers on commerce/profile tables are present. The category-tree trigger names and event scopes match `categories_tree.sql`; triggers on merch/downloads/orders/kdp_books/profiles are dependent on SQL sources outside the 11-table source-backed subset.
+
+### Important scope and completeness qualification
+This comparison is a source-to-live consistency check for selected object classes, not a complete clean-room bootstrap proof. It does not establish historical execution order, source provenance for all eight tables, every function/ACL dependency, every role-effective permission, every extension setup, or every Storage policy. Existing RLS and grant observations remain part of the baseline matrix. In particular, categories/site_pages/site_settings have broad table ACLs and depend on RLS policies for client restrictions; this must be assessed as a role-and-policy pair rather than treating RLS as a substitute for least-privilege grants.
+
+### Security follow-up
+The Supabase advisor findings are separate from PR #119's current scope: public execute exposure on `handle_new_user()`, mutable/unset search_path warnings on multiple functions, and disabled leaked-password protection. No SQL or Auth settings were changed. Review trigger/hook dependency and function ACLs before drafting a separately tested follow-up; do not revoke EXECUTE from trigger functions blindly.
+
+### Next action
+Continue read-only reconciliation of function definitions/ACLs, all table grants and policies, view ownership/security options, extension requirements, and Storage object policies. Then assemble a single reproducible baseline dossier and only afterward design the additive target-market/tablet migration. No production/test DB writes, PR merges or deployments were performed.
