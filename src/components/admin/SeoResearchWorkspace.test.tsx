@@ -581,7 +581,7 @@ describe('SEO research workspace UI', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent(/held only in this browser session/);
+    expect((await screen.findByRole('status')).textContent).toContain('held only in this browser session');
     expect(mockToast.success).toHaveBeenCalledWith(
       'Decision draft prepared in this session. Audit-history saving is not enabled yet.',
     );
