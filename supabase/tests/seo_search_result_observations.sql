@@ -138,4 +138,24 @@ end;
 $seo_serp_observation_constraints$;
 rollback;
 
-\echo 'SERP observation schema and privilege manifest passed.'
+\echo 'SERP observation schema and privilege manifest passed.
+-- Runtime customer denial: authenticated table access remains editor/admin-only.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
+do $seo_serp_observation_customer$
+begin
+  if (select count(*) from public.seo_search_result_observations) <> 0 then
+    raise exception 'customer unexpectedly read SERP observations';
+  end if;
+  begin
+    insert into public.seo_search_result_observations (project_id, query, locale, market, device, observed_at, source_type, position, result_type, title)
+    values ('00000000-0000-0000-0000-000000000099', 'Customer attempt', 'en-US', 'United States', 'mobile', now(), 'editor_entered', 1, 'organic', 'Customer attempt');
+    raise exception 'customer unexpectedly inserted a SERP observation';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$seo_serp_observation_customer$;
+rollback;
+
+\echo 'SERP observation customer RLS denial passed.''
