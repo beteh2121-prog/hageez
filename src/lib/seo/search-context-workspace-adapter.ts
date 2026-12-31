@@ -9,7 +9,8 @@ export interface ResearchProjectSearchContextSource {
   primaryKeyword?: string | null;
   locale: string;
   language: string;
-  device: 'all' | 'desktop' | 'mobile';
+  targetMarket: string | null;
+  device: 'all' | 'desktop' | 'mobile' | 'tablet';
   contentType: PlanningContentType;
 }
 
@@ -22,9 +23,8 @@ export interface ResearchProjectSearchContextAssessment {
 /**
  * Adapts only durable project fields to the shared search contract.
  *
- * Target market is deliberately left empty: the current research-project
- * schema does not persist it. Do not infer market from locale or audience,
- * and do not treat this incomplete context as eligible for evidence checks.
+ * Market is taken only from the saved project field. NULL remains unknown;
+ * never infer market from locale, language, audience or the user's location.
  */
 export function assessResearchProjectSearchContext(
   project: ResearchProjectSearchContextSource,
@@ -37,7 +37,7 @@ export function assessResearchProjectSearchContext(
     query: primaryKeyword || topic,
     locale: project.locale,
     language: project.language,
-    market: '',
+    market: typeof project.targetMarket === 'string' ? project.targetMarket.trim() : '',
     device: project.device,
     contentType: project.contentType,
   };
