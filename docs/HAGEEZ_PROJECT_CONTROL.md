@@ -2182,3 +2182,12 @@ A fresh read-only production catalog/privilege inventory reconfirmed the release
 Detailed read-only evidence and remediation requirements are in [AI_PRODUCT_PHASE2_CI_AND_PROVENANCE_CHECKPOINT_2026-12-31.md](AI_PRODUCT_PHASE2_CI_AND_PROVENANCE_CHECKPOINT_2026-12-31.md).
 
 **Release gate:** No production SQL, grants, RLS, function, view, migration or deployment changes. Prepare and validate a forward-only remediation in disposable CI PostgreSQL, reconcile the actual production migration source, then require explicit authorization before any persistent change.
+
+
+### Existing security remediation track — no duplicate work
+
+- The confirmed profile-role and owner-rights-view blockers are already addressed by the proposal in [PR #119](https://github.com/beteh2121-prog/hageez/pull/119), branch `security/production-rls-view-hardening`, head `a9fb3f2ad79865e2085b19d5b2c60c3fbe9dfe60`.
+- Its exact-head CI [#52994588002](https://github.com/beteh2121-prog/hageez/actions/runs/52994588002) passed 5/5, including isolated PostgreSQL security regression tests and Worker builds.
+- PR #119 remains draft/open/unmerged. SQL is proposal-only under `supabase/sql`; not a migration and not applied to persistent databases. Do not create a duplicate fix.
+- `handle_new_user()` EXECUTE ACL/search_path hardening remains separate and requires compatibility review.
+- This CI result does not authorize production changes. Migration provenance, final schema compatibility, non-production integration acceptance and explicit production authorization remain required.
