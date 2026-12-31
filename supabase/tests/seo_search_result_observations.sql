@@ -56,16 +56,62 @@ begin
 end;
 $seo_serp_observation_manifest$;
 
--- Constraint behavior: reject unsupported devices, unsafe URLs and unverified
--- "verified" rows. Authenticated role tests remain in the RLS harness.
+-- Exercise database constraints with a transaction-local test identity.
+begin;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000099', true);
 do $seo_serp_observation_constraints$
+declare
+  v_project_id uuid;
 begin
-  if not exists (
-    select 1 from pg_constraint
-    where conrelid = 'public.seo_search_result_observations'::regclass
-      and conname = 'seo_search_result_observations_device_check'
-  ) then raise exception 'SERP device constraint is missing'; end if;
+  insert into public.seo_research_projects (title, content_type, topic, target_market, device)
+  values ('SERP observation constraint fixture', 'book', 'SERP observation constraints', 'United States', 'all')
+  returning id into v_project_id;
+
+  insert into public.seo_search_result_observations (
+    project_id, query, locale, market, device, observed_at, source_type,
+    position, result_type, title
+  ) values (
+    v_project_id, 'Orthodox study books', 'en-US', 'United States', 'tablet',
+    now(), 'editor_entered', 1, 'organic', 'Valid manual observation'
+  );
+
+  begin
+    insert into public.seo_search_result_observations (
+      project_id, query, locale, market, device, observed_at, source_type,
+      position, result_type, title
+    ) values (
+      v_project_id, 'Orthodox study books', 'en-US', 'United States', 'all',
+      now(), 'editor_entered', 1, 'organic', 'Invalid all-device observation'
+    );
+    raise exception 'An all-device observation unexpectedly passed validation';
+  exception when check_violation then null;
+  end;
+
+  begin
+    insert into public.seo_search_result_observations (
+      project_id, query, locale, market, device, observed_at, source_type,
+      position, result_type, title, result_url
+    ) values (
+      v_project_id, 'Orthodox study books', 'en-US', 'United States', 'mobile',
+      now(), 'editor_entered', 1, 'organic', 'Credential URL', 'https://user:pass@example.org'
+    );
+    raise exception 'An embedded-credential URL unexpectedly passed validation';
+  exception when check_violation then null;
+  end;
+
+  begin
+    insert into public.seo_search_result_observations (
+      project_id, query, locale, market, device, observed_at, source_type,
+      position, result_type, title, verification_status
+    ) values (
+      v_project_id, 'Orthodox study books', 'en-US', 'United States', 'mobile',
+      now(), 'editor_entered', 1, 'organic', 'Invalid verified row', 'verified'
+    );
+    raise exception 'A verified row without a reviewer unexpectedly passed validation';
+  exception when check_violation then null;
+  end;
 end;
 $seo_serp_observation_constraints$;
+rollback;
 
 \echo 'SERP observation schema and privilege manifest passed.'
