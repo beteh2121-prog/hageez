@@ -548,4 +548,43 @@ describe('SEO research workspace UI', () => {
     });
   });
 
+  it('shows manual intent analysis and requires a reason for an editor override', async () => {
+    const mock = createQueryClient();
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Prewriting decision test' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Ethiopian Orthodox study book' } });
+    fireEvent.change(screen.getByLabelText(/Locale/), { target: { value: 'am-ET' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+
+    expect(await screen.findByRole('heading', { name: 'Prewriting decision test' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Search intent & pre-writing decision' })).toBeTruthy();
+    expect(screen.getByText('unclear')).toBeTruthy();
+    expect(screen.getByText(/does not yet support locale "am-ET"/)).toBeTruthy();
+    expect(screen.getByText(/not a live SERP result/)).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Evidence readiness'), { target: { value: 'adequate' } });
+    fireEvent.change(screen.getByLabelText('Selected action'), { target: { value: 'proceed' } });
+    fireEvent.change(screen.getByLabelText('Decision rationale'), {
+      target: { value: 'The editor has reviewed the available first-party evidence.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
+
+    expect(mockToast.error).toHaveBeenCalledWith(
+      'Explain why the selected action differs from the recommendation.',
+    );
+
+    fireEvent.change(screen.getByLabelText(/Override reason/), {
+      target: { value: 'Manual review supports proceeding despite unsupported automated locale rules.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(/held only in this browser session/);
+    expect(mockToast.success).toHaveBeenCalledWith(
+      'Decision draft prepared in this session. Audit-history saving is not enabled yet.',
+    );
+  });
+
 });
