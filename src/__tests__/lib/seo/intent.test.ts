@@ -17,7 +17,7 @@ describe('analyzeSearchIntent', () => {
       { query: 'what is Timkat', intent: 'informational' },
       { query: 'best Ethiopian Orthodox study books', intent: 'commercial-investigation' },
       { query: 'buy an Ethiopian Orthodox study book', intent: 'transactional' },
-      { query: 'official website for HaGeez', intent: 'navigational' },
+      { query: 'login to HaGeez', intent: 'navigational' },
     ] as const;
 
     for (const item of cases) {
