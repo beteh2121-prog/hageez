@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { Plus, Search, Link2, Save, FileText, Layers3, Pencil, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import Breadcrumb from '@/components/admin/Breadcrumb';
+import SeoResearchCandidatesPanel from '@/components/admin/SeoResearchCandidatesPanel';
 import { createClient } from '@/lib/supabase/client';
 import { assessResearchProjectForPrewriting } from '@/lib/seo/prewriting-workspace-adapter';
 import {
@@ -840,6 +841,8 @@ ${source.title || source.url}`)) return;
                     {!loadingDetails && sources.length === 0 && <li className="text-xs text-charcoal/40">No source references saved.</li>}
                   </ul>
                 </section>
+
+                <SeoResearchCandidatesPanel projectId={selectedProject.id} supabase={supabase} />
 
                 <section className="rounded-brand-md border border-gold/10 bg-white p-5 shadow-gold-sm">
                   <div className="mb-3 flex items-center gap-2">
