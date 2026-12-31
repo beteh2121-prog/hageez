@@ -178,7 +178,7 @@ export default function SeoResearchCandidatesPanel({
       } else if (data) {
         if (activeProjectId.current === targetProjectId) {
           setCandidates((current) => current.map((item) =>
-            item.id === candidate.id ? data as ResearchCandidate : item
+            item.id === candidate.id ? data as unknown as ResearchCandidate : item
           ));
         }
         toast.success('Candidate review status updated.');
