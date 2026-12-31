@@ -169,7 +169,7 @@ export default function SeoSearchObservationsPanel({
     if (error) {
       toast.error(error.message || 'Could not save the SERP observation.');
     } else if (data) {
-      setObservations((current) => [data as StoredObservation, ...current]);
+      setObservations((current) => [data as StoredObservation, ...current.filter((item) => item.id !== data.id)]);
       setPosition('1');
       setProviderName('');
       setTitle('');
