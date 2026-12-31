@@ -224,7 +224,7 @@ describe('SEO research workspace UI', () => {
     fireEvent.change(screen.getByLabelText(/Search intent notes/), {
       target: { value: 'Readers are comparing reliable study resources.' },
     });
-    fireEvent.change(screen.getByLabelText(/Confidence/), { target: { value: 'medium' } });
+    fireEvent.change(screen.getByLabelText(/Editor Confidence \(brief\)/), { target: { value: 'medium' } });
     fireEvent.change(screen.getByLabelText(/Recommended format/), { target: { value: 'Detailed guide' } });
     fireEvent.change(screen.getByLabelText(/Unique angle/), { target: { value: 'Grounded source notes and clear context.' } });
     fireEvent.change(screen.getByLabelText(/Outline/), { target: { value: 'Overview\nKey details' } });
@@ -481,7 +481,7 @@ describe('SEO research workspace UI', () => {
     fireEvent.change(screen.getByLabelText(/Search intent notes/), {
       target: { value: 'Readers need a reliable comparison.' },
     });
-    fireEvent.change(screen.getByLabelText(/Confidence/), { target: { value: 'high' } });
+    fireEvent.change(screen.getByLabelText(/Editor Confidence \(brief\)/), { target: { value: 'high' } });
     fireEvent.change(screen.getByLabelText(/Recommended format/), { target: { value: 'Evidence-led guide' } });
     fireEvent.change(screen.getByLabelText(/Unique angle/), {
       target: { value: 'Use verified sources and clear context.' },
@@ -501,7 +501,7 @@ describe('SEO research workspace UI', () => {
         'value',
         'Readers need a reliable comparison.',
       );
-      expect(screen.getByLabelText(/Confidence/)).toHaveProperty('value', 'high');
+      expect(screen.getByLabelText(/Editor Confidence \(brief\)/)).toHaveProperty('value', 'high');
       expect(screen.getByLabelText(/Recommended format/)).toHaveProperty('value', 'Evidence-led guide');
       expect(screen.getByLabelText(/Unique angle/)).toHaveProperty(
         'value',
@@ -572,9 +572,11 @@ describe('SEO research workspace UI', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
 
-    expect(mockToast.error).toHaveBeenCalledWith(
-      'Explain why the selected action differs from the recommendation.',
-    );
+    await waitFor(() => {
+      expect(mockToast.error).toHaveBeenCalledWith(
+        'Explain why the selected action differs from the recommendation.',
+      );
+    });
 
     fireEvent.change(screen.getByLabelText(/Override reason/), {
       target: { value: 'Manual review supports proceeding despite unsupported automated locale rules.' },
