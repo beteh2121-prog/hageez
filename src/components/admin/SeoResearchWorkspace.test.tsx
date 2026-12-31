@@ -30,6 +30,7 @@ function createQueryClient(options?: {
   let sourceInsertCalls = 0;
   let sourceUpdateCalls = 0;
   let projectListReads = 0;
+  let lastProjectUpdate: Record<string, unknown> | null = null;
   let decisionInsertCalls = 0;
   let lastDecisionPayload: Record<string, unknown> | null = null;
   const decisionHistoryRows = [...(options?.decisionHistory ?? [])];
@@ -78,6 +79,7 @@ function createQueryClient(options?: {
         } else if (method === 'update') {
           operation = 'update';
           inserted = value as Record<string, unknown>;
+          if (table === 'seo_research_projects') lastProjectUpdate = inserted;
         } else if (method === 'delete') {
           operation = 'delete';
         } else if (method === 'upsert') {
@@ -201,6 +203,7 @@ function createQueryClient(options?: {
     getSourceUpdateCalls: () => sourceUpdateCalls,
     getProjectListReads: () => projectListReads,
     getInsertedProjects: () => insertedProjects,
+    getLastProjectUpdate: () => lastProjectUpdate,
     getDecisionInsertCalls: () => decisionInsertCalls,
     getLastDecisionPayload: () => lastDecisionPayload,
     getCandidateInsertCalls: () => candidateInsertCalls,
@@ -955,6 +958,20 @@ describe('SEO research workspace UI', () => {
     expect(mock.getInsertedProjects()[0]).toMatchObject({
       target_market: 'United States',
       device: 'tablet',
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Edit project/ }));
+    const marketInputs = screen.getAllByLabelText(/Target market/);
+    const deviceInputs = screen.getAllByLabelText(/Device focus/);
+    fireEvent.change(marketInputs[marketInputs.length - 1], { target: { value: 'Ethiopia' } });
+    fireEvent.change(deviceInputs[deviceInputs.length - 1], { target: { value: 'mobile' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save project changes/ }));
+
+    expect(await within(contextRegion).findByText('Ethiopia')).toBeTruthy();
+    expect(within(contextRegion).getByText('mobile')).toBeTruthy();
+    expect(mock.getLastProjectUpdate()).toMatchObject({
+      target_market: 'Ethiopia',
+      device: 'mobile',
     });
   });
 
