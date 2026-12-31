@@ -37,6 +37,9 @@ create table public.seo_keyword_metrics (
       and evidence_source_id is not null and evidence_source_url is not null
       and evidence_source_captured_at is not null)
   ),
+  constraint seo_keyword_metrics_finite_value_check check (
+    value is null or value::text not in ('NaN', 'Infinity', '-Infinity')
+  ),
   constraint seo_keyword_metrics_provider_check check (
     (status = 'provider_reported'
       and provider_name is not null
