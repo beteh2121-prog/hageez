@@ -39,6 +39,7 @@ begin
 end;
 $candidate_privileges$;
 
+-- A customer can neither read nor insert candidates.
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
@@ -63,34 +64,34 @@ end;
 $candidate_customer$;
 rollback;
 
+-- Editor creates candidates; admin can update them without changing the creator.
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
 do $candidate_editor$
 declare
-  v_project uuid;
-  v_term uuid;
-  v_question uuid;
-  v_created_by uuid;
-  v_updated_by uuid;
+  v_project uuid := '30000000-0000-0000-0000-000000000003';
+  v_term uuid := '40000000-0000-0000-0000-000000000003';
+  v_question uuid := '40000000-0000-0000-0000-000000000004';
   v_created_at timestamptz;
-  v_updated_at timestamptz;
 begin
   insert into public.seo_research_projects (
-    title, content_type, topic, primary_keyword, locale
+    id, title, content_type, topic, primary_keyword, locale
   ) values (
+    v_project,
     'Related terms and questions acceptance',
     'blog_article',
     'Ethiopian Orthodox books',
     'Ethiopian Orthodox books',
     'en-US'
-  ) returning id into v_project;
+  );
 
   insert into public.seo_research_candidates (
-    project_id, candidate_type, candidate_text, source_type,
+    id, project_id, candidate_type, candidate_text, source_type,
     evidence_url, evidence_title, evidence_publisher, evidence_captured_at,
     verification_status, editorial_note
   ) values (
+    v_term,
     v_project,
     'related_term',
     '  Ethiopian Orthodox Books!  ',
@@ -101,33 +102,32 @@ begin
     '2026-12-31T10:00:00Z',
     'unverified',
     'Editor-supplied term supported by the saved source reference.'
-  ) returning id, created_by, updated_by, created_at, updated_at
-    into v_term, v_created_by, v_updated_by, v_created_at, v_updated_at;
-
-  if v_created_by <> auth.uid() or v_updated_by <> auth.uid()
-    or v_created_at is null or v_updated_at is null then
-    raise exception 'database did not assign candidate actor/timestamps';
-  end if;
+  );
 
   if not exists (
     select 1 from public.seo_research_candidates
     where id = v_term
+      and created_by = auth.uid()
+      and updated_by = auth.uid()
+      and created_at is not null
+      and updated_at is not null
       and normalized_text = 'ethiopian orthodox books'
       and evidence_url = 'https://example.org/orthodox-books'
       and evidence_title = 'Reference catalogue'
   ) then
-    raise exception 'candidate normalization or evidence snapshot failed';
+    raise exception 'database audit assignment, normalization or evidence snapshot failed';
   end if;
 
   insert into public.seo_research_candidates (
-    project_id, candidate_type, candidate_text, source_type, verification_status
+    id, project_id, candidate_type, candidate_text, source_type, verification_status
   ) values (
+    v_question,
     v_project,
     'question',
     'What is the meaning of Timkat?',
     'editor_entered',
     'unverified'
-  ) returning id into v_question;
+  );
 
   begin
     insert into public.seo_research_candidates (
@@ -202,42 +202,21 @@ begin
   ) then
     raise exception 'question-style candidate was not saved';
   end if;
-
-  delete from public.seo_research_projects where id = v_project;
-  if exists (select 1 from public.seo_research_candidates where project_id = v_project) then
-    raise exception 'candidate rows did not cascade with project deletion';
-  end if;
 end;
 $candidate_editor$;
-rollback;
 
-begin;
+reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000003', true);
 do $candidate_admin$
-declare
-  v_project uuid;
-  v_candidate uuid;
 begin
-  insert into public.seo_research_projects (
-    title, content_type, topic, locale
-  ) values (
-    'Admin candidate update acceptance', 'book', 'Study book', 'en-US'
-  ) returning id into v_project;
-
-  insert into public.seo_research_candidates (
-    project_id, candidate_type, candidate_text, source_type, verification_status
-  ) values (
-    v_project, 'related_term', 'Editor-owned candidate', 'editor_entered', 'unverified'
-  ) returning id into v_candidate;
-
   update public.seo_research_candidates
   set candidate_text = 'Admin-updated candidate'
-  where id = v_candidate;
+  where id = '40000000-0000-0000-0000-000000000003';
 
   if not exists (
     select 1 from public.seo_research_candidates
-    where id = v_candidate
+    where id = '40000000-0000-0000-0000-000000000003'
       and created_by = '00000000-0000-0000-0000-000000000002'
       and updated_by = auth.uid()
       and candidate_text = 'Admin-updated candidate'
@@ -245,7 +224,15 @@ begin
     raise exception 'admin could not update another editor candidate while preserving creator';
   end if;
 
-  delete from public.seo_research_projects where id = v_project;
+  delete from public.seo_research_projects
+  where id = '30000000-0000-0000-0000-000000000003';
+
+  if exists (
+    select 1 from public.seo_research_candidates
+    where project_id = '30000000-0000-0000-0000-000000000003'
+  ) then
+    raise exception 'candidate rows did not cascade with project deletion';
+  end if;
 end;
 $candidate_admin$;
 rollback;
