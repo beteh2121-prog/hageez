@@ -1044,3 +1044,10 @@ PR #149 implementation head `beec41cb596cfc3d0dc4b25fdec5adff09288927` passed ex
 
 ### Phase status and next action
 Phase 2 remains **In progress**. Do not treat the production task as a single-column market migration: production has no SEO research foundation. Continue read-only reconciliation of the test decision-history schema provenance and the complete production baseline. Then prepare one ordered, reviewed SEO schema rollout contract covering the full workspace foundation plus target-market/device requirements. No database writes, migrations, merges or deployments were made.
+
+
+## 2026-12-31 — Isolated SEO schema drift discovered
+
+The persistent isolated Supabase project is not yet a reproducible source baseline. Read-only comparison found that its SEO foundation tables contain profile foreign keys with `ON DELETE SET NULL`, despite the tracked foundation SQL explicitly requiring audit actor UUIDs to survive profile deletion without profile FKs. Its live source URL checks also omit the tracked embedded-credential rejection clauses. The `seo_prewrite_decisions` table exists with append-only protections but lacks a corresponding entry in the test project's migration history.
+
+The ephemeral PostgreSQL CI suite executes tracked SQL artifacts separately; its green result does not establish that the persistent test project matches those artifacts. Do not repair or extend either Supabase project in place. Reconcile the untracked test setup and schema differences first, then establish a deterministic, reviewed replay source. Phase 2 remains In Progress; no database changes were made.
