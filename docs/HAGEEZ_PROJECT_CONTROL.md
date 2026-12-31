@@ -1916,7 +1916,7 @@ The isolated PostgreSQL CI suite now replays the reviewed SEO SQL artifacts from
 3. `supabase/sql/seo_prewrite_decision_history.sql` — append-only decision history, snapshot validation, RLS, scoped insert grants and row/TRUNCATE guards.
 4. `supabase/tests/seo_schema_manifest.sql` — catalog assertions after the role/lifecycle tests.
 
-The order is encoded by the includes in `supabase/tests/seo_research_rls.sql`; candidate and decision test files each include their corresponding table-creation artifact before testing it. This is a **clean replay of tracked SQL artifacts in ephemeral CI PostgreSQL**, not a replay of the persistent Supabase migration ledger and not proof of persistent-project equivalence.
+The order is encoded by `supabase/tests/seo_workspace_clean_replay.sql`, invoked from `supabase/tests/blog_cms_rls.sql` before the role/lifecycle tests. It applies the three creation artifacts and then the manifest; the functional test files no longer create schema objects. This is a **clean replay of tracked SQL artifacts in ephemeral CI PostgreSQL**, not a replay of the persistent Supabase migration ledger and not proof of persistent-project equivalence.
 
 ### Manifest coverage added
 
