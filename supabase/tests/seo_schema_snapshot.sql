@@ -166,30 +166,17 @@ select jsonb_pretty(jsonb_build_object(
   'extension_dependencies', coalesce((
     select jsonb_agg(jsonb_build_object(
       'extension', e.extname,
-      'object_type', case d.classid
-        when 'pg_class'::regclass then 'relation'
-        when 'pg_proc'::regclass then 'function'
-        when 'pg_type'::regclass then 'type'
-        else d.classid::regclass::text
-      end,
-      'object_name', case d.classid
-        when 'pg_class'::regclass then (
-          select c.relname from pg_class c where c.oid = d.objid
-        )
-        when 'pg_proc'::regclass then (
-          select p.proname from pg_proc p where p.oid = d.objid
-        )
-        when 'pg_type'::regclass then (
-          select t.typname from pg_type t where t.oid = d.objid
-        )
-        else d.objid::text
-      end
-    ) order by e.extname, d.classid::regclass::text, d.objid)
+      'object_type', identified.type,
+      'schema', identified.schema,
+      'name', identified.name,
+      'identity', identified.identity
+    ) order by e.extname, identified.type, identified.identity)
     from pg_depend d
     join pg_extension e
       on d.refclassid = 'pg_extension'::regclass
      and d.refobjid = e.oid
      and d.deptype = 'e'
+    cross join lateral pg_identify_object(d.classid, d.objid, d.objsubid) identified
   ), '[]'::jsonb)
 ));
 
