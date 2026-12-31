@@ -939,3 +939,14 @@ PR #148 is the validation-only mirror of the exact PR #147 head `334bc38d550117e
 4. Keep PRs #124/#125/#127 open until PR #147 is validated and the replacement/stacking relationship is reconciled; do not close or merge them prematurely.
 
 No PR was merged, no production database change or deployment occurred, and no provider integration was added.
+
+
+## 2026-12-31 — Superseding migration-baseline and integration checkpoint
+
+PR #120 documentation head `09db5a6c4909a18ed1a915fbbcfeca863dcd626e` passed exact-head CI run [#53001071828](https://github.com/beteh2121-prog/hageez/actions/runs/53001071828), 5/5. PR #147 remains open/draft/unmerged at `334bc38d550117e85c2eee78722c3f04d37efd4f`; its validation-only PR #148 run #52996513051 passed 5/5. PR #145 remains open/draft/unmerged at `e99b51e528e62b614cfc2575c1301ad2ad8eb6fc`.
+
+PR #147 composes the existing keyword-evidence, SERP-observation and snapshot contracts against shared SearchContext. It does not yet wire them into the research workspace or persist target market. Phase 2 remains In progress; Phase 1 authenticated non-production browser acceptance and production migration/security provenance remain open.
+
+A new read-only production catalog pass reconfirmed 19 public tables (all RLS-enabled), 2 views, 19 functions, 68 indexes, 39 policies, 18 non-internal triggers, 84 constraints and 5 extensions. Storage buckets currently include `avatars`, `blog-media`, `covers` and `downloads`. Current categories schema has `parent_id` and no `kind`, while tracked `categories.sql` and `categories_tree.sql` describe different schema generations; their deployed sequence is not proven. Eleven tracked SQL files contain base CREATE TABLE definitions for only 11 of 19 production tables. The eight tables without a tracked base CREATE definition are `affiliate_clicks`, `download_purchases`, `downloads`, `kdp_books`, `merch`, `orders`, `profiles` and `webhook_logs`. The original SQL for migration `20261224153134_create_blog_media_storage_bucket` remains unrecovered. The current files are not a complete ordered bootstrap.
+
+**Next action:** continue read-only, object-level reconciliation of the 11 tables with tracked CREATE sources against live columns/defaults, constraints, indexes, triggers, policies and grants, then record all source-only/live-only differences. Do not apply even a test-schema migration until the baseline and additive migration plan have been reviewed. No production or test database writes, merges or deployments occurred.
