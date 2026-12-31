@@ -171,3 +171,15 @@ This section supersedes older pending-CI statements in this checkpoint.
 
 ### Next acceptance work
 Prepare credential-safe authenticated browser acceptance for project create/edit/reload, saved SearchContext, source lifecycle, SERP capture/review, keyword metric capture and evidence snapshots, and customer/editor/admin access boundaries. Do not write to persistent Supabase projects without explicit authorization. Continue read-only provenance recovery; if original creation events cannot be established, record the gap and design a forward-only, reviewable reconciliation/bootstrap plan. Then proceed to the Phase 2 research-to-content-brief vertical slice.
+## Superseding migration-provenance evidence — 2026-12-31
+
+Read-only PostgreSQL logs for isolated test project `bqqyypubmndfvonortbr` now provide timing evidence for both table-creation SQL submissions:
+- `public.seo_prewrite_decisions` (created by file `supabase/sql/seo_prewrite_decision_history.sql`): SQL submission logged at `2026-12-31T12:25:49.408Z`; subsequent `submission_key` alteration logged at `12:28:35.638Z`.
+- `public.seo_research_candidates`: SQL submission logged at `2026-12-31T13:43:33.379Z`; a duplicate CREATE attempt logged at `14:26:03.459Z` failed with SQLSTATE `42P07` because the relation already existed.
+- Both tables are present in the current public catalog with RLS enabled. The actual table name is `seo_prewrite_decisions`; there is no `seo_prewrite_decision_history` table.
+- The live migration ledger remains five entries and contains only the two later candidate hardening migrations, not either table-creation event. PR #137 documents application of the decision-table SQL; PR #139 documents the candidate table pre-existed and was not recreated. Keep the missing creation-ledger entries as explicit historical gaps; do not invent or backfill migration versions.
+- These are read-only log/catalog observations. No SQL write, DDL or data mutation was performed.
+
+## Browser acceptance gap
+
+Current Vitest/Testing Library tests mock the Supabase client and cover the workspace and panels; SQL authorization tests run in ephemeral PostgreSQL. The repository has no Playwright dependency and CI has no browser/E2E job, so authenticated browser acceptance is not yet complete. Next, define a disposable authenticated browser environment and suite without using persistent Supabase projects or adding persistent test accounts. A local Supabase route requires a reproducible local config/schema baseline first.
