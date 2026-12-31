@@ -803,3 +803,8 @@ Phase 2's manual-first deterministic core is substantially implemented and CI-ve
 The exit review identified two concrete domain gaps: (1) a dedicated target-market field is absent from the research-project contract (locale, language, device and audience exist but are not substitutes); and (2) provider-neutral SERP observation/result-format and keyword-suggestion contracts are not yet implemented. No provider has been evaluated or selected, so live SERP/volume/KD and provider outage/quota/partial-response tests remain deferred until a provider adapter is approved. Authenticated non-production browser acceptance also remains outstanding.
 
 Next work package: add pure TypeScript provider-neutral search-context and observation contracts, including separate target market, provenance and validation, with unit tests only. Do not add a database migration or provider integration in that package. Persistence planning waits for migration-baseline/provenance reconciliation. Phase 2 is not complete and Phase 3 must not be declared active until Phase 2 exit criteria are satisfied.
+
+
+## 2026-12-31 — Search-context contract review refinement
+
+The provider-neutral Phase 2 search-context contract is in draft PR #145 (validation mirror #146). Its first head passed 5/5 CI, then post-CI review tightened locale validation using BCP-47 canonicalization, required timezone-qualified retrieval timestamps, removed an arbitrary sample-size maximum, and added edge-case tests. Refined head `368f83092c726b09d4d53e2824a51baa432381d9` has exact-head CI run #52991117590 queued/pending. Phase 2 remains in progress; do not treat the prior green run as certification of this refined head.
