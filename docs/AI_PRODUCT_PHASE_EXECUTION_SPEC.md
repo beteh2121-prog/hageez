@@ -833,3 +833,12 @@ This review is against the Phase 2 requirements above and the code at PR #143 he
 5. Only then reassess Phase 2 exit criteria and Phase 3 dependency readiness.
 
 The previous green CI results remain valid for their exact code heads: PR #143 `bca438c589c611090758629435c3d6463bee92c2` run #52985037299 (5/5) and documentation PR #120 prior head `b4cf0d3bfcaae99d994d9ae4434ce344aac8ded9` run #52987836962 (5/5). This new review documentation requires its own exact-head CI.
+
+
+## 2026-12-31 — Search-context contract review refinements
+
+The provider-neutral search-context work package is in draft PR #145, with validation-only PR #146. The first implementation head `fc75e0272dd9d426b780b8fc45dd80cbe2d5fdad` passed 5/5 CI in run #52989811981. A subsequent code review identified three contract-quality refinements: use the platform BCP-47 canonicalizer rather than a permissive regex, require an explicit timezone on retrieval timestamps, and avoid an arbitrary sample-size maximum tied to no provider contract.
+
+Those refinements and additional edge-case tests are now on head `368f83092c726b09d4d53e2824a51baa432381d9`. Exact-head CI run #52991117590 is queued/pending at the time of this update. Do not claim the refined head passed until all five jobs complete. PR #146 validates the full stacked branch against main; its incremental change over the PR #143 parent is only the search-context source and tests. PR #146 is validation-only and must not be merged.
+
+The domain contract still does not implement provider calls, persistence, UI wiring, target-market migration or live SERP/keyword metrics. Those remain separate later gates.
