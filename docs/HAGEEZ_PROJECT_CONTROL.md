@@ -2058,3 +2058,12 @@ Both persistent Supabase projects remain read-only. No persistent database write
 3. Continue the read-only historical schema provenance dossier. Only after that gate is satisfied should a separately reviewed, explicitly authorized test-project migration be considered.
 4. Perform credential-safe authenticated non-production browser acceptance when authorized. Do not substitute mocked tests for this gate.
 5. Keep Phase 2 **In Progress** until all phase exit criteria are evidenced.
+
+
+## 2026-12-31 — PR #153 exact-head acceptance update
+
+- PR #153 earlier head `7ca4a53d1b34d565405114e5a14e0baa35b3425a` completed **5/5 CI jobs** in [run #53026910555](https://github.com/beteh2121-prog/hageez/actions/runs/53026910555): lint/TypeScript, unit tests, isolated PostgreSQL RLS + clean replay + target-market/tablet acceptance + catalog manifest/snapshot/hash gate, isolated B2 Worker build, and application/Cloudflare Worker build.
+- Added a further UI acceptance assertion covering editing an existing project's saved target market and device, in addition to create/reload display coverage.
+- Current PR #153 head: `cd90906e33174e7ade64665f0295dd8bcb030963`; exact-head run [#53027598562](https://github.com/beteh2121-prog/hageez/actions/runs/53027598562) is in progress. Its database lane and B2 build have passed; lint/TypeScript, unit tests and application/Cloudflare build remain pending.
+- The first run of the additional edit assertion exposed only a TypeScript noUncheckedIndexedAccess issue in test selectors. The test now explicitly guards missing selectors before firing events; the current exact-head CI is verifying that correction.
+- No persistent Supabase writes, migrations, PR merges or deployments occurred. The candidate SQL is exercised only in ephemeral CI PostgreSQL. Phase 2 remains **In Progress**.
