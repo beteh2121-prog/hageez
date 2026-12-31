@@ -48,7 +48,7 @@ describe('research project shared search-context adapter', () => {
   it('reports invalid saved locale rather than silently normalizing it', () => {
     const result = assessResearchProjectSearchContext({
       ...project,
-      locale: 'English',
+      locale: 'en_US',
     });
 
     expect(result.errors).toContain('Locale must be a valid BCP-47 language tag.');
