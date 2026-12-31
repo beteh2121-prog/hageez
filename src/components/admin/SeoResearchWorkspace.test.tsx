@@ -200,6 +200,7 @@ function createQueryClient(options?: {
     getSourceInsertCalls: () => sourceInsertCalls,
     getSourceUpdateCalls: () => sourceUpdateCalls,
     getProjectListReads: () => projectListReads,
+    getInsertedProjects: () => insertedProjects,
     getDecisionInsertCalls: () => decisionInsertCalls,
     getLastDecisionPayload: () => lastDecisionPayload,
     getCandidateInsertCalls: () => candidateInsertCalls,
@@ -951,7 +952,7 @@ describe('SEO research workspace UI', () => {
     expect(within(contextRegion).getByText('United States')).toBeTruthy();
     expect(within(contextRegion).getByText('tablet')).toBeTruthy();
     expect(within(contextRegion).getByText(/not verified SERP observations/)).toBeTruthy();
-    expect(mock.insertedProjects[0]).toMatchObject({
+    expect(mock.getInsertedProjects()[0]).toMatchObject({
       target_market: 'United States',
       device: 'tablet',
     });
