@@ -82,7 +82,7 @@ begin
   end if;
 
   new.normalized_text := lower(
-    regexp_replace(btrim(new.candidate_text), '[[:space:][:punct:]]+', ' ', 'g')
+    btrim(regexp_replace(btrim(new.candidate_text), '[[:space:][:punct:]]+', ' ', 'g'))
   );
 
   if tg_op = 'INSERT' then
