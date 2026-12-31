@@ -2355,3 +2355,15 @@ No merge, deployment, production SQL, persistent test-database write, migration,
 - No hosted Supabase writes, production SQL/migrations, merge, deployment, secrets change or publishing action occurred.
 
 **Next exact task:** have the PR branch synchronized by a workflow-triggering repository push so CI runs against `12d3c7014e8a9156bb94815ffe0a44f3e66cc641`. Inspect the complete run before declaring the database-owned verification fix or project-scope acceptance verified. Keep Phase 2 In Progress.
+
+
+## Superseding Phase 2 exact-head acceptance checkpoint — 2027-01-01
+
+- PR [#153](https://github.com/beteh2121-prog/hageez/pull/153) remains open, draft and unmerged at exact feature head `ed310092cdb8dc7fb9566f54db09a6c613c24330`.
+- Exact-head CI [run #53050929561](https://github.com/beteh2121-prog/hageez/actions/runs/53050929561) completed successfully: **6/6 jobs passed** — authenticated Playwright browser acceptance against disposable local Supabase; isolated PostgreSQL/RLS clean replay and catalog snapshot; lint/TypeScript; unit tests; application + Cloudflare Worker build; isolated B2 diagnostic Worker build.
+- The browser acceptance job successfully started the disposable local Supabase stack, replayed tracked SEO SQL artifacts, provisioned local-only editor/admin/customer accounts, type-checked and ran the Playwright suite, then stopped the local stack. This closes the previously pending initial authenticated-browser CI gate for the covered workflows. It does not establish persistent hosted test-project migration provenance or complete every possible cross-role API permission scenario.
+- The latest unit-test correction makes the Supabase test double reproduce the database trigger default (new observations are `unverified`) while preserving the explicit assertion that the client insert payload must not set the protected `verification_status` column.
+- The browser workflow includes project switching and checks that saved brief, source, keyword metric and SERP observation data are scoped to the selected project for the same editorial user. Do not describe this as cross-editor tenant isolation.
+- PR #153 still contains unexecuted candidate SQL relative to both persistent Supabase projects. Production project `ppyvxclxdyyvtrmeklqq` and persistent test project `bqqyypubmndfvonortbr` remain read-only. Historical out-of-band table-creation provenance and a safe, reproducible migration/bootstrap reconciliation remain open.
+- PR #120 docs branch head `7ad62c53d5811c70a3c4cd72da23d3e81393ccb9` independently passed [run #53048871497](https://github.com/beteh2121-prog/hageez/actions/runs/53048871497), **5/5 jobs**. The current documentation update will require a new exact-head run.
+- Phase 2 remains **In Progress**. Next engineering slice: complete the remaining role-boundary acceptance review and reconcile schema/migration provenance, then continue the research-to-content-brief workflow. No hosted SQL writes, migrations, merge, deployment, secrets change or publishing occurred.
