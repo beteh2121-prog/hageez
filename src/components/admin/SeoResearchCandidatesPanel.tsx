@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { createClient } from '@/lib/supabase/client';
 
@@ -59,6 +59,7 @@ export default function SeoResearchCandidatesPanel({
   projectId,
   supabase,
 }: SeoResearchCandidatesPanelProps) {
+  const activeProjectId = useRef(projectId);
   const [candidates, setCandidates] = useState<ResearchCandidate[]>([]);
   const [candidateType, setCandidateType] = useState<CandidateType>('related_term');
   const [candidateText, setCandidateText] = useState('');
@@ -71,6 +72,12 @@ export default function SeoResearchCandidatesPanel({
 
   useEffect(() => {
     let cancelled = false;
+    activeProjectId.current = projectId;
+    setCandidates([]);
+    setCandidateType('related_term');
+    setCandidateText('');
+    setEvidenceUrl('');
+    setEvidenceTitle('');
 
     async function loadCandidates() {
       setLoading(true);
@@ -99,11 +106,12 @@ export default function SeoResearchCandidatesPanel({
     const text = candidateText.trim();
     if (!text || saving) return;
 
+    const targetProjectId = projectId;
     setSaving(true);
     const { data, error } = await supabase
       .from('seo_research_candidates')
       .insert({
-        project_id: projectId,
+        project_id: targetProjectId,
         candidate_type: candidateType,
         candidate_text: text,
         source_type: 'editor_entered',
@@ -117,10 +125,12 @@ export default function SeoResearchCandidatesPanel({
     if (error) {
       toast.error(error.message || 'Could not save this research candidate.');
     } else if (data) {
-      setCandidates((current) => [data as ResearchCandidate, ...current]);
-      setCandidateText('');
-      setEvidenceUrl('');
-      setEvidenceTitle('');
+      if (activeProjectId.current === targetProjectId) {
+        setCandidates((current) => [data as ResearchCandidate, ...current]);
+        setCandidateText('');
+        setEvidenceUrl('');
+        setEvidenceTitle('');
+      }
       toast.success('Research candidate saved.');
     }
     setSaving(false);
@@ -128,21 +138,24 @@ export default function SeoResearchCandidatesPanel({
 
   async function updateVerification(candidate: ResearchCandidate, status: VerificationStatus) {
     if (updatingId) return;
+    const targetProjectId = projectId;
     setUpdatingId(candidate.id);
     const { data, error } = await supabase
       .from('seo_research_candidates')
       .update({ verification_status: status })
       .eq('id', candidate.id)
-      .eq('project_id', projectId)
+      .eq('project_id', targetProjectId)
       .select(CANDIDATE_COLUMNS)
       .single();
 
     if (error) {
       toast.error(error.message || 'Could not update candidate verification.');
     } else if (data) {
-      setCandidates((current) => current.map((item) =>
-        item.id === candidate.id ? data as ResearchCandidate : item
-      ));
+      if (activeProjectId.current === targetProjectId) {
+        setCandidates((current) => current.map((item) =>
+          item.id === candidate.id ? data as ResearchCandidate : item
+        ));
+      }
       toast.success('Candidate review status updated.');
     }
     setUpdatingId(null);
@@ -150,17 +163,20 @@ export default function SeoResearchCandidatesPanel({
 
   async function removeCandidate(candidate: ResearchCandidate) {
     if (removingId || !window.confirm(`Remove this ${candidate.candidate_type === 'question' ? 'question' : 'related term'}?`)) return;
+    const targetProjectId = projectId;
     setRemovingId(candidate.id);
     const { error } = await supabase
       .from('seo_research_candidates')
       .delete()
       .eq('id', candidate.id)
-      .eq('project_id', projectId);
+      .eq('project_id', targetProjectId);
 
     if (error) {
       toast.error(error.message || 'Could not remove this research candidate.');
     } else {
-      setCandidates((current) => current.filter((item) => item.id !== candidate.id));
+      if (activeProjectId.current === targetProjectId) {
+        setCandidates((current) => current.filter((item) => item.id !== candidate.id));
+      }
       toast.success('Research candidate removed.');
     }
     setRemovingId(null);
