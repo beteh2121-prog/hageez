@@ -2067,3 +2067,17 @@ Both persistent Supabase projects remain read-only. No persistent database write
 - Current PR #153 head: `cd90906e33174e7ade64665f0295dd8bcb030963`; exact-head run [#53027598562](https://github.com/beteh2121-prog/hageez/actions/runs/53027598562) is in progress. Its database lane and B2 build have passed; lint/TypeScript, unit tests and application/Cloudflare build remain pending.
 - The first run of the additional edit assertion exposed only a TypeScript noUncheckedIndexedAccess issue in test selectors. The test now explicitly guards missing selectors before firing events; the current exact-head CI is verifying that correction.
 - No persistent Supabase writes, migrations, PR merges or deployments occurred. The candidate SQL is exercised only in ephemeral CI PostgreSQL. Phase 2 remains **In Progress**.
+
+
+## 2026-12-31 — PR #153 final exact-head CI passed
+
+- Current PR #153 head: `cd90906e33174e7ade64665f0295dd8bcb030963`.
+- Exact-head CI [run #53027598562](https://github.com/beteh2121-prog/hageez/actions/runs/53027598562) passed **5/5 jobs**:
+  1. Lint and TypeScript.
+  2. Unit tests, including create/edit persisted market and tablet workspace acceptance.
+  3. Isolated PostgreSQL Blog CMS RLS tests, clean SEO SQL replay, target-market/tablet assertions, catalog manifest, snapshot diff, artifact upload and pinned SHA-256 check.
+  4. Isolated B2 diagnostic Worker build.
+  5. Application build and Cloudflare Worker build.
+- PR #153 remains draft/open/unmerged. This is CI evidence only; it does not establish authenticated browser acceptance or persistent Supabase schema equivalence.
+- The candidate SQL migration remains unexecuted on production and isolated Supabase projects. Historical migration provenance remains an independent release gate.
+- No persistent DB writes, migrations, secrets changes, PR merges, deployments or publishing actions occurred. Phase 2 remains **In Progress**.
