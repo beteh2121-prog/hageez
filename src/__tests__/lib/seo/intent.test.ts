@@ -34,7 +34,7 @@ describe('analyzeSearchIntent', () => {
     expect(result.primaryIntent).toBe('mixed');
     expect(result.secondaryIntent).not.toBeNull();
     expect(result.confidence).toBe('low');
-    expect(result.explanation).toContain('mixed');
+    expect(result.explanation).toContain('signals for both');
   });
 
   it('uses whole-phrase boundaries and does not infer intent from substrings', () => {
