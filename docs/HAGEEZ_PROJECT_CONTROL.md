@@ -2191,3 +2191,27 @@ Detailed read-only evidence and remediation requirements are in [AI_PRODUCT_PHAS
 - PR #119 remains draft/open/unmerged. SQL is proposal-only under `supabase/sql`; not a migration and not applied to persistent databases. Do not create a duplicate fix.
 - `handle_new_user()` EXECUTE ACL/search_path hardening remains separate and requires compatibility review.
 - This CI result does not authorize production changes. Migration provenance, final schema compatibility, non-production integration acceptance and explicit production authorization remain required.
+
+## Superseding live verification — 2026-12-31 23:58 UTC+3
+
+This section supersedes earlier pending-CI statements above where they conflict.
+
+### Live repository and exact-head CI
+- main remains ca257b7721a91335a05c830a0720cd9487bac4ab.
+- Phase 2 implementation PR [#153](https://github.com/beteh2121-prog/hageez/pull/153) is open, draft and unmerged. Current head e573290b229e43df8c103263bff9502cd7a52caf passed all 5 exact-head CI jobs in [run #53033767935](https://github.com/beteh2121-prog/hageez/actions/runs/53033767935): lint/TypeScript, Blog CMS RLS tests, isolated B2 diagnostic Worker build, unit tests, and application/Cloudflare Worker build.
+- Documentation PR [#120](https://github.com/beteh2121-prog/hageez/pull/120) is open and unmerged. Its live head at verification was d472d50b6d3d368c5d59e12d541fecb8c4b03613, which passed all 5 exact-head CI jobs in [run #53036380781](https://github.com/beteh2121-prog/hageez/actions/runs/53036380781).
+- Earlier docs run #53035170857 also passed 5/5, but it belongs to the older 1f552097884c877c4a3ec26f131add2885aca7bc commit. Do not use it as evidence for a later branch head.
+- Required documents successfully fetched from the docs branch: project control, AI product master spec, implementation roadmap, phase execution spec, HaGeez project master, and original GitHub blueprint reference. The separately uploaded original blueprint remains the authoritative source; GitHub copy is a working reference.
+
+### Product and release status
+- Current roadmap: Phase 2, Track A (foundation/search intelligence), In Progress.
+- PR #153 contains the integrated persisted search scope, manual SERP observation capture/review and append-only source-backed keyword metric capture slices. Pinned clean-replay schema snapshot SHA-256 remains ef54ec555e0f0c61eacfe16bff929ec04b8d71750aae926f9d230259c1abc672.
+- All candidate SQL remains unexecuted outside ephemeral CI PostgreSQL. Production project ppyvxclxdyyvtrmeklqq and isolated test project bqqyypubmndfvonortbr remain unchanged/read-only.
+- Authenticated non-production browser acceptance and out-of-band persistent test-schema creation provenance remain unresolved release gates. CI success does not close either gate.
+- PR #153 and PR #120 remain unmerged; no deployment, persistent DB writes, migrations, secrets changes or publishing occurred.
+
+### Exact next work
+1. Prepare and execute credential-safe authenticated browser acceptance only in a disposable/non-persistent environment, or request explicit authorization before any persistent test-project write. Cover project create/edit/reload, saved SearchContext, source lifecycle, SERP capture/review, metric capture/provenance, and customer/editor/admin boundaries.
+2. Continue read-only provenance recovery for the isolated test project's unrecorded candidate and decision-history table creation. If no operation record exists, preserve the gap and design a forward-only bootstrap/reconciliation plan; never fabricate historical ledger entries.
+3. After contracts and acceptance path are clear, continue the Phase 2 research-to-content-brief vertical slice.
+4. Keep Phase 2 In Progress until all defined acceptance criteria are evidenced. Do not merge, apply SQL or deploy without explicit authorization.

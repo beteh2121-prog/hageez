@@ -157,3 +157,17 @@ Its proposal-only SQL:
 The proposal is accompanied by an isolated PostgreSQL regression suite that begins with broad production-shaped grants and checks customer/editor/admin/service_role behavior, role-field denial, profile UX fields, aggregate visibility, featured-content visibility and view ACLs. Exact-head CI [run #52994588002](https://github.com/beteh2121-prog/hageez/actions/runs/52994588002) passed **5/5** (lint/TypeScript, isolated PostgreSQL RLS/security tests, B2 diagnostic Worker build, unit tests, application/Cloudflare Worker build).
 
 PR #119 remains draft/open/unmerged. Its SQL is a proposal under `supabase/sql`, not a recorded migration, and has not been applied to either persistent project. The additional `handle_new_user()` function ACL/search_path finding remains explicitly outside PR #119 and requires separate compatibility review. No production fix is authorized by the passing CI result.
+
+## Superseding verification — 2026-12-31 23:58 UTC+3
+
+This section supersedes older pending-CI statements in this checkpoint.
+
+- main: ca257b7721a91335a05c830a0720cd9487bac4ab.
+- PR #153 current head e573290b229e43df8c103263bff9502cd7a52caf: exact-head CI [#53033767935](https://github.com/beteh2121-prog/hageez/actions/runs/53033767935), **5/5 passed**.
+- PR #120 current head at verification d472d50b6d3d368c5d59e12d541fecb8c4b03613: exact-head CI [#53036380781](https://github.com/beteh2121-prog/hageez/actions/runs/53036380781), **5/5 passed**.
+- Run #53035170857 passed 5/5 for the earlier docs commit 1f552097884c877c4a3ec26f131add2885aca7bc; the later exact-head run #53036380781 is the authoritative validation for PR #120's live head.
+- Both PRs remain unmerged; PR #153 remains draft. No persistent database writes, migrations, merge, deployment, secrets change or publishing occurred.
+- Phase 2 remains In Progress. Authenticated non-production browser acceptance and reconciliation of out-of-band isolated-test schema creation provenance remain open release gates. Candidate SQL has been executed only in ephemeral CI PostgreSQL.
+
+### Next acceptance work
+Prepare credential-safe authenticated browser acceptance for project create/edit/reload, saved SearchContext, source lifecycle, SERP capture/review, keyword metric capture and evidence snapshots, and customer/editor/admin access boundaries. Do not write to persistent Supabase projects without explicit authorization. Continue read-only provenance recovery; if original creation events cannot be established, record the gap and design a forward-only, reviewable reconciliation/bootstrap plan. Then proceed to the Phase 2 research-to-content-brief vertical slice.

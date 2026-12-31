@@ -1111,3 +1111,13 @@ This section supersedes earlier pending statuses and stale candidate-head refere
 4. Continue research-to-content-brief integration after these acceptance contracts are verified.
 
 Do not mark Phase 2 complete, merge PRs, apply candidate SQL, deploy, or publish. The 13-phase roadmap and four-track accelerated delivery model remain unchanged.
+
+## Superseding live implementation checkpoint — 2026-12-31
+
+Live verification confirms Phase 2 remains **In Progress** on Track A. main is ca257b7721a91335a05c830a0720cd9487bac4ab. PR #153 remains draft/open/unmerged at e573290b229e43df8c103263bff9502cd7a52caf; exact-head CI run [#53033767935](https://github.com/beteh2121-prog/hageez/actions/runs/53033767935) passed 5/5 jobs. PR #120 remains open/unmerged at d472d50b6d3d368c5d59e12d541fecb8c4b03613; exact-head CI run [#53036380781](https://github.com/beteh2121-prog/hageez/actions/runs/53036380781) passed 5/5 jobs.
+
+The previous pending status for documentation CI is superseded. The older run #53035170857 passed for commit 1f552097884c877c4a3ec26f131add2885aca7bc, but it was not the current PR #120 head. The current PR head was separately validated by run #53036380781.
+
+The Phase 2 candidate still requires authenticated browser acceptance and migration-provenance reconciliation. Candidate SQL remains ephemeral-CI-only. Production and persistent test Supabase projects remain read-only. No merge, migration, deployment or persistent write occurred.
+
+**Next:** complete credential-safe browser acceptance planning/execution without persistent writes; recover or explicitly classify out-of-band test-schema creation provenance; then proceed to research-to-content-brief integration. Preserve the 13-phase roadmap and four-track delivery strategy.
