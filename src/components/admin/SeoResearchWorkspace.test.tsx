@@ -1,0 +1,592 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+
+const { mockCreateClient, mockToast } = vi.hoisted(() => ({
+  mockCreateClient: vi.fn(),
+  mockToast: { success: vi.fn(), error: vi.fn() },
+}));
+
+vi.mock('@/lib/supabase/client', () => ({
+  createClient: () => mockCreateClient(),
+}));
+
+vi.mock('sonner', () => ({ toast: mockToast }));
+
+import SeoResearchWorkspace from './SeoResearchWorkspace';
+
+type QueryError = { message: string; code?: string };
+type QueryResult = { data: unknown; error: QueryError | null };
+
+function createQueryClient(options?: {
+  projectError?: string;
+  projectUpdateError?: string;
+  sourceInsertError?: QueryError;
+  sourceUpdateError?: QueryError;
+}) {
+  const insertedProjects: Array<Record<string, unknown>> = [];
+  let savedBrief: Record<string, unknown> | null = null;
+  let sourceInsertCalls = 0;
+  let sourceUpdateCalls = 0;
+  let projectListReads = 0;
+  const project = {
+    id: 'project-test-1',
+    title: 'Orthodox book SEO',
+    content_type: 'book',
+    topic: 'Ethiopian Orthodox study book',
+    primary_keyword: 'Orthodox study book',
+    locale: 'en-US',
+    language: 'English',
+    device: 'all',
+    status: 'draft',
+    updated_at: '2026-12-29T00:00:00.000Z',
+  };
+
+  const from = vi.fn((table: string) => {
+    let operation = 'select';
+    let inserted: Record<string, unknown> | null = null;
+    const builder: Record<string, unknown> = {};
+
+    for (const method of ['select', 'order', 'eq', 'insert', 'update', 'delete', 'upsert']) {
+      builder[method] = vi.fn((value?: unknown) => {
+        if (table === 'seo_research_sources' && method === 'insert') sourceInsertCalls += 1;
+        if (table === 'seo_research_sources' && method === 'update') sourceUpdateCalls += 1;
+        if ((method === 'insert' || method === 'upsert') && value && typeof value === 'object') {
+          operation = method;
+          inserted = value as Record<string, unknown>;
+          if (table === 'seo_content_briefs' && method === 'upsert') {
+            savedBrief = { id: 'brief-test-1', ...(inserted ?? {}) };
+          }
+        } else if (method === 'update') {
+          operation = 'update';
+          inserted = value as Record<string, unknown>;
+        } else if (method === 'delete') {
+          operation = 'delete';
+        } else if (method === 'upsert') {
+          operation = 'upsert';
+        }
+        return builder;
+      });
+    }
+
+    builder.single = vi.fn(async () => {
+      if (table === 'seo_research_projects' && operation === 'update' && options?.projectUpdateError) {
+        return { data: null, error: { message: options.projectUpdateError } };
+      }
+      if (table === 'seo_research_projects' && operation === 'update') {
+        return { data: { ...project, ...(inserted ?? {}) }, error: null };
+      }
+      if (table === 'seo_research_projects' && operation === 'insert') {
+        const created = {
+          ...project,
+          id: `project-test-${insertedProjects.length + 1}`,
+          ...(inserted ?? {}),
+        };
+        insertedProjects.push(created);
+        return { data: created, error: null };
+      }
+      if (table === 'seo_content_briefs' && operation === 'upsert') {
+        return { data: { id: 'brief-test-1', ...(inserted ?? {}) }, error: null };
+      }
+      if (table === 'seo_research_sources' && operation === 'insert' && options?.sourceInsertError) {
+        return { data: null, error: options.sourceInsertError };
+      }
+      if (table === 'seo_research_sources' && operation === 'update' && options?.sourceUpdateError) {
+        return { data: null, error: options.sourceUpdateError };
+      }
+      if (table === 'seo_research_sources' && (operation === 'insert' || operation === 'update')) {
+        return {
+          data: {
+            id: 'source-test-1',
+            project_id: 'project-test-1',
+            url: 'https://example.org/reference',
+            title: 'Reference source',
+            publisher: 'Example publisher',
+            evidence_excerpt: 'Verified evidence excerpt.',
+            verification_status: 'unverified',
+            captured_at: '2026-12-29T00:00:00.000Z',
+            ...(inserted ?? {}),
+          },
+          error: null,
+        };
+      }
+      return { data: null, error: null };
+    });
+    builder.maybeSingle = vi.fn(async () => ({
+      data: table === 'seo_content_briefs' ? savedBrief : null,
+      error: null,
+    }));
+    builder.then = (resolve: (result: QueryResult) => unknown, reject?: (reason: unknown) => unknown) => {
+      let result: QueryResult;
+      if (table === 'seo_research_projects' && options?.projectError) {
+        result = { data: null, error: { message: options.projectError } };
+      } else if (table === 'seo_research_projects') {
+        projectListReads += 1;
+        result = { data: insertedProjects.length ? insertedProjects : [], error: null };
+      } else {
+        result = { data: [], error: null };
+      }
+      return Promise.resolve(result).then(resolve, reject);
+    };
+    return builder;
+  });
+
+  return {
+    client: {
+      from,
+      auth: { getUser: vi.fn(async () => ({ data: { user: { id: 'editor-test' } } })) },
+    },
+    from,
+    getSourceInsertCalls: () => sourceInsertCalls,
+    getSourceUpdateCalls: () => sourceUpdateCalls,
+    getProjectListReads: () => projectListReads,
+  };
+}
+
+describe('SEO research workspace UI', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it('renders the whole-catalog project form and all supported content types', async () => {
+    const mock = createQueryClient();
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+
+    expect(await screen.findByRole('heading', { name: 'Unified SEO & AI-Search Research' })).toBeTruthy();
+    expect(screen.getByLabelText(/Project name/)).toBeTruthy();
+    expect(screen.getByLabelText(/Content type/)).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Blog article' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Physical merchandise' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'KDP book' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'eBook' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Digital download' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Collection / category' })).toBeTruthy();
+    expect(await screen.findByText('No research projects yet.')).toBeTruthy();
+  });
+
+  it('displays the database-readiness error and prevents project submission', async () => {
+    const mock = createQueryClient({ projectError: 'relation does not exist' });
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+
+    expect(await screen.findByText(/Research storage is not available yet/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Create project/ })).toHaveProperty('disabled', true);
+  });
+
+  it('creates a project through the Supabase client and selects it in the workspace', async () => {
+    const mock = createQueryClient();
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Orthodox book SEO' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Ethiopian Orthodox study book' } });
+    fireEvent.change(screen.getByLabelText(/Content type/), { target: { value: 'book' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+
+    expect(await screen.findByRole('heading', { name: 'Orthodox book SEO' })).toBeTruthy();
+    expect(mock.from).toHaveBeenCalledWith('seo_research_projects');
+    expect(mockToast.success).toHaveBeenCalledWith('Research project created.');
+  });
+
+  it('does not reload the project list when selecting a newly created project', async () => {
+    const mock = createQueryClient();
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Selection stability test' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Avoid redundant project reads' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+
+    expect(await screen.findByRole('heading', { name: 'Selection stability test' })).toBeTruthy();
+    await waitFor(() => expect(mock.getProjectListReads()).toBe(1));
+  });
+
+  it('saves the editable content brief and marks the project brief-ready', async () => {
+    const mock = createQueryClient();
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Brief persistence test' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Search intent research' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'Brief persistence test' })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText(/Search intent notes/), {
+      target: { value: 'Readers are comparing reliable study resources.' },
+    });
+    fireEvent.change(screen.getByLabelText(/Editor Confidence \(brief\)/), { target: { value: 'medium' } });
+    fireEvent.change(screen.getByLabelText(/Recommended format/), { target: { value: 'Detailed guide' } });
+    fireEvent.change(screen.getByLabelText(/Unique angle/), { target: { value: 'Grounded source notes and clear context.' } });
+    fireEvent.change(screen.getByLabelText(/Outline/), { target: { value: 'Overview\nKey details' } });
+    fireEvent.click(screen.getByRole('button', { name: /Save brief/ }));
+
+    await waitFor(() => {
+      expect(mock.from).toHaveBeenCalledWith('seo_content_briefs');
+      expect(mockToast.success).toHaveBeenCalledWith('Content brief saved.');
+      expect(screen.getByText('Saved')).toBeTruthy();
+    });
+    expect(mock.from).toHaveBeenCalledWith('seo_research_projects');
+  });
+
+
+  it('creates, edits, and deletes a manual source reference without fetching its URL', async () => {
+    const mock = createQueryClient();
+    mockCreateClient.mockReturnValue(mock.client);
+    vi.stubGlobal('confirm', vi.fn(() => true));
+
+    render(<SeoResearchWorkspace />);
+
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Source lifecycle test' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Source evidence handling' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'Source lifecycle test' })).toBeTruthy();
+
+    const sourceSection = screen.getByRole('heading', { name: 'Source references' }).closest('section');
+    if (!sourceSection) throw new Error('Source references section was not rendered.');
+
+    fireEvent.change(within(sourceSection).getByPlaceholderText('https://example.com/source'), {
+      target: { value: 'https://example.org/reference' },
+    });
+    fireEvent.change(within(sourceSection).getByPlaceholderText('Source title (optional)'), {
+      target: { value: 'Reference source' },
+    });
+    fireEvent.click(within(sourceSection).getByRole('button', { name: 'Save source' }));
+
+    expect(await within(sourceSection).findByRole('link', { name: 'Reference source' })).toBeTruthy();
+    expect(mock.from).toHaveBeenCalledWith('seo_research_sources');
+    expect(mockToast.success).toHaveBeenCalledWith('Source reference saved. HaGeez did not fetch the URL.');
+
+    fireEvent.click(within(sourceSection).getByRole('button', { name: 'Edit' }));
+    fireEvent.change(within(sourceSection).getByPlaceholderText('Source title'), {
+      target: { value: 'Updated reference' },
+    });
+    fireEvent.click(within(sourceSection).getByRole('button', { name: 'Save' }));
+    expect(await within(sourceSection).findByRole('link', { name: 'Updated reference' })).toBeTruthy();
+    expect(mockToast.success).toHaveBeenCalledWith('Source reference updated.');
+
+    fireEvent.click(within(sourceSection).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(within(sourceSection).getByText('No source references saved.')).toBeTruthy());
+    expect(mockToast.success).toHaveBeenCalledWith('Source reference deleted.');
+  });
+
+
+  it('clears the project edit form when the selected project is deleted', async () => {
+    const mock = createQueryClient();
+    mockCreateClient.mockReturnValue(mock.client);
+    vi.stubGlobal('confirm', vi.fn(() => true));
+
+    render(<SeoResearchWorkspace />);
+
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Project to delete' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Deletion state test' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'Project to delete' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit project' }));
+    expect(screen.getByRole('button', { name: 'Save project changes' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(await screen.findByRole('heading', { name: 'Choose a research project' })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Next project' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Fresh edit state' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'Next project' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Save project changes' })).toBeNull();
+  });
+
+
+
+  it('resets project-specific edit state when switching projects', async () => {
+    const mock = createQueryClient();
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+    // Let the initial project-list request settle before creating records; otherwise
+    // the mock can replay newly inserted rows and manufacture duplicate project IDs.
+    await waitFor(() => expect(screen.getByText('No research projects yet.')).toBeTruthy());
+
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'First project' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'First topic' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'First project' })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Second project' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Second topic' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'Second project' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /First project/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit project' }));
+    expect(screen.getByRole('button', { name: 'Save project changes' })).toBeTruthy();
+
+    const projectsSection = screen.getByRole('heading', { name: 'Research projects' }).closest('section');
+    if (!projectsSection) throw new Error('Research projects section was not rendered.');
+    const secondProjectTitle = within(projectsSection).getByText('Second project', { selector: 'span' });
+    const secondProjectButton = secondProjectTitle.closest('button');
+    if (!secondProjectButton) throw new Error('Second project list item was not rendered as a button.');
+    fireEvent.click(secondProjectButton);
+    expect(screen.queryByRole('button', { name: 'Save project changes' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit project' }));
+    expect(screen.getByLabelText('Project name')).toHaveProperty('value', 'Second project');
+    expect(screen.getByLabelText('Topic')).toHaveProperty('value', 'Second topic');
+  });
+
+  it('keeps project edit state and entered values after an update failure', async () => {
+    const mock = createQueryClient({ projectUpdateError: 'Project update was rejected.' });
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Project edit failure test' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Original topic' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'Project edit failure test' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit project' }));
+    const editName = screen.getByLabelText('Project name');
+    fireEvent.change(editName, { target: { value: 'Unsaved revised title' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save project changes' }));
+
+    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith('Project update was rejected.'));
+    expect(screen.getByRole('button', { name: 'Save project changes' })).toBeTruthy();
+    expect(screen.getByLabelText('Project name')).toHaveProperty('value', 'Unsaved revised title');
+    expect(screen.getByRole('heading', { name: 'Project edit failure test' })).toBeTruthy();
+    expect(mockToast.success).not.toHaveBeenCalledWith('Research project updated.');
+  });
+
+
+  it('rejects source URLs containing embedded credentials before insert or update', async () => {
+    const mock = createQueryClient();
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Credential URL test' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Safe source URL handling' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'Credential URL test' })).toBeTruthy();
+
+    const sourceSection = screen.getByRole('heading', { name: 'Source references' }).closest('section');
+    if (!sourceSection) throw new Error('Source references section was not rendered.');
+
+    const sourceInput = within(sourceSection).getByPlaceholderText('https://example.com/source');
+    fireEvent.change(sourceInput, { target: { value: 'https://user:secret@example.org/reference' } });
+    fireEvent.click(within(sourceSection).getByRole('button', { name: 'Save source' }));
+    expect(mockToast.error).toHaveBeenCalledWith('Source URLs cannot contain embedded credentials.');
+    expect(mock.getSourceInsertCalls()).toBe(0);
+
+    fireEvent.change(sourceInput, { target: { value: 'https://example.org/reference' } });
+    fireEvent.click(within(sourceSection).getByRole('button', { name: 'Save source' }));
+    expect(await within(sourceSection).findByRole('link', { name: 'https://example.org/reference' })).toBeTruthy();
+
+    fireEvent.click(within(sourceSection).getByRole('button', { name: 'Edit' }));
+    fireEvent.change(within(sourceSection).getByPlaceholderText('Source URL'), {
+      target: { value: 'https://user:secret@example.org/updated' },
+    });
+    fireEvent.click(within(sourceSection).getByRole('button', { name: 'Save' }));
+    expect(mockToast.error).toHaveBeenCalledTimes(2);
+    expect(mockToast.error).toHaveBeenLastCalledWith('Source URLs cannot contain embedded credentials.');
+    expect(mock.getSourceUpdateCalls()).toBe(0);
+  });
+
+  it('rejects non-HTTP source URLs before insert and reports duplicate source references', async () => {
+    const mock = createQueryClient({
+      sourceInsertError: { message: 'duplicate key value violates unique constraint', code: '23505' },
+    });
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Source validation test' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Source URL validation' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'Source validation test' })).toBeTruthy();
+
+    const sourceSection = screen.getByRole('heading', { name: 'Source references' }).closest('section');
+    if (!sourceSection) throw new Error('Source references section was not rendered.');
+
+    fireEvent.change(within(sourceSection).getByPlaceholderText('https://example.com/source'), {
+      target: { value: 'ftp://example.org/reference' },
+    });
+    fireEvent.click(within(sourceSection).getByRole('button', { name: 'Save source' }));
+    expect(mockToast.error).toHaveBeenCalledWith('Source URLs must use HTTP or HTTPS.');
+    expect(mock.getSourceInsertCalls()).toBe(0);
+
+    fireEvent.change(within(sourceSection).getByPlaceholderText('https://example.com/source'), {
+      target: { value: 'https://example.org/reference' },
+    });
+    fireEvent.click(within(sourceSection).getByRole('button', { name: 'Save source' }));
+    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith('This source is already saved in the project.'));
+    expect(mockToast.success).not.toHaveBeenCalledWith('Source reference saved. HaGeez did not fetch the URL.');
+  });
+
+  it('keeps source edit open and explains when an edit duplicates another source URL', async () => {
+    const mock = createQueryClient({
+      sourceUpdateError: { message: 'duplicate key value violates unique constraint', code: '23505' },
+    });
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Source edit duplicate test' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Duplicate URL edit' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'Source edit duplicate test' })).toBeTruthy();
+
+    const sourceSection = screen.getByRole('heading', { name: 'Source references' }).closest('section');
+    if (!sourceSection) throw new Error('Source references section was not rendered.');
+    fireEvent.change(within(sourceSection).getByPlaceholderText('https://example.com/source'), {
+      target: { value: 'https://example.org/original' },
+    });
+    fireEvent.click(within(sourceSection).getByRole('button', { name: 'Save source' }));
+    expect(await within(sourceSection).findByRole('link', { name: 'https://example.org/original' })).toBeTruthy();
+
+    fireEvent.click(within(sourceSection).getByRole('button', { name: 'Edit' }));
+    fireEvent.change(within(sourceSection).getByPlaceholderText('Source URL'), {
+      target: { value: 'https://example.org/already-saved' },
+    });
+    fireEvent.click(within(sourceSection).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(mockToast.error).toHaveBeenCalledWith('This source is already saved in the project.');
+      expect(within(sourceSection).getByPlaceholderText('Source URL')).toHaveProperty(
+        'value',
+        'https://example.org/already-saved',
+      );
+    });
+    expect(mockToast.success).not.toHaveBeenCalledWith('Source reference updated.');
+  });
+
+  it('reloads the saved content brief when the workspace is reopened', async () => {
+    const mock = createQueryClient();
+    mockCreateClient.mockReturnValue(mock.client);
+
+    const firstRender = render(<SeoResearchWorkspace />);
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Brief reload test' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Persisted brief content' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'Brief reload test' })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText(/Search intent notes/), {
+      target: { value: 'Readers need a reliable comparison.' },
+    });
+    fireEvent.change(screen.getByLabelText(/Editor Confidence \(brief\)/), { target: { value: 'high' } });
+    fireEvent.change(screen.getByLabelText(/Recommended format/), { target: { value: 'Evidence-led guide' } });
+    fireEvent.change(screen.getByLabelText(/Unique angle/), {
+      target: { value: 'Use verified sources and clear context.' },
+    });
+    fireEvent.change(screen.getByLabelText(/Outline/), {
+      target: { value: 'Overview\nEvidence\nReader questions' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Save brief/ }));
+    expect(await screen.findByText('Saved')).toBeTruthy();
+
+    firstRender.unmount();
+    render(<SeoResearchWorkspace />);
+
+    expect(await screen.findByRole('heading', { name: 'Brief reload test' })).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.getByLabelText(/Search intent notes/)).toHaveProperty(
+        'value',
+        'Readers need a reliable comparison.',
+      );
+      expect(screen.getByLabelText(/Editor Confidence \(brief\)/)).toHaveProperty('value', 'high');
+      expect(screen.getByLabelText(/Recommended format/)).toHaveProperty('value', 'Evidence-led guide');
+      expect(screen.getByLabelText(/Unique angle/)).toHaveProperty(
+        'value',
+        'Use verified sources and clear context.',
+      );
+      expect(screen.getByLabelText(/Outline/)).toHaveProperty(
+        'value',
+        'Overview\nEvidence\nReader questions',
+      );
+    });
+  });
+
+
+  it('updates project details and exits edit mode after a successful save', async () => {
+    const mock = createQueryClient();
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Project before edit' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Original project topic' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+    expect(await screen.findByRole('heading', { name: 'Project before edit' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit project' }));
+    fireEvent.change(screen.getByLabelText('Project name'), {
+      target: { value: 'Project after edit' },
+    });
+    fireEvent.change(screen.getByLabelText('Topic'), {
+      target: { value: 'Updated project topic' },
+    });
+    const primaryKeywordInputs = screen.getAllByLabelText('Primary keyword');
+    const editPrimaryKeyword = primaryKeywordInputs[1];
+    if (!editPrimaryKeyword) throw new Error('Project edit primary keyword field was not rendered.');
+    fireEvent.change(editPrimaryKeyword, {
+      target: { value: 'updated orthodox keyword' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save project changes' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Project after edit' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Save project changes' })).toBeNull();
+      expect(mockToast.success).toHaveBeenCalledWith('Research project updated.');
+    });
+  });
+
+  it('shows manual intent analysis and requires a reason for an editor override', async () => {
+    const mock = createQueryClient();
+    mockCreateClient.mockReturnValue(mock.client);
+
+    render(<SeoResearchWorkspace />);
+
+    fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: 'Prewriting decision test' } });
+    fireEvent.change(screen.getByLabelText(/Topic/), { target: { value: 'Ethiopian Orthodox study book' } });
+    fireEvent.change(screen.getByLabelText(/Locale/), { target: { value: 'am-ET' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create project/ }));
+
+    expect(await screen.findByRole('heading', { name: 'Prewriting decision test' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Search intent & pre-writing decision' })).toBeTruthy();
+    expect(screen.getByText('unclear')).toBeTruthy();
+    expect(screen.getByText(/does not yet support locale "am-ET"/)).toBeTruthy();
+    expect(screen.getByText(/not a live SERP result/)).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Evidence readiness'), { target: { value: 'adequate' } });
+    fireEvent.change(screen.getByLabelText('Selected action'), { target: { value: 'proceed' } });
+    fireEvent.change(screen.getByLabelText('Decision rationale'), {
+      target: { value: 'The editor has reviewed the available first-party evidence.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
+
+    await waitFor(() => {
+      expect(mockToast.error).toHaveBeenCalledWith(
+        'Explain why the selected action differs from the recommendation.',
+      );
+    });
+
+    fireEvent.change(screen.getByLabelText(/Override reason/), {
+      target: { value: 'Manual review supports proceeding despite unsupported automated locale rules.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare decision record' }));
+
+    expect((await screen.findByRole('status')).textContent).toContain('held only in this browser session');
+    expect(mockToast.success).toHaveBeenCalledWith(
+      'Decision draft prepared in this session. Audit-history saving is not enabled yet.',
+    );
+  });
+
+});
