@@ -871,3 +871,14 @@ P2.6's **pure domain slice** is CI-verified, but Phase 2 is not complete. The ph
 **Next engineering action:** inspect existing Phase 1A research workspace and content-brief UI contracts plus P2.1–P2.6 types, then define the smallest editor-facing Phase 2 workflow integration that reuses existing workspace/content-type contracts. Do not add a new CMS, persistence schema, provider or paid API. Keep Phase 1A authenticated acceptance and production migration-provenance gates separately tracked.
 
 No PR was merged, no production Supabase or Cloudflare state was changed, and no deployment occurred during this checkpoint.
+
+
+## 2026-12-31 — Phase 2 editor-integration contract reviewed
+
+The existing Phase 1A workspace and Phase 2 domain contracts were inspected. A key semantic distinction is now explicit: `seo_content_briefs.intent_confidence` is editor-entered confidence, while Phase 2 `SearchIntentAnalysis.confidence` is heuristic-analysis confidence. They must remain separate; no silent enum mapping or overwriting is permitted. The existing free-text `search_intent` is editorial context, not a typed Phase 2 intent value.
+
+The editor workflow will reuse the project's existing content type, primary keyword/topic, locale, the Phase 2 intent analyzer and content-fit assessment. Evidence readiness is an explicit editor assessment, never inferred from source count. Recommendations remain non-binding; the editor records the selected action and rationale.
+
+Decision history must not be placed in `metadata_recommendations`. The proposed persistence boundary is a separate append-only, editor/admin-RLS-protected decision record linked to the research project, with decision inputs, recommendation, selected action, rationale/override, actor and server-owned timestamp. This remains a design proposal; no SQL or database change has been made.
+
+**Exact next action:** implement and test the typed adapter and decision controls inside the existing research workspace, then separately review the append-only persistence schema and RLS contract before implementing database writes. Maintain manual-only operation and all six content types.
