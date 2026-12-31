@@ -1813,3 +1813,18 @@ Projects were verified by exact IDs before querying:
 - Do not design this as merely an `ALTER TABLE` against production: production currently has no SEO research tables at all. A future release plan must first establish the complete ordered SEO foundation (projects, sources, briefs, candidates, pre-writing decision history), reconcile all source/test migration records, and then include target-market/device scope in a reviewed additive contract.
 - Continue read-only reconciliation of the isolated test schema's out-of-band decision-history installation and remaining production baseline objects. No production/test DB writes, migrations, RLS/grant changes, PR merges or deployments were performed in this session.
 - Phase 2 remains **In progress**. The exact-head CI milestone is complete; authenticated non-production browser acceptance, reproducible schema/migration provenance, workspace evidence persistence, and the target-market/tablet schema decision remain open.
+
+
+## 2026-12-31 — Isolated SEO schema source-to-live drift
+
+A deeper read-only comparison of the isolated test catalog against the tracked SQL artifacts found additional mismatches. The isolated project must not be treated as a clean replay of the repository's schema sources.
+
+### Confirmed differences
+- The tracked `seo_research_assistant_foundation.sql` explicitly states that audit actor UUIDs intentionally have no `profiles` foreign keys, so historical actor attribution survives profile deletion.
+- The live isolated test schema instead has `profiles(id) ON DELETE SET NULL` foreign keys on `seo_research_projects.created_by/updated_by`, `seo_research_sources.created_by`, and `seo_content_briefs.created_by/updated_by`. This conflicts with the tracked foundation contract and would erase those actor IDs if the referenced profile is deleted.
+- The tracked source URL and normalized URL checks reject embedded credentials. The live isolated `seo_research_sources` URL constraints currently show only the HTTP(S)/whitespace pattern and do not include the credential-rejection clause.
+- The tracked `seo_prewrite_decision_history.sql` table exists live with its append-only/no-TRUNCATE triggers, history/unique indexes, RLS and restricted privileges, but the isolated project's migration history still has no corresponding migration record.
+- The isolated CI PostgreSQL suite is a separate ephemeral execution of tracked SQL/test artifacts; its passing CI result does not prove the persistent Supabase test project matches those artifacts.
+
+### Required response
+Treat these as unresolved schema provenance/drift, not as changes to copy into production. Do not repair the persistent test project or production in place. First establish the intended source of truth for each mismatch, reconcile the untracked `test_auth_profile_bootstrap` and decision-history application steps, and make the clean replay deterministic from reviewed repository artifacts. Keep the audit-provenance and credential-free URL guarantees from the tracked source/tests. No database writes or schema changes were made.
