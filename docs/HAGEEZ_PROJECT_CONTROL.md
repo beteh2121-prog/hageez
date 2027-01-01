@@ -2487,3 +2487,38 @@ The current PR #119 branch was re-fetched and reviewed against the live applicat
 - Exact-head Actions run [#53197302541](https://github.com/beteh2121-prog/hageez/actions/runs/53197302541) has four jobs successful; **Build verification was still queued at the last poll**. Do not mark this head CI-complete until that job finishes successfully.
 
 **Next exact action:** finish polling PR #120 run #53197302541, then continue the read-only production catalog dependency matrix (especially function definitions/ACL/search_path and view source-table grants). Keep PR #119 proposal-only and both hosted Supabase projects read-only. No merge, production SQL, migration or deployment occurred.
+
+
+## Production function and view dependency inventory — 2027-01-01
+
+A further SELECT-only catalog pass was completed against production project `ppyvxclxdyyvtrmeklqq`. The earlier schema-privilege query attempt used a nonexistent information_schema view and returned an error; it was immediately replaced with a valid `pg_namespace` ACL query. No database changes were made.
+
+### Schema ACLs
+
+- `public`: USAGE is granted to PUBLIC, anon, authenticated and service_role; no CREATE grant was present in the returned ACL entries.
+- `auth`: USAGE is granted to anon, authenticated and service_role.
+- This is a schema-level ACL snapshot, not a complete object-level privilege review.
+
+### Function inventory and trigger dependencies
+
+- All 19 public function signatures were enumerated with owner, SECURITY DEFINER, function configuration and effective EXECUTE for anon/authenticated/service_role.
+- `handle_new_user()` remains SECURITY DEFINER, has no fixed search_path, and reports EXECUTE for anon/authenticated/service_role. Its body inserts into `public.profiles` using schema-qualified table references. It is attached to the Auth user trigger path; trigger-returning functions cannot be invoked as ordinary scalar RPC calls. Treat its ACL and search_path as a trigger-specific hardening review, not proof that anon can directly call the trigger function.
+- `is_blog_editor()` remains SECURITY DEFINER with fixed `search_path=pg_catalog, public`; authenticated EXECUTE is required by existing RLS dependencies and must be preserved unless a separately tested replacement is designed.
+- `custom_access_token_hook(jsonb)` is not SECURITY DEFINER, has no fixed search_path, and is executable by service_role but not anon/authenticated in the inspected ACL. Its Auth hook configuration and required execution role need to be reconciled before any change.
+- Category trigger functions (`category_before_delete`, `check_category_tree`, `default_product_category`, `propagate_category_rename`, `sync_category_name`) and timestamp trigger functions (`update_site_pages_updated_at`, `update_updated_at`) have unset function-level search_path and report broad EXECUTE ACLs. They are attached to table triggers; broad EXECUTE does not make trigger-returning functions directly callable as ordinary RPCs. Review their trigger execution context, unqualified relation references and schema resolution before changing configuration or ACLs.
+- `hageez_keepalive()` has an explicitly empty search_path and anon EXECUTE; its SQL body returns a constant boolean. This appears to be a deliberately exposed lightweight keepalive RPC and is distinct from trigger-function ACL concerns.
+- Blog-media lifecycle RPCs have an explicitly empty search_path and service_role-only EXECUTE in the inspected effective ACLs. `set_blog_updated_at()` has fixed `search_path=pg_catalog` and service_role-only EXECUTE.
+- PostgreSQL dependency catalog inspection did not expose direct relation dependencies for PL/pgSQL functions in the simple `pg_depend` query. The trigger catalog was therefore queried separately and mapped all 18 non-internal public triggers to their function signatures. This trigger mapping is the authoritative dependency evidence from this pass.
+
+### Exact production view dependencies
+
+- `affiliate_stats` is owned by postgres, has no `security_invoker=true` option, and selects from `kdp_books` and `affiliate_clicks`. Its existing output columns are `id, title, asin, author, total_clicks, clicks_7d, clicks_30d, unique_sessions`.
+- `featured_content` is owned by postgres, has no `security_invoker=true` option, and selects from `merch`, `downloads` and `kdp_books`. Its existing output columns are `type, id, title, price, image, asin, created_at`. The live definition uses `kdp_books.cover_image_url` and `kdp_books.created_at` for the book branch.
+- Both views currently have SELECT effective for anon, authenticated and service_role and are still owner-rights views. The view definitions and source dependencies must be preserved exactly when reviewing the PR #119 replacement; do not rely only on the simplified fixture's view SQL.
+- The `featured_content` definition itself filters active merchandise, featured downloads and featured/published books. Under owner-rights execution those predicates do not replace source-table RLS enforcement.
+
+### Consequence for PR #119
+
+The PR #119 proposal's `affiliate_stats` replacement preserves the eight output column names and aggregation expressions, but must still be compared against the exact live column types and admin dashboard/CSV query contract. Its `featured_content` change alters only the security mode and retains the existing live definition via `ALTER VIEW`, which is preferable to recreating the view from the simplified test fixture. Before rollout, test invoker-mode SELECT access to all five underlying source tables for the real anon, customer, editor, admin and service_role contexts.
+
+**Current safety status:** production and persistent test Supabase projects remain read-only. No function ACL, search_path, view definition, schema grant, table grant, trigger, Auth setting or data was changed. PR #119 remains proposal-only. PR #120's newest doc commit `b1d097267c6301cb8dbd3d067672e0e3b9afe9fa` has no exact-head Actions run visible yet; the preceding run #53197302541 was still building at its last poll and is not evidence for this newer commit.
