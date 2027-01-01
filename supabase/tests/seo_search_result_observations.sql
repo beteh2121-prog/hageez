@@ -159,3 +159,46 @@ $seo_serp_observation_customer$;
 rollback;
 
 \echo 'SERP observation customer RLS denial passed.''
+
+-- Positive runtime role coverage: editors can capture and admins can verify.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
+do $seo_serp_observation_editor$
+declare
+  v_project_id uuid;
+begin
+  insert into public.seo_research_projects (title, content_type, topic, target_market)
+  values ('Editor SERP RLS fixture', 'book', 'Positive SERP role test', 'United States')
+  returning id into v_project_id;
+  insert into public.seo_search_result_observations (
+    project_id, query, locale, market, device, observed_at, source_type,
+    position, result_type, title
+  ) values (
+    v_project_id, 'Editor role query', 'en-US', 'United States', 'mobile',
+    now(), 'editor_entered', 2, 'organic', 'Editor role observation'
+  );
+end;
+$seo_serp_observation_editor$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000003', true);
+do $seo_serp_observation_admin$
+begin
+  update public.seo_search_result_observations
+  set verification_status = 'verified'
+  where title = 'Editor role observation';
+  if not exists (
+    select 1 from public.seo_search_result_observations
+    where title = 'Editor role observation'
+      and verification_status = 'verified'
+      and verified_by = auth.uid()
+  ) then
+    raise exception 'admin could not verify an editor-created SERP observation';
+  end if;
+end;
+$seo_serp_observation_admin$;
+reset role;
+rollback;
+
+\echo 'SERP observation editor/admin positive RLS coverage passed.'
