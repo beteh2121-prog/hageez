@@ -2379,3 +2379,14 @@ No merge, deployment, production SQL, persistent test-database write, migration,
 - Both persistent Supabase projects remain read-only: production `ppyvxclxdyyvtrmeklqq`, isolated test `bqqyypubmndfvonortbr`. No hosted SQL writes, DDL/migrations, merge, deployment, secrets change or publishing occurred. PR #153 remains draft/unmerged. Phase 2 remains **In Progress**.
 
 **Next engineering action:** inspect the authenticated Playwright suite and SQL role tests against the actual role/action matrix, add only missing high-value negative/positive assertions, and continue the migration-source reconciliation without mutating either persistent project.
+
+## Phase 2 role-matrix follow-up — 2027-01-01
+
+- Reviewed the actual local Playwright suite and SQL role fixtures after the previous checkpoint. The SQL harness seeds customer/editor/admin profile IDs ending in `001`, `002`, and `003`; the new assertions use those established fixtures rather than invented identities.
+- Added positive runtime RLS coverage to `supabase/tests/seo_keyword_metrics.sql`: an authenticated editor creates a source-backed metric and an authenticated admin can read it.
+- Added positive runtime RLS coverage to `supabase/tests/seo_search_result_observations.sql`: an authenticated editor captures an observation and an authenticated admin verifies it; the database must attribute verification to the admin JWT identity.
+- These two test files are included by `supabase/tests/seo_workspace_clean_replay.sql`, which is included by the PostgreSQL CI entrypoint `supabase/tests/blog_cms_rls.sql`. Thus the added assertions are on the CI execution path.
+- Latest PR #153 head after these two test-only commits is `969ba5fc40e21d8a7275f4747520564166fed657`. At checkpoint time, no Actions run or commit status was yet visible for this exact head. The preceding exact-head run #53051916033 validates the previous head `1c1e430e9c915f3f82fb7b9d586f28ea31b8cafa`, not these new assertions. Do not claim the new tests pass until a new exact-head run completes.
+- No application behavior or production schema was changed in this follow-up. Both hosted Supabase projects remain read-only; no merge or deployment occurred. Phase 2 remains In Progress.
+
+**Next:** obtain exact-head CI for `969ba5fc40e21d8a7275f4747520564166fed657`; inspect any SQL failure without weakening RLS. If the GitHub API update did not trigger Actions, a normal repository push by an authorized repo maintainer may be required. Then continue reviewing migration provenance and the research-to-content-brief slice.
