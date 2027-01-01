@@ -2390,3 +2390,16 @@ No merge, deployment, production SQL, persistent test-database write, migration,
 - No application behavior or production schema was changed in this follow-up. Both hosted Supabase projects remain read-only; no merge or deployment occurred. Phase 2 remains In Progress.
 
 **Next:** obtain exact-head CI for `969ba5fc40e21d8a7275f4747520564166fed657`; inspect any SQL failure without weakening RLS. If the GitHub API update did not trigger Actions, a normal repository push by an authorized repo maintainer may be required. Then continue reviewing migration provenance and the research-to-content-brief slice.
+
+
+## Superseding exact-head CI completion — 2027-01-01
+
+- PR [#153](https://github.com/beteh2121-prog/hageez/pull/153) remains open, draft and unmerged at exact head `969ba5fc40e21d8a7275f4747520564166fed657`.
+- Exact-head Actions run [#53195548866](https://github.com/beteh2121-prog/hageez/actions/runs/53195548866) completed with **6/6 jobs successful**. The run head SHA matches the current PR #153 head. Passed jobs: Blog CMS RLS tests; Lint & TypeScript; Isolated B2 diagnostic Worker build; Authenticated SEO browser acceptance (local Supabase); Unit tests; Build verification.
+- This exact-head run validates the newly added positive role tests: authenticated editor capture and admin read for keyword metrics; authenticated editor capture and admin verification for SERP observations, including database-attributed reviewer identity. It also validates the already-present customer denial assertions and browser project-scope scenarios on the same exact head.
+- PR [#120](https://github.com/beteh2121-prog/hageez/pull/120) remains open and unmerged at exact head `829b4e79c9d9825c513296c3b1ba5ac3f3f5449f`.
+- Exact-head Actions run [#53195595118](https://github.com/beteh2121-prog/hageez/actions/runs/53195595118) completed with **5/5 jobs successful**. The run head SHA matches the current PR #120 head. Passed jobs: Isolated B2 diagnostic Worker build; Blog CMS RLS tests; Lint & TypeScript; Unit tests; Build verification.
+- These are CI validations against disposable/local test infrastructure only. They do not prove persistent Supabase schema equivalence, historical migration provenance, cross-editor tenant isolation, or exhaustive role/action coverage.
+- Production Supabase `ppyvxclxdyyvtrmeklqq` and persistent test Supabase `bqqyypubmndfvonortbr` remain read-only. No hosted SQL/DDL/migration, merge, deployment, secrets change or publishing occurred.
+
+**Next engineering action:** continue the read-only schema/migration provenance dossier. Prioritize complete role-effective grants/policies, view ownership/security/dependencies, function ACLs and search-path dependencies, extension usage, and Storage policy/bucket reconciliation. Keep Phase 2 In Progress until the forward-only bootstrap and full catalog comparison are reviewable; then continue the integrated research-to-content-brief vertical slice. Do not mutate either hosted database or merge/deploy either PR without explicit authorization.
