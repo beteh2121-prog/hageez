@@ -2403,3 +2403,26 @@ No merge, deployment, production SQL, persistent test-database write, migration,
 - Production Supabase `ppyvxclxdyyvtrmeklqq` and persistent test Supabase `bqqyypubmndfvonortbr` remain read-only. No hosted SQL/DDL/migration, merge, deployment, secrets change or publishing occurred.
 
 **Next engineering action:** continue the read-only schema/migration provenance dossier. Prioritize complete role-effective grants/policies, view ownership/security/dependencies, function ACLs and search-path dependencies, extension usage, and Storage policy/bucket reconciliation. Keep Phase 2 In Progress until the forward-only bootstrap and full catalog comparison are reviewable; then continue the integrated research-to-content-brief vertical slice. Do not mutate either hosted database or merge/deploy either PR without explicit authorization.
+
+
+## Read-only live catalog reconciliation — 2027-01-01
+
+A fresh catalog query was run against both known HaGeez Supabase projects using SELECT-only catalog inspection. No data or schema was changed.
+
+### Production project `ppyvxclxdyyvtrmeklqq`
+- Current public catalog: **19 tables, 2 views, 19 public functions, 39 public RLS policies and 18 non-internal public triggers**. All 19 public tables report RLS enabled.
+- The two public views are `affiliate_stats` and `featured_content`. Both are owned by `postgres`, have no `security_invoker=true` reloption, and have explicit ACL entries granting broad privileges to `anon`, `authenticated` and `service_role`. Their definitions read affiliate click/book data and featured merchandise/download/book data respectively. This confirms the view owner/RLS bypass concern remains a concrete release blocker. Do not treat the views as safe merely because underlying tables have RLS.
+- The 19 public functions were enumerated with owner, SECURITY DEFINER status, function configuration and effective anon/authenticated EXECUTE. The previously recorded function risks remain: `handle_new_user()` is SECURITY DEFINER, has no fixed search_path and is executable by anon/authenticated; `is_blog_editor()` is SECURITY DEFINER with fixed `search_path=pg_catalog, public` and authenticated EXECUTE; several trigger functions have inherited PUBLIC EXECUTE and no fixed search_path. Do not mechanically revoke trigger-function EXECUTE or alter Auth trigger semantics without dependency-specific testing.
+- This query reconfirms current state only; it does not establish the historical source or order of the deployed definitions.
+
+### Persistent test project `bqqyypubmndfvonortbr`
+- Current public catalog: **6 tables, 0 views, 5 public functions, 19 public RLS policies and 6 non-internal public triggers**.
+- Its five recorded migrations remain the identity baseline, SEO workspace foundation, test Auth/profile bootstrap, candidate normalization and candidate evidence-host validation. The candidate and pre-write table creation events remain absent from the migration ledger, as previously documented.
+- The test project currently has the SEO research workspace tables and content briefs but not the production commerce/blog catalog. It is not a full production clone and must not be used as evidence of production bootstrap parity.
+- The test project's `handle_new_user()` has an empty fixed search_path and is not executable by anon/authenticated in the inspected ACL; this differs from production's current function configuration/ACL. Preserve this as an explicit source-to-live difference for future controlled review, not an instruction to change either database now.
+
+### Reconciliation implications
+1. Treat production view security and grants as a distinct blocker. A future fix must preserve application query behavior while ensuring invoker/RLS semantics or removing exposed access, and must be tested against the actual roles and view dependencies.
+2. Continue a table-only effective privilege matrix separately from view ACLs; do not infer table grants from a combined information_schema result that includes views.
+3. Compare function definitions, owners, ACLs, search_path settings and trigger/Auth dependencies against tracked SQL on an object-by-object basis.
+4. Keep both projects read-only. No SQL/DDL, grants, Auth settings, migrations, data writes, merge or deployment were performed by this inspection.
