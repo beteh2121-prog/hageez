@@ -2461,3 +2461,29 @@ Existing review vehicle: PR [#119](https://github.com/beteh2121-prog/hageez/pull
 PR #119 exact-head CI run [#52994588002](https://github.com/beteh2121-prog/hageez/actions/runs/52994588002) completed **5/5 jobs successfully** on the recorded PR head. This validates the isolated proposal and regression suite only. It does not mean the SQL was applied or the production vulnerability is fixed. PR #119 remains a review-only proposal; it must not be merged/applied until the migration baseline, exact live compatibility and rollout authorization gates are satisfied.
 
 The new read-only live audit confirms the proposal addresses the current profile column grant and two view findings. No production or persistent test database changes were made.
+
+
+## PR #119 proposal compatibility review — 2027-01-01
+
+The current PR #119 branch was re-fetched and reviewed against the live application profile-edit contract.
+
+- PR #119 remains **open, draft, unmerged** at head `a9fb3f2ad79865e2085b19d5b2c60c3fbe9dfe60`.
+- Exact-head CI run [#52994588002](https://github.com/beteh2121-prog/hageez/actions/runs/52994588002) has **5/5 jobs successful**.
+- The application profile update schema in `src/lib/validations/auth.ts` permits only optional `full_name` and `avatar_url`; `src/hooks/useAuth.ts` submits those validated values through `useUpdateProfile()`. The proposal's two-column UPDATE grant therefore matches the current normal client update contract. The existing `.select().single()` response path remains dependent on the existing profile SELECT policy and column SELECT access; the proposal does not revoke SELECT.
+- The SQL proposal is intentionally outside `supabase/migrations`; no production or persistent test database was modified.
+
+### Review limits and follow-up requirements
+
+- The isolated regression suite is strong for the intended basic customer/editor/admin/service-role behavior, view ACL removal and invoker-mode checks. It is still a simplified fixture, not a byte-for-byte production schema replay.
+- Before any migration conversion or rollout, compare the complete live view definitions and output column types, all source-table SELECT grants and RLS policies, profile column grants (including INSERT), profile triggers/defaults, and application consumers against the fixture. The current proposal specifically narrows UPDATE; the confirmed vulnerability also included broad INSERT column privileges, which should be reviewed as a separate profile-creation/identity boundary rather than assumed safe.
+- Add a focused test for profile INSERT behavior and protected columns, plus an application-level/PostgREST-compatible regression proving the actual `useUpdateProfile()` request succeeds for both allowed fields. Keep role promotion denied for every client identity.
+- Confirm the actual production admin dashboard query path for `affiliate_stats` and verify the view's invoker-mode source-table permissions under the real authenticated admin JWT role. Do not rely solely on SQL fixture behavior.
+- The proposal's use of `current_user = 'service_role'` and the admin profile lookup must be tested under the actual Supabase API role/JWT execution context before rollout.
+- Existing function risks listed in PR #119 (notably `handle_new_user()` EXECUTE/search_path and other mutable search_path findings) remain separate follow-up security work and are not fixed by this proposal.
+
+### Latest documentation CI
+
+- PR #120 latest recorded head: `a852077ac84f5defea11f7a87473c9a1cb5d7662`.
+- Exact-head Actions run [#53197302541](https://github.com/beteh2121-prog/hageez/actions/runs/53197302541) has four jobs successful; **Build verification was still queued at the last poll**. Do not mark this head CI-complete until that job finishes successfully.
+
+**Next exact action:** finish polling PR #120 run #53197302541, then continue the read-only production catalog dependency matrix (especially function definitions/ACL/search_path and view source-table grants). Keep PR #119 proposal-only and both hosted Supabase projects read-only. No merge, production SQL, migration or deployment occurred.
