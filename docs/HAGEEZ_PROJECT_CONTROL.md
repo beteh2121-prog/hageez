@@ -2522,3 +2522,35 @@ A further SELECT-only catalog pass was completed against production project `ppy
 The PR #119 proposal's `affiliate_stats` replacement preserves the eight output column names and aggregation expressions, but must still be compared against the exact live column types and admin dashboard/CSV query contract. Its `featured_content` change alters only the security mode and retains the existing live definition via `ALTER VIEW`, which is preferable to recreating the view from the simplified test fixture. Before rollout, test invoker-mode SELECT access to all five underlying source tables for the real anon, customer, editor, admin and service_role contexts.
 
 **Current safety status:** production and persistent test Supabase projects remain read-only. No function ACL, search_path, view definition, schema grant, table grant, trigger, Auth setting or data was changed. PR #119 remains proposal-only. PR #120's newest doc commit `b1d097267c6301cb8dbd3d067672e0e3b9afe9fa` has no exact-head Actions run visible yet; the preceding run #53197302541 was still building at its last poll and is not evidence for this newer commit.
+
+
+## Production effective table ACL and RLS matrix — 2027-01-01
+
+A SELECT-only aggregate over all 19 ordinary public tables was completed for anon, authenticated and service_role. All 19 tables have RLS enabled; none had FORCE ROW LEVEL SECURITY enabled in this snapshot.
+
+| Role | Tables with SELECT | INSERT | UPDATE | DELETE |
+|---|---:|---:|---:|---:|
+| anon | 16 | 11 | 11 | 11 |
+| authenticated | 18 | 17 | 17 | 17 |
+| service_role | 19 | 19 | 19 | 19 |
+
+These are effective SQL table privileges, **not** counts of successful row mutations. The policy inventory for the 11 broadly granted anon DML tables shows that the relevant existing policies are predominantly SELECT-only or admin-predicate ALL policies. Since the policies are permissive and use `TO public`, they apply to the named API roles; the admin predicate still requires a matching `auth.uid()` profile with role admin. This distinction must be preserved: broad ACLs are a least-privilege defect, but do not alone prove anon can mutate protected rows.
+
+### Explicit policy observations
+
+- `categories`, `downloads`, `kdp_books`, `merch` and `site_pages` each have public-read SELECT policies plus admin-predicate ALL policies.
+- `download_purchases` and `orders` have own-row SELECT policies plus admin-predicate ALL policies.
+- `affiliate_clicks` has own-click and admin-read SELECT policies only.
+- `profiles` has own-profile SELECT and own-profile UPDATE policies; the UPDATE policy has no explicit `WITH CHECK` in the catalog view, so PostgreSQL's default check behavior follows the USING expression. Broad UPDATE column grants remain the critical privilege-escalation issue. The effective ACL matrix also confirms broad INSERT column privileges for anon/authenticated on profiles, which PR #119 does not yet address.
+- `site_settings` has public SELECT and admin-predicate ALL policies.
+- `webhook_logs` has admin-read SELECT only.
+- This pass did not perform mutation attempts against production. It is a catalog/policy inspection only.
+
+### Required follow-up
+
+1. Keep profile INSERT and UPDATE column privileges as separate explicit review items. Verify how profile rows are created by the Auth trigger and ensure ordinary clients cannot insert or modify protected identity/role fields.
+2. Build disposable role-matrix tests for every table with broad client DML ACLs, including negative anon/customer/editor cases and positive admin/service-role cases where intended.
+3. Do not mechanically revoke all broad ACLs in one batch: the deployed app and integration paths need a table-by-table grant contract and regression tests.
+4. Preserve the distinction between table ACLs, RLS policy predicates, and view owner/invoker behavior in the migration/bootstrap manifest.
+
+No production rows, policies, grants, functions, views or schema objects were changed. This matrix is read-only evidence. PR #119 remains open/draft/unmerged and is not a complete least-privilege migration.
