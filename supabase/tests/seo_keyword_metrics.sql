@@ -245,3 +245,46 @@ $seo_keyword_metric_customer$;
 rollback;
 
 \echo 'Keyword metric customer RLS denial passed.''
+
+-- Positive runtime role coverage: editors can capture; admins can read.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
+do $seo_keyword_metric_editor$
+declare
+  v_project_id uuid;
+  v_source_id uuid;
+begin
+  insert into public.seo_research_projects (title, content_type, topic, target_market)
+  values ('Editor metric RLS fixture', 'book', 'Positive metric role test', 'United States')
+  returning id into v_project_id;
+  insert into public.seo_research_sources (project_id, url, normalized_url, title)
+  values (v_project_id, 'https://example.org/editor-metric-role',
+    'https://example.org/editor-metric-role', 'Editor metric evidence')
+  returning id into v_source_id;
+  insert into public.seo_keyword_metrics (
+    project_id, keyword, metric_type, value, unit, status,
+    locale, market, device, evidence_source_id
+  ) values (
+    v_project_id, 'Editor role keyword', 'search_volume', 42, 'searches/month',
+    'observed', 'en-US', 'United States', 'mobile', v_source_id
+  );
+end;
+$seo_keyword_metric_editor$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000003', true);
+do $seo_keyword_metric_admin$
+begin
+  if not exists (
+    select 1 from public.seo_keyword_metrics
+    where keyword = 'Editor role keyword' and value = 42
+  ) then
+    raise exception 'admin could not read an editor-created keyword metric';
+  end if;
+end;
+$seo_keyword_metric_admin$;
+reset role;
+rollback;
+
+\echo 'Keyword metric editor/admin positive RLS coverage passed.'
