@@ -2446,3 +2446,18 @@ A follow-up SELECT-only query separated ordinary public tables from views and co
 4. Keep the two public view ACL/security findings separate from table RLS analysis.
 
 No grants, policies, table definitions, user data or Auth settings were changed. Both persistent projects remain read-only.
+
+
+## Critical profile privilege finding cross-checked against PR #119 — 2027-01-01
+
+The latest production column-privilege query confirms that `anon` and `authenticated` currently have INSERT/UPDATE privileges on every `profiles` column, including `role`, `email`, `id`, `created_at` and `updated_at`. Combined with the self-update policy, this leaves a client-side role mutation path for a user updating their own profile. Treat this as a critical privilege-escalation vulnerability until the restricted column grants are deployed through an authorized, reviewed rollout.
+
+Existing review vehicle: PR [#119](https://github.com/beteh2121-prog/hageez/pull/119), branch `security/production-rls-view-hardening`, head `a9fb3f2ad79865e2085b19d5b2c60c3fbe9dfe60`. It proposes:
+- revoke broad client UPDATE on `profiles`, then grant authenticated UPDATE only on `full_name` and `avatar_url`;
+- retain service_role profile administration;
+- make the two catalog views SECURITY INVOKER, constrain affiliate aggregates to admin/service-role reads, and reduce view ACLs to SELECT-only;
+- test profile role/email denial and allowed ordinary profile edits, plus view role visibility and ACL boundaries in disposable PostgreSQL.
+
+PR #119 exact-head CI run [#52994588002](https://github.com/beteh2121-prog/hageez/actions/runs/52994588002) completed **5/5 jobs successfully** on the recorded PR head. This validates the isolated proposal and regression suite only. It does not mean the SQL was applied or the production vulnerability is fixed. PR #119 remains a review-only proposal; it must not be merged/applied until the migration baseline, exact live compatibility and rollout authorization gates are satisfied.
+
+The new read-only live audit confirms the proposal addresses the current profile column grant and two view findings. No production or persistent test database changes were made.
