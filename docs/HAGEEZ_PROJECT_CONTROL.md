@@ -2426,3 +2426,23 @@ A fresh catalog query was run against both known HaGeez Supabase projects using 
 2. Continue a table-only effective privilege matrix separately from view ACLs; do not infer table grants from a combined information_schema result that includes views.
 3. Compare function definitions, owners, ACLs, search_path settings and trigger/Auth dependencies against tracked SQL on an object-by-object basis.
 4. Keep both projects read-only. No SQL/DDL, grants, Auth settings, migrations, data writes, merge or deployment were performed by this inspection.
+
+
+## Table ACL and RLS cross-check — 2027-01-01
+
+A follow-up SELECT-only query separated ordinary public tables from views and compared effective table privileges with their RLS policies.
+
+### Production findings
+- The 19 public tables all have RLS enabled, but several tables grant broad table-level DML privileges to `anon` and/or `authenticated`. In particular, the current ACLs grant anon and authenticated SELECT/INSERT/UPDATE/DELETE on `affiliate_clicks`, `categories`, `download_purchases`, `downloads`, `kdp_books`, `merch`, `orders`, `profiles`, `site_pages`, `site_settings` and `webhook_logs`. `blog_authors`, `blog_categories`, `blog_post_tags`, `blog_posts` and `blog_tags` have more limited anon read grants and authenticated editorial DML grants; `blog_media` and `blog_media_storage_accounts` are more restricted.
+- Existing RLS policies restrict most of the broad DML grants to admin/editor/owner predicates. This query does **not** prove an unauthenticated user can mutate protected rows. It does prove that least-privilege table ACLs are not consistently applied and that security depends heavily on the correctness of the policies.
+- Several production policies use `TO public` for user/admin predicates. Review role targeting and effective behavior with anon and authenticated identities; do not mechanically rewrite policies because the public role is currently part of the deployed policy design.
+- The profile policy `Users update own profile` has a `USING (auth.uid() = id)` predicate and no explicit `WITH CHECK` expression in the catalog view. Combined with broad table UPDATE privilege, this remains a priority for column-level privilege and row-identity regression review. No changes were made.
+- The isolated test project is substantially more restrictive at the table ACL layer: no anon privileges were observed; authenticated access is SELECT-only on profiles and table-specific editorial DML on the SEO workspace tables. This is not proof of parity with production because it intentionally contains only the test identity and SEO workspace subset.
+
+### Required next audit
+1. Produce an explicit table/column grant matrix from the 19 production tables and compare it to tracked SQL grants.
+2. For each broad grant, map the exact applicable RLS policy and verify both positive and negative role behavior in disposable PostgreSQL.
+3. Resolve profile mutable-column grants and the profile UPDATE policy in a separate, regression-tested security change.
+4. Keep the two public view ACL/security findings separate from table RLS analysis.
+
+No grants, policies, table definitions, user data or Auth settings were changed. Both persistent projects remain read-only.
