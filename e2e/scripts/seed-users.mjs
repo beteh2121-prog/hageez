@@ -14,6 +14,7 @@ const supabase = createClient(url, serviceRoleKey, {
 
 const accounts = [
   { email: 'seo-editor@hageez-e2e.invalid', role: 'editor', fullName: 'SEO E2E Editor' },
+  { email: 'seo-editor-secondary@hageez-e2e.invalid', role: 'editor', fullName: 'SEO E2E Second Editor' },
   { email: 'seo-admin@hageez-e2e.invalid', role: 'admin', fullName: 'SEO E2E Admin' },
   { email: 'seo-customer@hageez-e2e.invalid', role: 'customer', fullName: 'SEO E2E Customer' },
 ];
