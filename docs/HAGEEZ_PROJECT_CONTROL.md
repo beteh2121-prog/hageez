@@ -2659,3 +2659,40 @@ This checkpoint supersedes the pending CI statements in the preceding entries.
 ### Next exact engineering action
 
 Continue the read-only production dependency matrix for `affiliate_stats` and `featured_content`: enumerate each source table's SELECT grants and SELECT-policy behavior for anon, customer, editor, admin and service_role; compare the results with the app's actual view consumers. Record any compatibility issue in the proposal/tests before considering rollout. In parallel, keep Phase 2 open and resume the research-to-content-brief vertical slice only where it does not depend on hosted database writes.
+
+
+## 2027-01-02 — Production source-table dependency matrix for proposed invoker views
+
+A further SELECT-only inspection was performed against production project `ppyvxclxdyyvtrmeklqq`. No database writes were issued.
+
+### Source SELECT grants
+
+The live catalog reports explicit SELECT grants to `anon`, `authenticated` and `service_role` on each of the five source tables used by the two views:
+
+- `affiliate_stats`: `kdp_books`, `affiliate_clicks`, and the admin-gate lookup on `profiles`.
+- `featured_content`: `merch`, `downloads`, and `kdp_books`.
+
+The `profiles` table also has SELECT grants for those roles. These are object-level privileges only; row visibility remains controlled by RLS.
+
+### Live SELECT-policy behavior relevant to the views
+
+- `kdp_books`: public SELECT policy exposes published books; admin ALL policy adds admin visibility.
+- `affiliate_clicks`: SELECT policies expose a user's own clicks and allow admin reads. The policies are catalogued as `TO public` with explicit `auth.uid()`/admin predicates.
+- `merch`: public SELECT policy exposes active merchandise; admin ALL policy adds admin access.
+- `downloads`: public SELECT policy is `USING (true)`; admin ALL policy also exists. The existing view filters to featured downloads.
+- `profiles`: SELECT policy is own-profile only. This permits the invoker-view admin gate to inspect the current admin's own role row, while customers/editors can inspect only their own profile row.
+
+### Role-matrix implications (policy-derived; still require disposable/API integration tests)
+
+- **anon:** has no SELECT grant on `affiliate_stats` in the proposal. Its underlying RLS context cannot see profile or affiliate-click rows. It retains `featured_content` SELECT and sees rows admitted by the existing source policies and the view's active/featured/published predicates.
+- **authenticated customer/editor:** receives no `affiliate_stats` rows because the proposal's admin predicate does not match their own profile. Their source-table SELECT is still RLS-limited. They retain `featured_content` access under the same source-policy predicates.
+- **authenticated admin:** can pass the admin predicate through their own visible profile row; the existing admin SELECT policy on `affiliate_clicks` and admin policies on catalog sources provide the intended aggregate/catalog visibility.
+- **service_role:** is explicitly granted SELECT on both views and has bypass-RLS behavior; the proposal's `current_user = 'service_role'` branch is intended to preserve backend aggregate access.
+
+### Review conclusion and remaining caveat
+
+The live grants and policy definitions are consistent with the proposal's intended invoker-view access model at the catalog level. The existing CI fixture includes customer/editor/admin/service_role and anon assertions, but it is a disposable PostgreSQL approximation. Before rollout, a non-production Supabase/API integration test should verify the exact PostgREST role behavior and the admin dashboard/CSV query path. No source-table grants or policies were changed.
+
+### Documentation PR update
+
+The exact-head CI checkpoint above was committed to this control document in commit `0ca4036085d8a5bfdf5565fc3c2c6a1deaeafdb5` on PR #120's documentation branch. Verify CI against this new exact head before treating the updated documentation PR as fully validated.
