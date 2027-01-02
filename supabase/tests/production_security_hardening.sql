@@ -33,14 +33,14 @@ create function public.handle_new_user()
 returns trigger
 language plpgsql
 security definer
-as $
+as $handle_new_user$
 begin
   insert into public.profiles (id, email, full_name)
   values (new.id, new.email, new.raw_user_meta_data ->> 'full_name')
   on conflict (id) do nothing;
   return new;
 end;
-$;
+$handle_new_user$;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
