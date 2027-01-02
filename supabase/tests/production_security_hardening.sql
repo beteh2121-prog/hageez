@@ -166,7 +166,7 @@ grant all privileges on public.affiliate_stats, public.featured_content
 -- Client profile INSERT and broad UPDATE grants must be gone; only allowed
 -- profile UPDATE columns remain. The auth.users SECURITY DEFINER trigger is
 -- the supported client-signup creation path and is not a direct client INSERT.
-do $
+do $profile_privileges$
 begin
   if has_table_privilege('anon', 'public.profiles', 'INSERT')
     or has_table_privilege('authenticated', 'public.profiles', 'INSERT') then
@@ -197,7 +197,7 @@ begin
     raise exception 'featured_content public/read access was removed';
   end if;
 end;
-$$;
+$profile_privileges$;
 
 -- Neither view should retain DML/maintenance privileges for client or service roles.
 do $view_privileges$
