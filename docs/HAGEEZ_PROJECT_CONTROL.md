@@ -2696,3 +2696,24 @@ The live grants and policy definitions are consistent with the proposal's intend
 ### Documentation PR update
 
 The exact-head CI checkpoint above was committed to this control document in commit `0ca4036085d8a5bfdf5565fc3c2c6a1deaeafdb5` on PR #120's documentation branch. Verify CI against this new exact head before treating the updated documentation PR as fully validated.
+
+
+## 2027-01-02 — Phase 2 browser acceptance failure analysis and locator correction
+
+The first expanded PR #153 browser acceptance run, [#53332026765](https://github.com/beteh2121-prog/hageez/actions/runs/53332026765), completed with **5/6 jobs successful**. Lint & TypeScript, isolated B2 Worker build, Blog CMS RLS tests, unit tests and build verification passed. The authenticated SEO browser job had 3 passing tests and 1 failing editor journey.
+
+### Failure cause
+
+The new decision-history assertion used a broad Playwright `getByText()` locator for the rationale string. The UI correctly rendered the same text in both the editable rationale textarea and the saved-history paragraph, so Playwright strict mode rejected the ambiguous locator. This was a test-selector defect, not evidence of a persistence or product failure. The test stopped at that assertion, so later reload and project-isolation assertions for candidates/decision history were not reached in that run.
+
+### Correction
+
+- Replaced the three ambiguous rationale assertions with a paragraph-scoped locator matching the saved history entry.
+- Correction commit: `0abd6e25ef650203de37bc675c976377bf6f1da9` on PR #153.
+- Await exact-head CI for this correction before claiming the expanded browser acceptance passes.
+
+### Current gate
+
+The earlier PR #120 documentation head `25741267334ca25949665f9f84ab60d660e1607e` has completed its exact-head CI successfully (run `53331939844`, 5/5). This new failure-analysis checkpoint will require its own exact-head CI after commit.
+
+No production or persistent test Supabase writes, merges, or deployments occurred.
