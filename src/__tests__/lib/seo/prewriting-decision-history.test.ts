@@ -26,6 +26,7 @@ describe('prewriting decision history serialization', () => {
       published_at: '2026-12-01',
       captured_at: '2026-12-31T10:00:00.000Z',
       verification_status: 'editor_verified' as const,
+      evidence_excerpt: 'The source supports the stated bibliographic fact.',
     }];
     const assessment = assessResearchProjectForPrewriting({
       topic: project.topic,
@@ -75,6 +76,7 @@ describe('prewriting decision history serialization', () => {
       url: source.url,
       published_at: source.published_at,
       verification_status: 'editor_verified',
+      evidence_excerpt: 'The source supports the stated bibliographic fact.',
     });
     expect(payload).not.toHaveProperty('id');
     expect(payload).not.toHaveProperty('decided_by');
