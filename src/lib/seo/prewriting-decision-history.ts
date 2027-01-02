@@ -44,6 +44,7 @@ export interface DecisionHistorySource {
   published_at: string | null;
   captured_at: string;
   verification_status: 'unverified' | 'editor_verified' | 'needs_review';
+  evidence_excerpt: string | null;
 }
 
 export interface PrewritingDecisionHistoryInsert {
@@ -79,6 +80,7 @@ export interface PrewritingDecisionHistoryInsert {
     published_at: string | null;
     captured_at: string;
     verification_status: DecisionHistorySource['verification_status'];
+    evidence_excerpt: string | null;
   }>;
   recommended_action: PrewritingDecisionRecord['recommendedAction'];
   selected_action: PrewritingDecisionRecord['selectedAction'];
@@ -134,6 +136,7 @@ export function buildPrewritingDecisionHistoryInsert(input: {
       published_at: source.published_at ?? null,
       captured_at: source.captured_at,
       verification_status: source.verification_status,
+      evidence_excerpt: source.evidence_excerpt ?? null,
     })),
     recommended_action: decision.recommendedAction,
     selected_action: decision.selectedAction,
