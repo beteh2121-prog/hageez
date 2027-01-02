@@ -208,7 +208,7 @@ begin
   if not exists (
     select 1 from pg_proc p
     where p.oid = 'public.handle_new_user()'::regprocedure
-      and p.proconfig @> array['search_path=']
+      and p.proconfig @> array['search_path=""']
   ) then
     raise exception 'Auth signup trigger search_path is not pinned empty';
   end if;
