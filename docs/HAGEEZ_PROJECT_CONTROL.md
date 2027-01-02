@@ -2757,3 +2757,11 @@ This means the earlier same-editor project-switch acceptance correctly proved pr
 - This is a policy-contract clarification, not a new security isolation claim. If the product later requires per-editor private workspaces or organization tenancy, that is a separate authorization/schema design change and must not be inferred from creator audit fields.
 
 The prior PR #153 admin-brief CI run for commit `c103b1d2143cc5ca726e40575f7af12af76322e6` is still being tracked independently. No hosted Supabase writes occurred; all acceptance data remains local ephemeral CI data.
+
+## 2027-01-02 — Admin brief outline assertion corrected; exact-head CI rerun pending
+
+- PR #153 head `a3d0e2808dd306bf916c3acd6d522c81d3d4bc90`, CI run [#53334908749](https://github.com/beteh2121-prog/hageez/actions/runs/53334908749), completed with **5/6 jobs successful**. The authenticated browser suite passed the unauthenticated redirect, customer denial, editor project lifecycle and cross-editor shared-workspace journeys.
+- The remaining admin brief test failed because its expected outline contained literal backslash-n sequences while the textarea returned actual newline characters. The persisted value was displayed with the correct three-line structure; the failure was in the test expectation.
+- Corrected the assertion to expect actual newline characters in commit `adc7864f671c1fe57191744de161459118106cb7`. Exact-head CI run [#53335728840](https://github.com/beteh2121-prog/hageez/actions/runs/53335728840) is queued/in progress. Do not mark PR #153 green until all six jobs complete successfully.
+- PR #120 prior head `e85096e96c61b9722e90547415f88ad2eca54927` passed exact-head CI run [#53334919423](https://github.com/beteh2121-prog/hageez/actions/runs/53334919423), **5/5 jobs successful**. This documentation update creates a new head and will require its own CI.
+- PR #153 and PR #120 remain open/unmerged. No production or persistent test Supabase writes, migrations, merges, deployments, publishing, or secrets/billing changes occurred.
