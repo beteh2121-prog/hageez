@@ -2625,3 +2625,15 @@ Continue the read-only production schema manifest and migration provenance recon
 - All persistent Supabase projects remain read-only. No migration, SQL write, merge, deployment or publishing was performed.
 
 **Next:** poll exact-head CI for PR #119 commit `3f6ad27f3ec7b77e80975ea13d2a244ff5d85eec` and PR #120 run #53330876704. If PR #119 fails again, inspect the precise failing assertion and repair only the disposable fixture. Then continue the production read-only object/dependency manifest and the Phase 2 research-to-content-brief vertical slice.
+
+
+## 2027-01-02 — Production catalog cross-check and fixture fidelity
+
+- Read-only production ACL inspection of `public.profiles` confirmed table-level INSERT and UPDATE grants to `anon` and `authenticated`; no separate column-level INSERT/UPDATE ACL entries were returned. The proposal's table-level revokes therefore target the observed client grants. `service_role` retains table-level INSERT/UPDATE.
+- Re-read the exact production `handle_new_user()` definition: SECURITY DEFINER; inserts `(id,email,full_name)` from `auth.users`; uses `ON CONFLICT (id) DO NOTHING`; fully qualifies `public.profiles`; `proconfig IS NULL`. Production `profiles.role` is NOT NULL with default `'customer'::text`. This confirms the fixture's core signup mapping/default assumptions, but CI still tests a disposable PostgreSQL approximation, not Supabase Auth internals.
+- Compared the exact live `featured_content` view definition with the PR #119 fixture. Found a fixture mismatch: production's KDP branch selects `kdp_books.cover_image_url` and `kdp_books.created_at`, while the fixture previously substituted NULL and `now()`. Corrected the disposable fixture to include those columns and select the production fields in commit `f9596754224317b0fdba1046e06c5ead8e1ec5f9`. This improves output-contract fidelity; it does not change the proposal SQL or any hosted database.
+- Production `affiliate_stats` source definition matches the proposal's eight-column aggregation shape. Its caller-context access and admin/service-role behavior still require exact role-matrix verification against live grants/policies before rollout.
+- At the last check, PR #119 run #53330966486 had Blog CMS RLS, lint/TypeScript, and isolated B2 build passed; Unit tests remained in progress. PR #120 run #53331000504 had the same first three jobs passed and Unit tests in progress. The fixture-alignment commit had not yet returned a workflow run. No full-run pass is claimed.
+- Persistent production and test Supabase projects remain read-only. No hosted SQL, DDL, grant, policy, view, function or data changes were made.
+
+**Next:** verify the full CI outcomes and exact-head run for fixture commit `f9596754224317b0fdba1046e06c5ead8e1ec5f9`. Then continue the production read-only manifest, especially the full grant/policy dependency matrix for both invoker-rights views and their source tables.
