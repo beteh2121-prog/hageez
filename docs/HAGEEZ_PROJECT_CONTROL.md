@@ -2614,3 +2614,14 @@ Continue the read-only production schema manifest and migration provenance recon
 - PR #119 and PR #120 remain open/unmerged; no production migration, SQL, deployment or publishing occurred.
 
 **Next:** inspect run #53330840804 and fix any test issues. If green, review the exact final diff and continue the broader production object/dependency manifest before any rollout discussion.
+
+
+## 2027-01-02 — Follow-up: Auth trigger fixture syntax correction
+
+- PR #119 latest head is now `3f6ad27f3ec7b77e80975ea13d2a244ff5d85eec`. The preceding exact-head run [#53330853868](https://github.com/beteh2121-prog/hageez/actions/runs/53330853868) failed in the disposable PostgreSQL RLS test because the mock `handle_new_user()` function used an invalid bare-dollar delimiter (`AS $`). The failure was a test-fixture parse error before the signup-trigger assertions ran; it is not evidence of a production failure.
+- Corrected the fixture to use the named `$handle_new_user$` delimiter in commit `3f6ad27f3ec7b77e80975ea13d2a244ff5d85eec`. At the time of this checkpoint, GitHub had not yet returned a new exact-head PR workflow run or combined status for that commit. Do not claim the correction has passed CI until a new run completes.
+- PR #120 latest head remains `f7819c4a97727095362aab139f7110c75445ccc0`; exact-head run [#53330876704](https://github.com/beteh2121-prog/hageez/actions/runs/53330876704) was still in progress. Its Blog CMS RLS job had passed; Lint & TypeScript and isolated B2 diagnostic Worker build were still running at the last check.
+- PR #153 remains open/draft/unmerged at `969ba5fc40e21d8a7275f4747520564166fed657`; prior exact-head run #53195548866 passed 6/6. Phase 2 remains In Progress.
+- All persistent Supabase projects remain read-only. No migration, SQL write, merge, deployment or publishing was performed.
+
+**Next:** poll exact-head CI for PR #119 commit `3f6ad27f3ec7b77e80975ea13d2a244ff5d85eec` and PR #120 run #53330876704. If PR #119 fails again, inspect the precise failing assertion and repair only the disposable fixture. Then continue the production read-only object/dependency manifest and the Phase 2 research-to-content-brief vertical slice.
