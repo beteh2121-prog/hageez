@@ -51,6 +51,8 @@ create table public.kdp_books (
   title text not null,
   asin text,
   author text,
+  cover_image_url text,
+  created_at timestamptz not null default now(),
   is_featured boolean not null default false,
   is_published boolean not null default false
 );
@@ -176,8 +178,8 @@ select 'download'::text, d.id, d.title, d.price_cents, d.preview_url,
        null::text, d.created_at
 from public.downloads d where d.featured = true
 union all
-select 'book'::text, b.id, b.title, 0, null::text,
-       b.asin, now()
+select 'book'::text, b.id, b.title, 0, b.cover_image_url,
+       b.asin, b.created_at
 from public.kdp_books b where b.is_featured = true and b.is_published = true;
 
 -- Mirror the broad current production view ACLs before applying the proposal.
