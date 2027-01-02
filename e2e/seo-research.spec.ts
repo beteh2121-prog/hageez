@@ -200,7 +200,7 @@ test('admins can create and persist a whole-catalog content brief in the editori
   await page.getByLabel('Editor Confidence (brief)').selectOption('high');
   await page.getByLabel('Recommended format').fill('Collection landing page');
   await page.getByLabel('Unique angle / value').fill('A clearly organized collection with accurate item descriptions.');
-  await page.getByLabel(/Outline — one heading per line/).fill('Collection overview\\nHow to choose\\nIncluded resources');
+  await page.getByLabel(/Outline — one heading per line/).fill('Collection overview\nHow to choose\nIncluded resources');
   await page.getByRole('button', { name: 'Save brief' }).click();
   await expect(page.getByText('Content brief saved.')).toBeVisible();
 
