@@ -2765,3 +2765,11 @@ The prior PR #153 admin-brief CI run for commit `c103b1d2143cc5ca726e40575f7af12
 - Corrected the assertion to expect actual newline characters in commit `adc7864f671c1fe57191744de161459118106cb7`. Exact-head CI run [#53335728840](https://github.com/beteh2121-prog/hageez/actions/runs/53335728840) is queued/in progress. Do not mark PR #153 green until all six jobs complete successfully.
 - PR #120 prior head `e85096e96c61b9722e90547415f88ad2eca54927` passed exact-head CI run [#53334919423](https://github.com/beteh2121-prog/hageez/actions/runs/53334919423), **5/5 jobs successful**. This documentation update creates a new head and will require its own CI.
 - PR #153 and PR #120 remain open/unmerged. No production or persistent test Supabase writes, migrations, merges, deployments, publishing, or secrets/billing changes occurred.
+
+## 2027-01-02 — Superseding exact-head CI verification: admin brief and shared editorial acceptance
+
+- PR #153 head `adc7864f671c1fe57191744de161459118106cb7` completed exact-head CI [#53335728840](https://github.com/beteh2121-prog/hageez/actions/runs/53335728840) with **6/6 jobs successful**: lint/TypeScript, authenticated SEO browser acceptance against local ephemeral Supabase, isolated B2 diagnostic Worker build, Blog CMS RLS tests, unit tests and build verification.
+- The corrected admin brief assertion now verifies the complete multiline outline using actual newline characters. The browser suite also passed the two-editor shared editorial workspace journey: a second editor can read the first editor's project, source and saved brief, matching the current RLS policy contract.
+- PR #153 remains open/draft/unmerged. Phase 2 remains In Progress; passing local CI does not close the full migration-provenance reconciliation or production security/API compatibility gates.
+- PR #120 documentation head `dee05e97196227953ed4a305899b64c232819279` completed exact-head CI [#53335766371](https://github.com/beteh2121-prog/hageez/actions/runs/53335766371) successfully. PR #120 remains open/unmerged.
+- No production or persistent test Supabase writes, migrations, merges, deployments, publishing, or secrets/billing changes occurred.
