@@ -49,6 +49,27 @@ test('editors can create, edit, and reload a persisted whole-catalog research pr
   await page.getByRole('button', { name: 'Save source' }).click();
   await expect(page.getByText('E2E evidence source')).toBeVisible();
 
+  // Capture both manual related-term and question candidates with evidence provenance.
+  await page.getByLabel('Candidate type').selectOption('related_term');
+  await page.getByLabel('Related term').fill('Ethiopian Orthodox prayer books');
+  await page.getByRole('button', { name: 'Add candidate' }).click();
+  await expect(page.getByText('Ethiopian Orthodox prayer books', { exact: true })).toBeVisible();
+
+  await page.getByLabel('Candidate type').selectOption('question');
+  await page.getByLabel('Question').fill('What should readers know about Orthodox study books?');
+  await page.getByLabel('Evidence URL').fill('https://example.org/orthodox-study-books');
+  await page.getByLabel('Evidence title').fill('Orthodox study book reference');
+  await page.getByRole('button', { name: 'Add candidate' }).click();
+  await expect(page.getByText('What should readers know about Orthodox study books?', { exact: true })).toBeVisible();
+
+  // Prepare and persist an explicit editor decision; this must not mutate or publish content.
+  await page.getByLabel('Evidence readiness').selectOption('insufficient');
+  await page.getByLabel('Decision rationale').fill('The available source material needs further review before writing.');
+  await page.getByRole('button', { name: 'Prepare decision record' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Decision draft prepared' })).toBeVisible();
+  await page.getByRole('button', { name: 'Save decision to history' }).click();
+  await expect(page.getByText('The available source material needs further review before writing.')).toBeVisible();
+
   await page.getByLabel('Search intent notes').fill('Readers are researching reliable study resources.');
   await page.getByLabel('Editor Confidence (brief)').selectOption('medium');
   await page.getByLabel('Recommended format').fill('Detailed book guide');
@@ -60,6 +81,9 @@ test('editors can create, edit, and reload a persisted whole-catalog research pr
   await page.reload();
   await expect(page.getByRole('heading', { name: projectTitle })).toBeVisible();
   await expect(page.getByText('E2E evidence source')).toBeVisible();
+  await expect(page.getByText('Ethiopian Orthodox prayer books', { exact: true })).toBeVisible();
+  await expect(page.getByText('What should readers know about Orthodox study books?', { exact: true })).toBeVisible();
+  await expect(page.getByText('The available source material needs further review before writing.')).toBeVisible();
   await expect(page.getByLabel('Search intent notes')).toHaveValue(
     'Readers are researching reliable study resources.'
   );
@@ -134,6 +158,9 @@ test('editors can create, edit, and reload a persisted whole-catalog research pr
   await expect(metrics.getByText('No keyword metrics have been recorded for this project.')).toBeVisible();
   await expect(observations.getByText('No SERP observations have been recorded for this project.')).toBeVisible();
   await expect(observations.getByText('3. E2E observed search result')).toHaveCount(0);
+  await expect(page.getByText('Ethiopian Orthodox prayer books', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('What should readers know about Orthodox study books?', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('No saved decisions for this project yet.')).toBeVisible();
   await expect(page.getByLabel('Search intent notes')).toHaveValue('');
 
   // Add evidence to the second project so switching back proves sources are scoped too.
@@ -147,6 +174,9 @@ test('editors can create, edit, and reload a persisted whole-catalog research pr
   await expect(page.getByRole('heading', { name: projectTitle })).toBeVisible();
   await expect(metrics.getByText('1200 searches/month')).toBeVisible();
   await expect(observations.getByText('3. E2E observed search result')).toBeVisible();
+  await expect(page.getByText('Ethiopian Orthodox prayer books', { exact: true })).toBeVisible();
+  await expect(page.getByText('What should readers know about Orthodox study books?', { exact: true })).toBeVisible();
+  await expect(page.getByText('The available source material needs further review before writing.')).toBeVisible();
   await expect(page.getByLabel('Search intent notes')).toHaveValue(
     'Readers are researching reliable study resources.'
   );
