@@ -4,7 +4,7 @@ Status: **proposal only; not applied to any database**.
 
 ## Confirmed production findings
 
-1. `public.profiles` grants table-wide UPDATE to `anon` and `authenticated`. The self-update policy checks only that the row belongs to `auth.uid()`; the `role` column is therefore writable through the database API despite the normal profile form allowing only `full_name` and `avatar_url`.
+1. `public.profiles` grants broad INSERT and UPDATE privileges to `anon` and `authenticated`. The self-update policy checks only row ownership; protected columns such as `role` are therefore writable through the database API. Direct client INSERT is also unnecessary: `useSignUp()` relies on the `auth.users` trigger in `profile_trigger.sql`, whose `handle_new_user()` function is `SECURITY DEFINER`. The proposal revokes client INSERT and limits authenticated UPDATE to `full_name` and `avatar_url`.
 2. `public.affiliate_stats` is a view using owner privileges. Its source tables include user-scoped click RLS and public-published-book RLS. Without an explicit admin filter, the view can expose aggregates outside the admin dashboard.
 3. `public.featured_content` is also an owner-rights view over catalog tables with public-read RLS. It should evaluate source policies as the invoking role.
 
@@ -18,13 +18,15 @@ This file is deliberately under `supabase/sql`, not `supabase/migrations`. The r
 
 ### Profiles
 
-- anon cannot UPDATE any profile column, verified by both privilege checks and an attempted update.
+- anon and authenticated cannot INSERT profiles directly; signup continues through the existing `auth.users` SECURITY DEFINER trigger.
+- anon cannot UPDATE any profile column, verified by privilege checks and an attempted update.
 - authenticated customer can update their own `full_name` and `avatar_url`.
 - customer cannot update their own `role` or `email`.
 - customer cannot update another user's profile.
 - editor cannot change their own role.
 - authenticated admin cannot change roles through the ordinary client role.
-- trusted `service_role` role administration remains possible.
+- trusted `service_role` retains profile INSERT and role administration.
+- Existing `useSignUp()` remains compatible because profile creation is performed by `handle_new_user()`, not a client-side profiles INSERT.
 - Existing `useUpdateProfile()` behavior (`update(...).eq('id', user.id).select().single()`) still succeeds for the two allowed fields.
 
 ### affiliate_stats
