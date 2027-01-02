@@ -183,6 +183,40 @@ test('editors can create, edit, and reload a persisted whole-catalog research pr
   await expect(page.getByText('Second project source')).toHaveCount(0);
 });
 
+test('editorial workspace records are shared across authorized editor accounts', async ({ page }) => {
+  await signIn(page, 'seo-editor@hageez-e2e.invalid');
+  await page.goto('/admin/seo-research');
+
+  const projectTitle = `Shared editorial project ${Date.now()}`;
+  await page.getByLabel(/Project name/).first().fill(projectTitle);
+  await page.getByLabel(/Content type/).first().selectOption('ebook');
+  await page.getByLabel(/^Topic/).first().fill('Shared editorial access acceptance');
+  await page.getByLabel(/Primary keyword/).first().fill('Shared editorial workspace');
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await expect(page.getByRole('heading', { name: projectTitle })).toBeVisible();
+
+  await page.getByPlaceholder('https://example.com/source').fill('https://example.org/shared-editor-source');
+  await page.getByPlaceholder('Source title (optional)').fill('Shared editor evidence source');
+  await page.getByRole('button', { name: 'Save source' }).click();
+  await expect(page.getByText('Shared editor evidence source')).toBeVisible();
+
+  await page.getByLabel('Search intent notes').fill('Shared editorial project brief.');
+  await page.getByLabel('Recommended format').fill('eBook landing page');
+  await page.getByRole('button', { name: 'Save brief' }).click();
+  await expect(page.getByText('Content brief saved.')).toBeVisible();
+
+  // The current RLS contract is a shared editorial workspace, not per-editor tenancy.
+  // Clear the first user's browser session before authenticating the second seeded editor.
+  await page.evaluate(() => window.localStorage.clear());
+  await signIn(page, 'seo-editor-secondary@hageez-e2e.invalid');
+  await page.goto('/admin/seo-research');
+
+  await expect(page.getByRole('heading', { name: projectTitle })).toBeVisible();
+  await expect(page.getByText('Shared editor evidence source')).toBeVisible();
+  await expect(page.getByLabel('Search intent notes')).toHaveValue('Shared editorial project brief.');
+  await expect(page.getByLabel('Recommended format')).toHaveValue('eBook landing page');
+});
+
 test('admins can create and persist a whole-catalog content brief in the editorial workspace', async ({ page }) => {
   await signIn(page, 'seo-admin@hageez-e2e.invalid');
   await page.goto('/admin/seo-research');
