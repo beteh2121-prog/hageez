@@ -1,0 +1,45 @@
+# Isolated local Supabase project used only by authenticated browser tests.
+# This workdir is separate from the repository's production SQL artifacts.
+# Never link this local test project to a hosted Supabase project.
+project_id = "hageez-e2e"
+
+[api]
+enabled = true
+port = 54341
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54342
+shadow_port = 54340
+major_version = 15
+
+[db.migrations]
+enabled = false
+
+[db.seed]
+enabled = false
+
+[studio]
+enabled = false
+
+[realtime]
+enabled = false
+
+[storage]
+enabled = false
+
+[local_smtp]
+enabled = false
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:3000"
+additional_redirect_urls = ["http://127.0.0.1:3000/**"]
+jwt_expiry = 3600
+
+[auth.email]
+enabled = true
+enable_confirmations = false
+double_confirm_changes = false

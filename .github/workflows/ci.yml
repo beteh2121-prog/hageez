@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, feat/phase-2-related-terms-questions]
 
 jobs:
   lint-and-typecheck:
@@ -83,11 +83,34 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@v4
-      - name: Run isolated PostgreSQL RLS tests
+      - name: Run isolated PostgreSQL RLS tests and clean SEO replay
         env:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d hageez_test -v ON_ERROR_STOP=1 -f supabase/tests/blog_cms_rls.sql
+          psql -h localhost -U postgres -d hageez_test -v ON_ERROR_STOP=1 -f supabase/tests/seo_search_scope.sql
+          psql -h localhost -U postgres -d hageez_test -v ON_ERROR_STOP=1 -f supabase/tests/seo_schema_snapshot.sql
+      - name: Test normalized SEO catalog snapshot diff
+        run: bash supabase/tests/seo_schema_snapshot_diff.test.sh
+      - name: Upload deterministic SEO catalog snapshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seo-schema-catalog-snapshot
+          path: /tmp/seo-schema-catalog.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Verify pinned clean SEO catalog snapshot
+        run: |
+          actual="$(sha256sum /tmp/seo-schema-catalog.json | cut -d' ' -f1)"
+          expected="$(tr -d '[:space:]' < supabase/tests/fixtures/seo_schema_catalog.sha256)"
+          if [ "$actual" != "$expected" ]; then
+            echo "SEO catalog snapshot differs from the reviewed baseline."
+            echo "Expected: $expected"
+            echo "Actual:   $actual"
+            exit 1
+          fi
+          echo "SEO catalog snapshot matches the reviewed baseline: $actual"
 
   b2-smoke-worker-build:
     name: Isolated B2 diagnostic Worker build
@@ -101,3 +124,60 @@ jobs:
       - run: npm ci
       - name: Build isolated diagnostic Worker without deploying
         run: npx wrangler deploy --config wrangler.b2-smoke-test.jsonc --dry-run --outdir /tmp/hageez-b2-smoke-test
+
+  seo-browser-acceptance:
+    name: Authenticated SEO browser acceptance (local Supabase)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - name: Install pinned Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+      - name: Start isolated local Supabase stack
+        run: supabase --workdir e2e start
+      - name: Export local-only Supabase credentials
+        shell: bash
+        run: |
+          eval "$(supabase --workdir e2e status --output env)"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "SUPABASE_DB_URL=$DB_URL"
+            echo "E2E_TEST_PASSWORD=$(openssl rand -hex 24)"
+          } >> "$GITHUB_ENV"
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Bootstrap isolated SEO schema from tracked artifacts
+        run: bash e2e/scripts/bootstrap-local-supabase.sh
+      - name: Create isolated editor, admin, and customer accounts
+        run: node e2e/scripts/seed-users.mjs
+      - name: Install pinned Playwright test runner
+        run: npm install --no-save --no-package-lock @playwright/test@1.66.1
+      - name: Type-check browser acceptance suite
+        run: npx tsc --noEmit --project tsconfig.e2e.json
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run authenticated browser acceptance
+        run: npx playwright test --config=playwright.seo.config.ts
+      - name: Upload browser traces on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seo-browser-acceptance-results
+          path: test-results/seo-browser/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Stop isolated local Supabase stack
+        if: always()
+        run: supabase --workdir e2e stop
+

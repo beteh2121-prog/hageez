@@ -16,6 +16,7 @@ import {
   Palette,
   Tags,
   Search,
+  ClipboardList,
 } from 'lucide-react';
 import { useSignOut } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils/cn';
@@ -30,6 +31,7 @@ const NAV_ITEMS = [
   { href: '/admin/affiliate', label: 'Affiliate', icon: TrendingUp },
   { href: '/admin/blog', label: 'Blog & Editorial', icon: PenSquare },
   { href: '/admin/seo', label: 'SEO Health', icon: Search },
+  { href: '/admin/seo-research', label: 'SEO Research', icon: ClipboardList },
   { href: '/admin/pages', label: 'Pages', icon: FileText },
   { href: '/admin/site-settings', label: 'Site Settings', icon: Palette },
   { href: '/admin/settings', label: 'Account', icon: Settings },
@@ -47,7 +49,7 @@ export default function AdminSidebar({ email }: { email: string }) {
 
       <nav className="flex flex-col gap-1 px-3">
         {NAV_ITEMS.map((item) => {
-          const isActive = pathname.startsWith(item.href);
+          const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
           const Icon = item.icon;
 
           const className = cn(
