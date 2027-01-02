@@ -223,6 +223,13 @@ set role anon;
 do $profile_anon$
 begin
   begin
+    insert into public.profiles (id, role, email)
+    values ('00000000-0000-0000-0000-000000000004', 'admin', 'anon-insert@example.test');
+    raise exception 'anon unexpectedly inserted a profile';
+  exception when insufficient_privilege then
+    null;
+  end;
+  begin
     update public.profiles set role = 'admin'
       where id = '00000000-0000-0000-0000-000000000001';
     if found then
