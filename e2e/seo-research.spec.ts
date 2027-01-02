@@ -145,6 +145,8 @@ test('editors can create, edit, and reload a persisted whole-catalog research pr
   const sourceReferences = page.getByRole('heading', { name: 'Source references' }).locator('xpath=../..');
   await sourceReferences.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(sourceReferences.getByText('Edited E2E evidence source')).toHaveCount(0);
+  // The decision keeps its own immutable excerpt snapshot after the live source is deleted.
+  await expect(page.getByText('A manually captured source excerpt for browser acceptance.')).toBeVisible();
   await expect(metrics.getByText('1200 searches/month')).toBeVisible();
   await expect(metrics.getByText('Edited E2E evidence source', { exact: false })).toBeVisible();
 
