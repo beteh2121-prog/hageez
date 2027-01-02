@@ -249,6 +249,6 @@ test('admins can create and persist a whole-catalog content brief in the editori
     'A clearly organized collection with accurate item descriptions.'
   );
   await expect(page.getByLabel(/Outline — one heading per line/)).toHaveValue(
-    'Collection overview\\nHow to choose\\nIncluded resources'
+    'Collection overview\nHow to choose\nIncluded resources'
   );
 });
