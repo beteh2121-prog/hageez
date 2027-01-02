@@ -21,6 +21,30 @@ create policy "Users update own profile"
   on public.profiles for update to authenticated
   using (auth.uid() = id);
 
+-- Model the existing Supabase Auth signup trigger so the proposal verifies
+-- that direct client INSERT revocation does not break Auth-managed creation.
+alter table public.profiles alter column role set default 'customer';
+create table auth.users (
+  id uuid primary key,
+  email text,
+  raw_user_meta_data jsonb not null default '{}'::jsonb
+);
+create function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+as $
+begin
+  insert into public.profiles (id, email, full_name)
+  values (new.id, new.email, new.raw_user_meta_data ->> 'full_name')
+  on conflict (id) do nothing;
+  return new;
+end;
+$;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
 -- Minimal production-shaped catalog and analytics fixtures.
 create table public.kdp_books (
   id uuid primary key,
@@ -162,6 +186,34 @@ grant all privileges on public.affiliate_stats, public.featured_content
 
 -- Apply the proposed hardening only to this disposable fixture.
 \i supabase/sql/production_security_hardening_proposal.sql
+
+-- Auth-managed signup must still create a customer profile and map full_name.
+insert into auth.users (id, email, raw_user_meta_data)
+values (
+  '00000000-0000-0000-0000-000000000005',
+  'signup-trigger@example.test',
+  '{"full_name":"Trigger Signup"}'::jsonb
+);
+do $signup_trigger$
+begin
+  if not exists (
+    select 1 from public.profiles
+    where id = '00000000-0000-0000-0000-000000000005'
+      and email = 'signup-trigger@example.test'
+      and full_name = 'Trigger Signup'
+      and role = 'customer'
+  ) then
+    raise exception 'Auth signup trigger did not create the expected customer profile';
+  end if;
+  if not exists (
+    select 1 from pg_proc p
+    where p.oid = 'public.handle_new_user()'::regprocedure
+      and p.proconfig @> array['search_path=']
+  ) then
+    raise exception 'Auth signup trigger search_path is not pinned empty';
+  end if;
+end;
+$signup_trigger$;
 
 -- Client profile INSERT and broad UPDATE grants must be gone; only allowed
 -- profile UPDATE columns remain. The auth.users SECURITY DEFINER trigger is
