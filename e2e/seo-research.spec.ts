@@ -209,8 +209,12 @@ test('admins can create and persist a whole-catalog content brief in the editori
   await expect(page.getByLabel('Search intent notes')).toHaveValue(
     'Readers are comparing related book collections.'
   );
+  await expect(page.getByLabel('Editor Confidence (brief)')).toHaveValue('high');
   await expect(page.getByLabel('Recommended format')).toHaveValue('Collection landing page');
   await expect(page.getByLabel('Unique angle / value')).toHaveValue(
     'A clearly organized collection with accurate item descriptions.'
+  );
+  await expect(page.getByLabel(/Outline — one heading per line/)).toHaveValue(
+    'Collection overview\\nHow to choose\\nIncluded resources'
   );
 });
