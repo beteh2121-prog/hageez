@@ -1092,6 +1092,27 @@ ${source.title || source.url}`)) return;
                                     {entry.intent.replaceAll('-', ' ')} · analyzer confidence: {entry.intent_confidence} · content fit: {entry.content_type_fit}
                                   </p>
                                   <p className="mt-2 text-xs leading-relaxed text-charcoal/75">{entry.rationale}</p>
+                                  {entry.evidence_snapshot.length > 0 && (
+                                    <div className="mt-2 rounded-brand bg-cream/60 p-2">
+                                      <p className="text-[10px] font-semibold uppercase tracking-wide text-charcoal/50">
+                                        Evidence captured with this decision ({entry.evidence_snapshot.length})
+                                      </p>
+                                      <ul className="mt-1 space-y-2">
+                                        {entry.evidence_snapshot.map((source) => (
+                                          <li key={source.source_id} className="text-[11px] leading-relaxed text-charcoal/65">
+                                            <a href={source.url} target="_blank" rel="noopener noreferrer" className="font-medium text-brown underline underline-offset-2">
+                                              {source.title || source.url}
+                                            </a>
+                                            {source.publisher ? ` · ${source.publisher}` : ''}
+                                            <span className="ml-1 text-charcoal/45">({source.verification_status.replaceAll('_', ' ')})</span>
+                                            {source.evidence_excerpt && (
+                                              <p className="mt-1 whitespace-pre-wrap text-charcoal/60">{source.evidence_excerpt}</p>
+                                            )}
+                                          </li>
+                                        ))}
+                                      </ul>
+                                    </div>
+                                  )}
                                   {entry.override_reason && (
                                     <p className="mt-1 text-xs leading-relaxed text-charcoal/60">Override reason: {entry.override_reason}</p>
                                   )}
