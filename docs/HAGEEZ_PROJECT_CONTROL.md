@@ -2717,3 +2717,12 @@ The new decision-history assertion used a broad Playwright `getByText()` locator
 The earlier PR #120 documentation head `25741267334ca25949665f9f84ab60d660e1607e` has completed its exact-head CI successfully (run `53331939844`, 5/5). This new failure-analysis checkpoint will require its own exact-head CI after commit.
 
 No production or persistent test Supabase writes, merges, or deployments occurred.
+
+
+## Superseding exact-head CI checkpoint — 2027-01-02
+
+- PR #153 current head: `0abd6e25ef650203de37bc675c976377bf6f1da9`. Exact-head CI [#53332963339](https://github.com/beteh2121-prog/hageez/actions/runs/53332963339) completed **6/6 jobs successfully**, including authenticated SEO browser acceptance against isolated local Supabase. This validates the corrected rationale/history selectors and the expanded candidate/pre-writing decision persistence and same-editor project-isolation journey. PR #153 remains draft/open/unmerged; Phase 2 remains In Progress.
+- PR #120 current head: `92c9a03a5f6a1b907aec0cb403c3f7bd5f5fb7f5`. Exact-head CI [#53332982270](https://github.com/beteh2121-prog/hageez/actions/runs/53332982270) completed **5/5 jobs successfully**: lint/TypeScript, Blog CMS RLS, isolated B2 diagnostic Worker build, unit tests and build verification.
+- Both PRs remain unmerged. No production or persistent test Supabase writes, DDL/migrations, deployment, publishing or secrets changes occurred.
+- The successful browser journey is local/ephemeral CI evidence only; it does not close the historical migration-provenance gap or prove cross-editor tenant isolation. The remaining Phase 2 release gates are the complete schema/migration source reconciliation and broader authorization/tenant acceptance.
+- Next execution: extend the integrated research-to-content-brief browser slice with explicit editor/admin/customer authorization boundaries and verify the content brief's source-backed decisions persist and remain project-scoped. In parallel, run the PR #119 view/role compatibility matrix against a disposable local Supabase/Postgres fixture, including the actual admin dashboard and CSV query consumers. Keep hosted projects read-only.
