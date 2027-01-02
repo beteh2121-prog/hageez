@@ -6,7 +6,7 @@
 --   4. A separately authorized maintenance/deployment plan exists.
 --
 -- Findings addressed:
---   * profiles: authenticated users currently have table-wide UPDATE, including role.
+--   * profiles: anon/authenticated currently have broad INSERT and UPDATE privileges, including protected role/email columns.
 --   * affiliate_stats: owner-rights view can bypass source-table RLS and expose aggregates.
 --   * featured_content: owner-rights view can bypass source-table RLS.
 --
@@ -21,10 +21,11 @@
 begin;
 
 -- 1. Prevent self-service privilege escalation through profiles.
--- Remove table-wide UPDATE and grant only the two profile fields used by
--- src/hooks/useAuth.ts. The current production schema has no column ACLs,
--- so the table revoke removes the observed broad grants before the narrow grant.
-revoke update on table public.profiles
+-- Client profile creation is performed by the SECURITY DEFINER auth.users
+-- trigger in profile_trigger.sql, not by a direct PostgREST INSERT. Revoke
+-- client INSERT and UPDATE; preserve trusted service_role privileges.
+-- The current production catalog showed broad table-level client grants.
+revoke insert, update on table public.profiles
   from public, anon, authenticated;
 
 grant update (full_name, avatar_url)
