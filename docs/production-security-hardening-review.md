@@ -59,3 +59,20 @@ This file is deliberately under `supabase/sql`, not `supabase/migrations`. The r
 A read-only inspection of the live production view ACLs found explicit broad privilege sets on both `affiliate_stats` and `featured_content` for `anon`, `authenticated` and `service_role`, not just SELECT. Although these views are not automatically updatable because of their aggregate/UNION definitions, the unnecessary INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER grants should not be retained.
 
 The proposal now revokes all privileges from PUBLIC and the three application roles on both views, then grants only SELECT to the roles that need it: authenticated/service_role for `affiliate_stats`, and anon/authenticated/service_role for public `featured_content`. The isolated regression fixture begins with broad view grants to mirror production, then asserts that intended SELECT access remains and all DML-related privileges are absent. This remains a proposal-only SQL change; no production SQL was executed.
+
+
+## 2027-01-02 — Auth trigger search-path hardening
+
+A fresh SELECT-only inspection of production `public.handle_new_user()` confirmed that it is SECURITY DEFINER, has no function-level configuration (`proconfig IS NULL`), and is executable by anon/authenticated/service_role through the effective ACL. The trigger function body fully qualifies its target as `public.profiles`, and the application signup hook uses Supabase Auth rather than a direct profiles INSERT.
+
+The proposal now includes:
+
+```sql
+ALTER FUNCTION public.handle_new_user() SET search_path = '';
+```
+
+This pins the SECURITY DEFINER function to an empty search path while preserving its existing body and Auth trigger behavior. The disposable regression fixture now creates a minimal `auth.users` table and matching trigger, applies the proposal, inserts a synthetic Auth user, and asserts that the profile is created with the expected email, full_name metadata, and default customer role. It also asserts the function's stored search_path setting.
+
+The function's effective EXECUTE grants are recorded but are not revoked in this proposal: trigger invocation behavior and any other dependencies must be verified before changing those ACLs. This is deliberate scope control, not a claim that public EXECUTE is ideal.
+
+CI for the new trigger regression has not yet been observed on the latest PR #119 head. The proposal remains unmerged and unapplied; production and persistent test Supabase remain read-only.
