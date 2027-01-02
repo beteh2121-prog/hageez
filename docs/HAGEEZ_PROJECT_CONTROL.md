@@ -2743,3 +2743,17 @@ No production or persistent test Supabase writes, merges, or deployments occurre
 3. Add an editor-authored content brief with source references and verify its saved decision provenance remains attached to the intended project after reload and switching. Keep the manual evidence distinction explicit; no provider metrics should be fabricated.
 4. Validate the PR #119 view proposal against a disposable local Supabase/Postgres role matrix and the actual admin dashboard/CSV query contract. Keep both hosted Supabase projects read-only.
 5. Continue full migration provenance/object inventory reconciliation before proposing any forward-only bootstrap or production rollout.
+
+
+## 2027-01-02 — Editorial access model clarified and cross-editor browser acceptance added
+
+A code-and-policy review of the Phase 2 SEO workspace found that the current authorization model is a **shared editorial workspace**, not per-editor project tenancy. The foundational RLS policies for projects, sources and content briefs use `public.is_blog_editor()` without a creator/owner predicate on SELECT/UPDATE/DELETE. The candidate and pre-writing decision policies similarly grant editorial access to any authorized editor/admin. Creator IDs are audit provenance, not tenant boundaries.
+
+This means the earlier same-editor project-switch acceptance correctly proved project-scoped UI state, but did not establish cross-editor isolation. The intended shared-workspace contract is now being tested directly:
+
+- Added a second seeded editor identity, `seo-editor-secondary@hageez-e2e.invalid`, in local-only E2E setup.
+- Added a browser journey where the first editor creates a project, source and brief, then a second editor signs in and must be able to read those same records.
+- Test commit: `a3d0e2808dd306bf916c3acd6d522c81d3d4bc90` on PR #153. Exact-head CI is pending; do not claim the new cross-editor journey has passed until the run completes.
+- This is a policy-contract clarification, not a new security isolation claim. If the product later requires per-editor private workspaces or organization tenancy, that is a separate authorization/schema design change and must not be inferred from creator audit fields.
+
+The prior PR #153 admin-brief CI run for commit `c103b1d2143cc5ca726e40575f7af12af76322e6` is still being tracked independently. No hosted Supabase writes occurred; all acceptance data remains local ephemeral CI data.
