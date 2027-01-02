@@ -183,8 +183,34 @@ test('editors can create, edit, and reload a persisted whole-catalog research pr
   await expect(page.getByText('Second project source')).toHaveCount(0);
 });
 
-test('admins can enter the same editorial research workspace', async ({ page }) => {
+test('admins can create and persist a whole-catalog content brief in the editorial workspace', async ({ page }) => {
   await signIn(page, 'seo-admin@hageez-e2e.invalid');
   await page.goto('/admin/seo-research');
   await expect(page.getByRole('heading', { name: 'Unified SEO & AI-Search Research' })).toBeVisible();
+
+  const projectTitle = `Admin browser acceptance ${Date.now()}`;
+  await page.getByLabel(/Project name/).first().fill(projectTitle);
+  await page.getByLabel(/Content type/).first().selectOption('collection_category');
+  await page.getByLabel(/^Topic/).first().fill('Ethiopian Orthodox book collections');
+  await page.getByLabel(/Primary keyword/).first().fill('Orthodox book collection');
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await expect(page.getByRole('heading', { name: projectTitle })).toBeVisible();
+
+  await page.getByLabel('Search intent notes').fill('Readers are comparing related book collections.');
+  await page.getByLabel('Editor Confidence (brief)').selectOption('high');
+  await page.getByLabel('Recommended format').fill('Collection landing page');
+  await page.getByLabel('Unique angle / value').fill('A clearly organized collection with accurate item descriptions.');
+  await page.getByLabel(/Outline — one heading per line/).fill('Collection overview\\nHow to choose\\nIncluded resources');
+  await page.getByRole('button', { name: 'Save brief' }).click();
+  await expect(page.getByText('Content brief saved.')).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole('heading', { name: projectTitle })).toBeVisible();
+  await expect(page.getByLabel('Search intent notes')).toHaveValue(
+    'Readers are comparing related book collections.'
+  );
+  await expect(page.getByLabel('Recommended format')).toHaveValue('Collection landing page');
+  await expect(page.getByLabel('Unique angle / value')).toHaveValue(
+    'A clearly organized collection with accurate item descriptions.'
+  );
 });
