@@ -9,10 +9,10 @@ alter table public.profiles
   add column email text;
 
 alter table public.profiles enable row level security;
-grant update on public.profiles to anon, authenticated;
+grant insert, update on public.profiles to anon, authenticated;
 -- UPDATE ... WHERE id also requires SELECT on the predicate column.
 -- Production service_role already has table-wide SELECT; mirror that fixture grant.
-grant select, update on public.profiles to service_role;
+grant select, insert, update on public.profiles to service_role;
 
 create policy "Fixture users read own profile"
   on public.profiles for select to authenticated
@@ -163,9 +163,15 @@ grant all privileges on public.affiliate_stats, public.featured_content
 -- Apply the proposed hardening only to this disposable fixture.
 \i supabase/sql/production_security_hardening_proposal.sql
 
--- The broad profile UPDATE grants must be gone; only allowed columns remain.
-do $$
+-- Client profile INSERT and broad UPDATE grants must be gone; only allowed
+-- profile UPDATE columns remain. The auth.users SECURITY DEFINER trigger is
+-- the supported client-signup creation path and is not a direct client INSERT.
+do $
 begin
+  if has_table_privilege('anon', 'public.profiles', 'INSERT')
+    or has_table_privilege('authenticated', 'public.profiles', 'INSERT') then
+    raise exception 'client profile INSERT privilege remains';
+  end if;
   if has_table_privilege('anon', 'public.profiles', 'UPDATE')
     or has_table_privilege('authenticated', 'public.profiles', 'UPDATE') then
     raise exception 'broad profile UPDATE privilege remains';
@@ -212,7 +218,7 @@ begin
 end;
 $view_privileges$;
 
--- Anonymous clients retain no profile update path even if an old broad grant existed.
+-- Anonymous clients retain no profile INSERT or UPDATE path.
 set role anon;
 do $profile_anon$
 begin
@@ -237,6 +243,22 @@ begin
   end if;
 end;
 $profile_anon_postcondition$;
+
+-- Customer cannot directly insert profiles; signup uses the auth.users trigger.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', false);
+do $profile_customer_insert$
+begin
+  begin
+    insert into public.profiles (id, role, email)
+    values ('00000000-0000-0000-0000-000000000004', 'admin', 'client-insert@example.test');
+    raise exception 'customer unexpectedly inserted a profile';
+  exception when insufficient_privilege then
+    null;
+  end;
+end;
+$profile_customer_insert$;
+reset role;
 
 -- Customer can edit their own ordinary profile fields, but cannot change role/email.
 set role authenticated;
@@ -332,10 +354,15 @@ end;
 $profile_admin$;
 reset role;
 
--- The trusted service role retains profile administration and aggregate access.
+-- The trusted service role retains profile INSERT/administration and aggregate access.
 set role service_role;
 do $profile_service$
 begin
+  insert into public.profiles (id, role, email)
+  values ('00000000-0000-0000-0000-000000000004', 'customer', 'service-created@example.test');
+  if not exists (select 1 from public.profiles where id = '00000000-0000-0000-0000-000000000004') then
+    raise exception 'service_role profile INSERT was removed';
+  end if;
   update public.profiles set role = 'admin'
     where id = '00000000-0000-0000-0000-000000000001';
   if not found then
