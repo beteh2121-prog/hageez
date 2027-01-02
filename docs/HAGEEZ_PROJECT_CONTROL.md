@@ -2726,3 +2726,20 @@ No production or persistent test Supabase writes, merges, or deployments occurre
 - Both PRs remain unmerged. No production or persistent test Supabase writes, DDL/migrations, deployment, publishing or secrets changes occurred.
 - The successful browser journey is local/ephemeral CI evidence only; it does not close the historical migration-provenance gap or prove cross-editor tenant isolation. The remaining Phase 2 release gates are the complete schema/migration source reconciliation and broader authorization/tenant acceptance.
 - Next execution: extend the integrated research-to-content-brief browser slice with explicit editor/admin/customer authorization boundaries and verify the content brief's source-backed decisions persist and remain project-scoped. In parallel, run the PR #119 view/role compatibility matrix against a disposable local Supabase/Postgres fixture, including the actual admin dashboard and CSV query consumers. Keep hosted projects read-only.
+
+
+## 2027-01-02 — Superseding Phase 2 browser and documentation CI checkpoint
+
+- PR #153 commit `c657316452e71a42061f22d59955fd0c0bc42b59` completed exact-head CI run [#53333906807](https://github.com/beteh2121-prog/hageez/actions/runs/53333906807) with **6/6 jobs successful**. This includes the authenticated local-Supabase browser suite with the new admin whole-catalog collection brief create/save/reload journey. The admin test verifies the persisted search-intent notes, recommended format and unique-angle fields. This is local/ephemeral test evidence only; no hosted DB writes occurred.
+- PR #120 documentation commit `472bcb5c3322c35c0f15c6a88851431de6a58171` completed exact-head CI run [#53333804044](https://github.com/beteh2121-prog/hageez/actions/runs/53333804044) with **5/5 jobs successful**.
+- PR #153 remains draft/open/unmerged; PR #120 remains open/unmerged. Phase 2 remains In Progress. PR #119 remains a draft security proposal, unmerged/unapplied; its earlier exact-head CI passed 5/5, but this does not substitute for exact PostgREST role/API testing.
+- Follow-up admin browser assertions now additionally verify that brief confidence and the complete multiline outline survive reload. This is a new PR #153 commit `c103b1d2143cc5ca726e40575f7af12af76322e6`; its exact-head CI has not yet been observed and must not be described as passing.
+- No production or persistent test Supabase writes, schema changes, migrations, merges, deployments, publishing, or secrets/billing changes occurred.
+
+### Next exact execution steps
+
+1. Verify exact-head CI for PR #153 `c103b1d2143cc5ca726e40575f7af12af76322e6`. If the workflow is not automatically queued, inspect the GitHub Actions event and branch run history; do not assume success from the previous head.
+2. Extend the same-editor project-scope journey to test cross-editor isolation using a second seeded editor identity. The current same-editor project-switch test is not tenant-isolation proof.
+3. Add an editor-authored content brief with source references and verify its saved decision provenance remains attached to the intended project after reload and switching. Keep the manual evidence distinction explicit; no provider metrics should be fabricated.
+4. Validate the PR #119 view proposal against a disposable local Supabase/Postgres role matrix and the actual admin dashboard/CSV query contract. Keep both hosted Supabase projects read-only.
+5. Continue full migration provenance/object inventory reconciliation before proposing any forward-only bootstrap or production rollout.
