@@ -68,7 +68,7 @@ test('editors can create, edit, and reload a persisted whole-catalog research pr
   await page.getByRole('button', { name: 'Prepare decision record' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Decision draft prepared' })).toBeVisible();
   await page.getByRole('button', { name: 'Save decision to history' }).click();
-  await expect(page.getByText('The available source material needs further review before writing.')).toBeVisible();
+  await expect(page.locator('p').filter({ hasText: 'The available source material needs further review before writing.' })).toBeVisible();
 
   await page.getByLabel('Search intent notes').fill('Readers are researching reliable study resources.');
   await page.getByLabel('Editor Confidence (brief)').selectOption('medium');
@@ -83,7 +83,7 @@ test('editors can create, edit, and reload a persisted whole-catalog research pr
   await expect(page.getByText('E2E evidence source')).toBeVisible();
   await expect(page.getByText('Ethiopian Orthodox prayer books', { exact: true })).toBeVisible();
   await expect(page.getByText('What should readers know about Orthodox study books?', { exact: true })).toBeVisible();
-  await expect(page.getByText('The available source material needs further review before writing.')).toBeVisible();
+  await expect(page.locator('p').filter({ hasText: 'The available source material needs further review before writing.' })).toBeVisible();
   await expect(page.getByLabel('Search intent notes')).toHaveValue(
     'Readers are researching reliable study resources.'
   );
@@ -176,7 +176,7 @@ test('editors can create, edit, and reload a persisted whole-catalog research pr
   await expect(observations.getByText('3. E2E observed search result')).toBeVisible();
   await expect(page.getByText('Ethiopian Orthodox prayer books', { exact: true })).toBeVisible();
   await expect(page.getByText('What should readers know about Orthodox study books?', { exact: true })).toBeVisible();
-  await expect(page.getByText('The available source material needs further review before writing.')).toBeVisible();
+  await expect(page.locator('p').filter({ hasText: 'The available source material needs further review before writing.' })).toBeVisible();
   await expect(page.getByLabel('Search intent notes')).toHaveValue(
     'Readers are researching reliable study resources.'
   );
