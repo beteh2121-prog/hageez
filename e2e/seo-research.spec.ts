@@ -69,6 +69,7 @@ test('editors can create, edit, and reload a persisted whole-catalog research pr
   await expect(page.getByRole('status').filter({ hasText: 'Decision draft prepared' })).toBeVisible();
   await page.getByRole('button', { name: 'Save decision to history' }).click();
   await expect(page.locator('p').filter({ hasText: 'The available source material needs further review before writing.' })).toBeVisible();
+  await expect(page.getByText('A manually captured source excerpt for browser acceptance.')).toBeVisible();
 
   await page.getByLabel('Search intent notes').fill('Readers are researching reliable study resources.');
   await page.getByLabel('Editor Confidence (brief)').selectOption('medium');
@@ -84,6 +85,7 @@ test('editors can create, edit, and reload a persisted whole-catalog research pr
   await expect(page.getByText('Ethiopian Orthodox prayer books', { exact: true })).toBeVisible();
   await expect(page.getByText('What should readers know about Orthodox study books?', { exact: true })).toBeVisible();
   await expect(page.locator('p').filter({ hasText: 'The available source material needs further review before writing.' })).toBeVisible();
+  await expect(page.getByText('A manually captured source excerpt for browser acceptance.')).toBeVisible();
   await expect(page.getByLabel('Search intent notes')).toHaveValue(
     'Readers are researching reliable study resources.'
   );
