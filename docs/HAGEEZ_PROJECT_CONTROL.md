@@ -2637,3 +2637,25 @@ Continue the read-only production schema manifest and migration provenance recon
 - Persistent production and test Supabase projects remain read-only. No hosted SQL, DDL, grant, policy, view, function or data changes were made.
 
 **Next:** verify the full CI outcomes and exact-head run for fixture commit `f9596754224317b0fdba1046e06c5ead8e1ec5f9`. Then continue the production read-only manifest, especially the full grant/policy dependency matrix for both invoker-rights views and their source tables.
+
+
+## 2027-01-02 — Exact-head CI confirmation after fixture correction
+
+This checkpoint supersedes the pending CI statements in the preceding entries.
+
+### Current PR state and exact-head verification
+
+- **PR #119** — open, draft, unmerged; branch `security/production-rls-view-hardening`; exact head `f9596754224317b0fdba1046e06c5ead8e1ec5f9`; base `ca257b7721a91335a05c830a0720cd9487bac4ab`. Exact-head workflow run [#53331182650](https://github.com/beteh2121-prog/hageez/actions/runs/53331182650) completed **5/5 successful**: Lint & TypeScript, Isolated B2 diagnostic Worker build, Blog CMS RLS tests, Unit tests, and Build verification. This validates the proposal and its disposable PostgreSQL fixture only; it does not authorize or prove a production rollout.
+- **PR #120** — open, non-draft, unmerged; branch `docs/ai-product-continuity-system`; exact head `e320125fd7000f95ce9e220fe823f329640cfd72`; base `ca257b7721a91335a05c830a0720cd9487bac4ab`. Exact-head workflow run [#53331206604](https://github.com/beteh2121-prog/hageez/actions/runs/53331206604) completed **5/5 successful**: Blog CMS RLS tests, Lint & TypeScript, Isolated B2 diagnostic Worker build, Unit tests, and Build verification.
+- **PR #153** — open, draft, unmerged; branch `feat/phase-2-persisted-search-scope`; exact head `969ba5fc40e21d8a7275f4747520564166fed657`; base `ca257b7721a91335a05c830a0720cd9487bac4ab`. Exact-head workflow run [#53195548866](https://github.com/beteh2121-prog/hageez/actions/runs/53195548866) completed **6/6 successful**, including Authenticated SEO browser acceptance against local Supabase. Phase 2 remains In Progress.
+
+### PR #119 review notes
+
+- The named dollar-quote correction and production-shaped KDP branch correction are present on the exact current head and have passed the repository's CI suite.
+- The proposal remains deliberately separate from `supabase/migrations`. Its tests run against disposable PostgreSQL fixtures, not either persistent Supabase project.
+- The invoker-view design still needs a complete production-role compatibility review against exact live grants, RLS policies and app queries before any separately authorized rollout. In particular, verify that each intended caller has the required underlying-table SELECT grants and that the admin gate behaves as intended under the actual API roles. CI is not a substitute for that production dependency analysis.
+- No PR was merged. No production or persistent test Supabase writes, schema changes, grant/policy changes, migrations, deployments or publishing occurred.
+
+### Next exact engineering action
+
+Continue the read-only production dependency matrix for `affiliate_stats` and `featured_content`: enumerate each source table's SELECT grants and SELECT-policy behavior for anon, customer, editor, admin and service_role; compare the results with the app's actual view consumers. Record any compatibility issue in the proposal/tests before considering rollout. In parallel, keep Phase 2 open and resume the research-to-content-brief vertical slice only where it does not depend on hosted database writes.
