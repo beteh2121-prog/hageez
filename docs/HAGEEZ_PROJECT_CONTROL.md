@@ -2603,3 +2603,14 @@ No production rows, policies, grants, functions, views or schema objects were ch
 ### Next engineering slice
 
 Continue the read-only production schema manifest and migration provenance reconciliation. Keep the security rollout blocked until exact live profile trigger/function settings, view source definitions/types, grants, RLS, and app query compatibility are reconciled. After that, prepare disposable integration coverage for the actual `auth.users` → `profiles` trigger path, including metadata mapping and duplicate/conflict behavior, without writing to either hosted project.
+
+
+## 2027-01-02 — Auth trigger hardening proposal added
+
+- A fresh SELECT-only production catalog query confirmed `public.handle_new_user()` is SECURITY DEFINER and has `proconfig IS NULL` (no function-level search_path setting). Its body fully qualifies `public.profiles`; `useSignUp()` invokes Supabase Auth, whose `auth.users` trigger creates the profile.
+- PR #119 proposal now pins this function with `ALTER FUNCTION public.handle_new_user() SET search_path = ''`. The isolated regression fixture now models `auth.users` plus the trigger, verifies signup metadata-to-profile mapping and the default customer role, and asserts the stored empty search_path setting. No function EXECUTE ACL change was made; trigger/runtime compatibility requires separate evidence before changing it.
+- Latest PR #119 head: `02386554509123c66d018a00fedafb6fbc47292e`. Exact-head workflow run [#53330840804](https://github.com/beteh2121-prog/hageez/actions/runs/53330840804) was queued at the last check; no pass/fail claim is made yet.
+- Review detail: this new trigger regression runs only in disposable PostgreSQL CI. It does not write to production or the persistent test Supabase project and does not prove the hosted trigger path.
+- PR #119 and PR #120 remain open/unmerged; no production migration, SQL, deployment or publishing occurred.
+
+**Next:** inspect run #53330840804 and fix any test issues. If green, review the exact final diff and continue the broader production object/dependency manifest before any rollout discussion.
