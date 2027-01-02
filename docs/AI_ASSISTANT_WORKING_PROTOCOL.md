@@ -95,6 +95,12 @@ A useful status report should cover, as applicable:
 
 Be direct and honest. Do not claim completion until the acceptance criteria have been verified.
 
+## 9. Accelerated delivery and new-chat continuity
+
+Follow the [AI Product Delivery Operating Model](AI_PRODUCT_DELIVERY_OPERATING_MODEL.md) for build-first vertical slices, coordinated parallel work, risk-based verification, AI-tool delegation and concise documentation. The 70/20/10 balance is a flexible planning guide, not a quota. Never weaken security, RLS, provenance, regression or exact-head CI gates to improve speed.
+
+For every new AI-product chat, use the copy/paste starter prompt in Section 9 of the operating-model document. Read the current Project Control, Master Specification, Roadmap, Phase Execution Specification, operating model, project master and original blueprint from the live relevant branch; then verify live GitHub/PR/CI state and continue from the exact next unfinished task. Do not rely on an old chat summary as current-state evidence.
+
 ## Related source documents
 
 - [Project Master & Handover Guide](../HAGEEZ_PROJECT_MASTER.md)
