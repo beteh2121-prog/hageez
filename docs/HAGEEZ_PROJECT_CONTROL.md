@@ -2577,3 +2577,29 @@ No production rows, policies, grants, functions, views or schema objects were ch
 - Both persistent Supabase projects remain read-only. No hosted SQL, DDL, migration, data, grant, policy or view changes were made.
 - No PR was merged and no deployment or publishing occurred.
 - **Next action:** verify CI for PR #119 exact head `db11d663a32d81145bdf97f27b60aeba79eb26a5`. If it starts, inspect all five jobs and then review the resulting diff for the profile INSERT boundary and view compatibility. If no run appears, do not treat the prior successful run as validation and continue Phase 2 work independently.
+
+
+## 2027-01-02 — Follow-up verification: security and continuity CI green
+
+### Exact-head CI results
+
+- **PR #119** current head `8a6313efa7916147998ee12f09427ab2bce3ca4b`: [run #53300546502](https://github.com/beteh2121-prog/hageez/actions/runs/53300546502) completed **5/5 successful**: Lint & TypeScript, Blog CMS RLS tests, isolated B2 diagnostic Worker build, unit tests, and build verification. This run includes the profile INSERT revocation proposal and the added anon/authenticated direct INSERT denial tests. It validates only the disposable PostgreSQL fixture, not a production rollout.
+- **PR #120** current head `5a22404d46c14382b2e67cbce86915eb216d60d2`: [run #53300517152](https://github.com/beteh2121-prog/hageez/actions/runs/53300517152) completed **5/5 successful**.
+- **PR #153** remains at `969ba5fc40e21d8a7275f4747520564166fed657`; prior exact-head run #53195548866 passed 6/6. Phase 2 remains In Progress.
+
+### Additional profile signup-path review
+
+- Re-read `src/hooks/useAuth.ts` and `supabase/sql/profile_trigger.sql` from the PR #119 branch. `useSignUp()` calls `supabase.auth.signUp()` and does not issue a direct `profiles` INSERT. The tracked `handle_new_user()` trigger inserts into `public.profiles` from `auth.users` and is declared SECURITY DEFINER, so revoking client INSERT on `profiles` is consistent with the current app signup implementation.
+- The trigger function currently has no explicit function-level `SET search_path`. Its body fully qualifies `public.profiles`, but its SECURITY DEFINER configuration still deserves a separate hardening review and a regression test before any production migration. Do not silently change it as part of this proposal without checking the deployed function definition and trigger behavior.
+- The browser client uses the anon key; normal signed-in profile updates continue through `useUpdateProfile()`, which submits the validated `UpdateProfileInput` and selects the updated row. The proposed column grants preserve the intended `full_name` and `avatar_url` update contract.
+
+### Status and guardrails
+
+- PR #119 remains draft/open/unmerged and proposal-only. Its latest exact-head CI is green, but production compatibility is not approved because the migration baseline is incomplete and the deployed view/function definitions still need exact comparison.
+- PR #120 remains open/unmerged. Its latest exact-head CI is green.
+- PR #153 remains open/draft/unmerged. Its local browser acceptance is not evidence of hosted database readiness.
+- Production and persistent test Supabase projects remain read-only. No hosted database changes, merges, deployments, or publishing occurred.
+
+### Next engineering slice
+
+Continue the read-only production schema manifest and migration provenance reconciliation. Keep the security rollout blocked until exact live profile trigger/function settings, view source definitions/types, grants, RLS, and app query compatibility are reconciled. After that, prepare disposable integration coverage for the actual `auth.users` → `profiles` trigger path, including metadata mapping and duplicate/conflict behavior, without writing to either hosted project.
