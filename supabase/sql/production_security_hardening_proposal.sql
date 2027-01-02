@@ -44,6 +44,12 @@ create policy "Users update own profile"
   using (auth.uid() = id)
   with check (auth.uid() = id);
 
+-- The existing Auth signup trigger is SECURITY DEFINER. Its body uses a
+-- schema-qualified public.profiles target, so an empty search_path is safe
+-- and prevents future unqualified-name resolution from using attacker-writable
+-- schemas. Keep trigger execution and the existing signup contract unchanged.
+alter function public.handle_new_user() set search_path = '';
+
 -- 2. Make affiliate aggregates caller-context views and explicitly admin-only.
 -- The output column names and aggregation semantics are preserved for the
 -- existing admin dashboard and CSV export.
