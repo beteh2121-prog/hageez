@@ -2554,3 +2554,26 @@ These are effective SQL table privileges, **not** counts of successful row mutat
 4. Preserve the distinction between table ACLs, RLS policy predicates, and view owner/invoker behavior in the migration/bootstrap manifest.
 
 No production rows, policies, grants, functions, views or schema objects were changed. This matrix is read-only evidence. PR #119 remains open/draft/unmerged and is not a complete least-privilege migration.
+
+
+## 2027-01-02 — Live engineering checkpoint and profile INSERT hardening
+
+### Exact live GitHub state
+
+- **PR #120** (`docs/ai-product-continuity-system`): open, non-draft, unmerged. Current head `c2dda9ea999e738b660c573476c58c3c148cc1bd`; exact-head CI run [#53197822008](https://github.com/beteh2121-prog/hageez/actions/runs/53197822008) completed **5/5 jobs successfully** (lint/TypeScript, isolated B2 diagnostic Worker build, Blog CMS RLS, unit tests, build verification).
+- **PR #153** (`feat/phase-2-persisted-search-scope`): open, draft, unmerged. Current head `969ba5fc40e21d8a7275f4747520564166fed657`; exact-head CI run [#53195548866](https://github.com/beteh2121-prog/hageez/actions/runs/53195548866) completed **6/6 jobs successfully**, including authenticated SEO browser acceptance against local Supabase. Phase 2 remains In Progress; this does not prove hosted browser authentication or persistent-project migration readiness.
+- **PR #119** (`security/production-rls-view-hardening`): open, draft, unmerged. The security proposal was extended on 2027-01-02 to revoke client INSERT as well as UPDATE on `public.profiles`, while retaining the two allowed authenticated UPDATE columns and trusted `service_role` administration. Latest head: `db11d663a32d81145bdf97f27b60aeba79eb26a5`. No workflow run was returned for this latest head at the time of this checkpoint; the prior head's run [#52994588002](https://github.com/beteh2121-prog/hageez/actions/runs/52994588002) passed 5/5 but does **not** validate the new INSERT changes.
+
+### Profile security review refinement
+
+- Live production catalog inspection had already identified broad client INSERT and UPDATE privileges on `profiles`.
+- `src/hooks/useSignUp()` does not directly insert into `profiles`; it calls Supabase Auth sign-up. The tracked `supabase/sql/profile_trigger.sql` defines `handle_new_user()` as SECURITY DEFINER and inserts the profile row from the `auth.users` trigger.
+- The PR #119 proposal now revokes `INSERT, UPDATE` from `PUBLIC`, `anon` and `authenticated`, then grants authenticated UPDATE only on `full_name` and `avatar_url`. It does not revoke the trusted service role's existing INSERT privilege.
+- Isolated regression coverage now asserts anon/customer direct profile INSERT denial, broad INSERT/UPDATE grant removal, allowed field updates, and retained service-role profile insertion/administration. These tests are committed but await exact-head CI.
+- The existing SECURITY DEFINER trigger's search-path configuration remains a separate review item; this change does not silently alter its behavior or claim it is hardened.
+
+### Current safety boundary and exact next action
+
+- Both persistent Supabase projects remain read-only. No hosted SQL, DDL, migration, data, grant, policy or view changes were made.
+- No PR was merged and no deployment or publishing occurred.
+- **Next action:** verify CI for PR #119 exact head `db11d663a32d81145bdf97f27b60aeba79eb26a5`. If it starts, inspect all five jobs and then review the resulting diff for the profile INSERT boundary and view compatibility. If no run appears, do not treat the prior successful run as validation and continue Phase 2 work independently.
